@@ -229,11 +229,7 @@ export default function Transactions() {
             >
               Start tracking your spending to see patterns emerge.
             </EmptyState>
-            {pdfFlag && (
-              <p className="text-center text-sm text-muted mt-2">
-                Have a bank statement? <button type="button" className="text-accent font-medium py-2" onClick={() => setImportMode('pdf')}>Import PDF</button>
-              </p>
-            )}
+
           </>
         ) : (
           <>

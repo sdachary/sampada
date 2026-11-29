@@ -208,7 +208,7 @@ export default function Layout() {
       )}
 
       {/* ===== DESKTOP SIDEBAR — FLUID ISLAND ===== */}
-      <aside className="animate-fade-in hidden lg:flex lg:flex-col fixed lg:sticky top-6 left-1/2 -translate-x-1/2 right-auto z-sticky max-h-[calc(100vh-3rem)] w-auto min-w-[200px] max-w-[280px] bg-surface/90 backdrop-blur-2xl border border-border/50 rounded-4xl shadow-2xl overflow-y-auto">
+      <aside className="animate-fade-in hidden lg:flex lg:flex-col fixed lg:sticky top-6 left-6 right-auto z-sticky max-h-[calc(100vh-3rem)] w-64 bg-surface/90 backdrop-blur-2xl border border-border/50 rounded-3xl shadow-xl overflow-y-auto">
         {/* Brand */}
         <div className="p-4 border-b border-border-soft">
           <Link to="/dashboard" className="flex items-center gap-2 font-display font-bold text-lg tracking-tight text-ink no-underline">
@@ -218,12 +218,12 @@ export default function Layout() {
         </div>
 
         {/* Navigation */}
-        <nav className={`flex-1 overflow-y-auto p-3 space-y-2 ${sidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`} role="navigation" aria-label="Main navigation">
+        <nav className="flex-1 overflow-y-auto p-3 space-y-2" role="navigation" aria-label="Main navigation">
           {groups.map((g, groupIndex) => (
             <div key={g.name} className="nav-group">
               {g.children ? (
                 <>
-                  <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-ink-faint nav-reveal">
+                  <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-ink-faint nav-reveal">
                     {g.name}
                   </div>
                   {g.children.map((c, itemIndex) => (

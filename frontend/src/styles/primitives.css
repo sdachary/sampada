@@ -1401,3 +1401,12 @@ textarea:focus-visible,
   animation-play-state: paused;
   opacity: 0;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-reveal, .sidebar-open .nav-reveal, .sidebar-closed .nav-reveal {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+  }
+}
