@@ -9,7 +9,7 @@ const FEATURES = [
   { icon: PiggyBank, accent: 'var(--success)', title: 'Dividend SIP planner', body: 'Set an income target and timeline. Sampada\'s AI picks 2–3 dividend stocks to match.' },
   { icon: RefreshCw, accent: 'var(--warning)', title: 'Portfolio rebalancing v2', body: 'Buy-only contribution engine with guard rails, reason chips, CSV import, holdings drawer, and V1 compare.' },
   { icon: AlertTriangle, accent: 'var(--danger)', title: 'Anomaly detection', body: 'A 3-sigma algorithm flags spending that breaks your normal pattern, automatically.' },
-  { icon: Globe, accent: 'var(--success)', title: 'Multi-currency, global markets', body: '32 currencies with live rates. NYSE, NASDAQ, LSE, TSE, ASX — plus native NSE/BSE support.' },
+  { icon: Globe, accent: 'var(--success)', title: 'Multi-currency, global markets', body: '32 currencies with live rates. NYSE, NASDAQ, LSE, TSE, ASX, plus native NSE/BSE support.' },
   { icon: Users, accent: 'var(--warning)', title: 'Household sharing', body: 'Add family members with role-based access and one shared household dashboard.' },
   { icon: Cpu, accent: 'var(--danger)', title: 'Free AI, by default', body: 'Runs on OpenRouter\'s free models or fully local via Ollama. No AI paywall, ever.' },
 ]
@@ -99,7 +99,7 @@ export default function Landing() {
                 Zero is better than <em className="font-serif italic text-accent">negative</em>.
               </h1>
               <p className="text-lg lg:text-xl text-muted max-w-xl mx-auto lg:mx-0 mb-8 leading-relaxed">
-                Debt payoff, AI-guided SIPs, and portfolio rebalancing in one self-hosted app — built to clear what you owe before it grows what you keep.
+                Debt payoff, AI-guided SIPs, and portfolio rebalancing in one self-hosted app, built to clear what you owe before it grows what you keep.
               </p>
               <div className="flex gap-4 justify-center lg:justify-start flex-wrap">
                 <PrimaryCTA href="/register">Get started free</PrimaryCTA>
@@ -132,7 +132,7 @@ export default function Landing() {
               { label: 'Wealth', desc: 'Grow your net worth. Invest, save, and build your future.', color: 'var(--success)', pct: '34%', icon: RefreshCw },
             ].map((s, i) => (
               <Reveal key={s.label} delay={0.15 + i * 0.08} y={16}>
-                <Card className="card-shell card-shell--interactive card-core--pad-lg aspect-square flex items-center relative overflow-hidden group">
+                <Card className="card-shell card-shell--interactive card-core--pad-lg lg:aspect-square flex items-center relative overflow-hidden group">
                   <div className="absolute inset-0 opacity-0 group-hover:opacity-5 transition-opacity duration-500" style={{ background: s.color }} />
                   <div className="relative z-10 text-center w-full">
                     <div className="mb-4 p-3 rounded-2xl bg-accent-bg group-hover:scale-105 transition-transform duration-300" style={{ width: 'fit-content', margin: '0 auto' }}>
@@ -150,7 +150,7 @@ export default function Landing() {
             ))}
           </div>
           <p className="text-center text-base text-muted max-w-xl mx-auto mt-8 leading-relaxed">
-            Set a goal like <em className="italic text-faint">"₹25,000/month passive income by 2030"</em> — Sampada reverse-engineers the SIP amount, stock picks, and rebalance cadence to get there.
+            Set a goal like <em className="italic text-faint">"₹25,000/month passive income by 2030"</em>. Sampada reverse-engineers the SIP amount, stock picks, and rebalance cadence to get there.
           </p>
         </section>
       </Reveal>
@@ -165,7 +165,7 @@ export default function Landing() {
           <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 max-w-5xl mx-auto items-start">
             {/* Large featured card - spans 2 columns on desktop */}
             <Reveal delay={0.1} y={16} className="lg:col-span-2">
-              <Card className="card-shell card-shell--interactive card-core--pad-lg flex flex-col aspect-[2/1] group relative overflow-hidden">
+              <Card className="card-shell card-shell--interactive card-core--pad-lg flex flex-col min-h-[240px] group relative overflow-hidden">
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-5 transition-opacity duration-500" style={{ background: 'var(--accent)' }} />
                 <div className="relative z-10 flex flex-col h-full">
                   <div className="mb-4 p-3 rounded-2xl bg-accent-bg" style={{ width: 'fit-content' }}>
@@ -256,7 +256,7 @@ export default function Landing() {
               { icon: Star, label: 'No paywalls', desc: 'Every feature free' },
             ].map(({ icon: Icon, label, desc }, i) => (
               <Reveal key={label} delay={0.1 + i * 0.06} y={12}>
-                <div className="flex flex-col items-center justify-center text-center gap-2 aspect-square p-4 rounded-2xl bg-bg-elevated/50 border border-border-soft hover:border-accent/50 transition-all duration-300">
+                <div className="flex flex-col items-center justify-center text-center gap-2 aspect-square w-full max-w-[240px] mx-auto p-4 rounded-2xl bg-bg-elevated/50 border border-border-soft hover:border-accent/50 transition-all duration-300">
                   <div className="p-3 rounded-xl bg-accent-bg" style={{ width: 'fit-content' }}>
                     <Icon size={24} color="var(--accent)" strokeWidth={1.5} />
                   </div>
@@ -270,7 +270,7 @@ export default function Landing() {
       </Reveal>
 
       <footer className="py-8 border-t border-border-soft text-sm text-faint text-center">
-        Sampada — financial clarity · <a href="/privacy.html" className="inline-block py-3.5 px-1 -my-3.5 text-faint no-underline hover:text-muted">Privacy</a> · <a href="/terms.html" className="inline-block py-3.5 px-1 -my-3.5 text-faint no-underline hover:text-muted">Terms</a>
+        Sampada - financial clarity · <a href="/privacy.html" className="inline-block py-3.5 px-1 -my-3.5 text-faint no-underline hover:text-muted">Privacy</a> · <a href="/terms.html" className="inline-block py-3.5 px-1 -my-3.5 text-faint no-underline hover:text-muted">Terms</a>
       </footer>
     </div>
   )
