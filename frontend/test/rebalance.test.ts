@@ -3,8 +3,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rebalanceV1, rebalanceV2, DEFAULT_CONFIG } from '../src/lib/rebalance/index';
-import { SEED } from './seed';
+import { rebalanceV1, rebalanceV2, DEFAULT_CONFIG } from '../src/lib/rebalance/index.ts';
+import { buildOrderBasketCsv } from '../src/lib/rebalance/index.ts';
+import { SEED } from './seed.ts';
 
 const GOLDEN_V1 = { cost: 20099.58, left: 900.42, orders: 16 };
 const GOLDEN_V2 = {
@@ -121,4 +122,46 @@ test('sector cap blocks buys that would breach it', () => {
   const Vafter = r.summary.portfolioBefore + r.summary.contribution;
   if (before / Vafter >= 0.15) assert.equal(energyAfter, before);
   else assert.ok(energyAfter / Vafter <= 0.15 + 1e-6);
+});
+
+test('income engine: monthly dividend is the annual yield over twelve, coverage needs a target', () => {
+  const withYield = SEED.map((h) => ({ ...h, dividendYield: 0.05 }));
+  const r = rebalanceV2(withYield, { monthlyFixedExpenses: 0 });
+  const annual = sum(r.rows.map((x) => x.value * 0.05));
+  assert.ok(Math.abs(r.summary.estimatedMonthlyDividend - annual / 12) < 0.01);
+  assert.equal(r.summary.expenseCoverageRatio, 0, 'no target, no ratio');
+
+  const target = 20000;
+  const r2 = rebalanceV2(withYield, { monthlyFixedExpenses: target });
+  assert.ok(Math.abs(r2.summary.expenseCoverageRatio - r2.summary.estimatedMonthlyDividend / target) < 1e-9);
+});
+
+test('TARGET_DRIFT funds the underweight bucket first; FIXED_SPLIT stays the default', () => {
+  // A portfolio that is all Growth, with a 60/40 Dividend/Growth target.
+  const growthOnly = SEED.filter((h) => h.type === 'Growth');
+  const fixed = rebalanceV2(growthOnly, { dividendRatio: 0.6, growthRatio: 0.4 });
+  const drift = rebalanceV2(growthOnly, { dividendRatio: 0.6, growthRatio: 0.4, allocationMethod: 'TARGET_DRIFT' });
+  assert.equal(DEFAULT_CONFIG.allocationMethod, 'FIXED_SPLIT');
+  assert.ok(drift.summary.dividendPool > fixed.summary.dividendPool, 'drift shifts cash to the underweight bucket');
+  assert.ok(drift.summary.totalActualCost <= drift.summary.contribution + 1e-6);
+});
+
+test('v1 reports the same measurements as v2, so the compare panel is not made of zeros', () => {
+  const r = rebalanceV1(SEED);
+  assert.ok(r.summary.concentrationAfter.top5 > 0, 'v1 top-5 is a real number');
+  assert.ok(r.summary.concentrationAfter.hhi > 0, 'v1 HHI is a real number');
+  assert.ok(r.summary.portfolioAfter > r.summary.portfolioBefore);
+  const bought = r.rows.find((x) => x.suggestedQty > 0);
+  assert.ok(bought.weightAfter > 0, 'v1 rows carry a real weight');
+  assert.ok(bought.actualCost > 0);
+});
+
+test('the order basket is BUY rows only, as broker-readable CSV', () => {
+  const r = rebalanceV2(SEED);
+  const csv = buildOrderBasketCsv(r.rows);
+  const lines = csv.split('\n');
+  assert.equal(lines[0], 'Symbol,Qty,Estimated Cost');
+  assert.equal(lines.length - 1, r.rows.filter((x) => x.suggestedQty > 0).length);
+  const [symbol, qty, cost] = lines[1].split(',');
+  assert.ok(symbol && Number(qty) > 0 && Number(cost) > 0);
 });

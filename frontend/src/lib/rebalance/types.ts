@@ -14,7 +14,10 @@ export interface HoldingPosition {
   paused?: boolean;             // "do not buy this month"
   trend?: 'up' | 'down';
   mom6m?: number;               // e.g. 0.12 = +12% over 6 months
+  dividendYield?: number;       // ANNUAL yield as a fraction (0.062 = 6.2%)
 }
+
+export type AllocationMethod = 'FIXED_SPLIT' | 'TARGET_DRIFT';
 
 export interface RebalanceConfig {
   contribution: number;
@@ -31,6 +34,8 @@ export interface RebalanceConfig {
   minOrderValue: number;        // 500
   maxOrders: number;            // 8
   targetMode: 'equal' | 'current' | 'invested';
+  monthlyFixedExpenses: number; // 0 = not set; target to cover with dividends
+  allocationMethod: AllocationMethod; // FIXED_SPLIT | TARGET_DRIFT
 }
 
 export interface RebalanceRow extends HoldingPosition {
@@ -82,6 +87,27 @@ export interface RebalanceSummary {
   driftAfter: number;
   sleeveMixBefore: SleeveMix;
   sleeveMixAfter: SleeveMix;
+  // Income engine (spec §6): estimated monthly dividend against fixed expenses.
+  estimatedMonthlyDividend: number;
+  monthlyFixedExpenses: number;
+  expenseCoverageRatio: number; // 0 when monthlyFixedExpenses is 0
+}
+
+/** v1 (legacy) summary — same measurements as v2 so the compare panel can
+ *  print real numbers instead of zeros. */
+export interface RebalanceV1Summary {
+  totalActualCost: number;
+  leftoverCash: number;
+  orders: number;
+  portfolioBefore: number;
+  portfolioAfter: number;
+  concentrationBefore: ConcentrationStats;
+  concentrationAfter: ConcentrationStats;
+}
+
+export interface RebalanceV1Result {
+  rows: RebalanceRow[];
+  summary: RebalanceV1Summary;
 }
 
 export interface RebalanceResult {
@@ -106,4 +132,6 @@ export const DEFAULT_CONFIG: RebalanceConfig = {
   minOrderValue: 500,
   maxOrders: 8,
   targetMode: 'equal',
+  monthlyFixedExpenses: 0,
+  allocationMethod: 'FIXED_SPLIT',
 };

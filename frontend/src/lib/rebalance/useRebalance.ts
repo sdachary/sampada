@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useAuth } from '../../lib/useAuth';
 import { api } from '../../lib/api';
-import { rebalanceV2, rebalanceV1 } from '../rebalance';
+import { rebalanceV2, rebalanceV1, portfolioToHoldings, apiConfigToEngineConfig, engineConfigToApiConfig } from '../rebalance/index.ts';
 
 interface UseRebalanceOptions {
   portfolioId: string;
@@ -48,57 +48,25 @@ export function useRebalance({ portfolioId, autoLoad = true }: UseRebalanceOptio
       const contribution = customContribution || (config?.contribution || 21000);
       // Frontend engine execution
       const portfolio = await api.request(`/api/v1/portfolios/${portfolioId}`);
-      const holdings = portfolio.investments
-        .filter((inv: any) => Number(inv.current_price || 0) > 0 && Number(inv.shares || 0) > 0)
-        .map((inv: any) => ({
-          instrument: inv.symbol,
-          quantity: Number(inv.shares || 0),
-          avgCost: Number(inv.buy_price || 0),
-          ltp: Number(inv.current_price || 0),
-          type: inv.instrument_sub_type || (Number(inv.dividend_yield || 0) > 0 ? 'Dividend' : 'Growth'),
-          sector: inv.sector,
-          targetWeight: inv.rebalance_settings?.targetWeight,
-          conviction: Boolean(inv.rebalance_settings?.conviction),
-          paused: Boolean(inv.rebalance_settings?.paused),
-          trend: inv.rebalance_settings?.trend,
-          mom6m: inv.rebalance_settings?.mom6m,
-        }));
-
-      const engineConfig = {
-        contribution,
-        dividendRatio: Number(config?.dividendRatio ?? 0.6),
-        growthRatio: Number(config?.growthRatio ?? 0.4),
-        dipThreshold: Number(config?.dipThreshold ?? -0.10),
-        dipBoost: Number(config?.dipBoost ?? 1.25),
-        trendDownPenalty: Number(config?.trendDownPenalty ?? 0.5),
-        momentumTilt: Number(config?.momentumTilt ?? 0.25),
-        maxPositionWeight: Number(config?.maxPositionWeight ?? 0.10),
-        maxSectorWeight: Number(config?.maxSectorWeight ?? 0.25),
-        maxAddShare: Number(config?.maxAddShare ?? 0.30),
-        feeReservePct: Number(config?.feeReservePct ?? 0.003),
-        minOrderValue: Number(config?.minOrderValue ?? 500),
-        maxOrders: Number(config?.maxOrders ?? 8),
-        targetMode: config?.targetMode ?? 'equal',
-      };
+      const holdings = portfolioToHoldings(portfolio);
+      const engineConfig = { ...apiConfigToEngineConfig(config || {}), contribution };
 
       const result = rebalanceV2(holdings, engineConfig);
       setResult(result);
 
       // Also run v1 for comparison
-      const v1Result = rebalanceV1(
-        holdings.map((h: any) => ({ ...h, perf: (h.ltp - h.avgCost) / h.avgCost })),
-        { contribution: engineConfig.contribution }
-      );
+      const v1Result = rebalanceV1(holdings, { contribution: engineConfig.contribution });
       setV1Result(v1Result);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [config]);
+  }, [config, portfolioId]);
 
   const saveConfig = async (newConfig: any) => {
-    const updated = await api.updateRebalanceConfig(portfolioId, newConfig);
+    // The worker stores snake_case; the engine speaks camelCase.
+    const updated = await api.updateRebalanceConfig(portfolioId, engineConfigToApiConfig(newConfig));
     setConfig(updated);
   };
 
