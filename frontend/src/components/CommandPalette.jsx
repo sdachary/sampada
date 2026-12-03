@@ -12,6 +12,7 @@ const pages = [
   { name: 'Payoff Plans', path: '/dashboard/payoff-plans' },
   { name: 'Simulator', path: '/dashboard/debt-payoffs' },
   { name: 'Portfolios', path: '/dashboard/portfolios' },
+  { name: 'Rebalance', path: '/dashboard/rebalance' },
   { name: 'Investments', path: '/dashboard/investments' },
   { name: 'SIPs', path: '/dashboard/sips' },
   { name: 'Trip Mode', path: '/dashboard/trips' },

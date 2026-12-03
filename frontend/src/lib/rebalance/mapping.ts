@@ -1,7 +1,7 @@
-// Rebalance v2 — Frontend data mapping utilities
-// Converts portfolio API data to engine HoldingPosition format
+// Rebalance v2 — the single API↔engine mapping.
+// The page and the hook both go through here; nothing inlines a second copy.
 
-import type { HoldingPosition, RebalanceConfig } from './rebalance';
+import type { HoldingPosition, RebalanceConfig } from './types.ts';
 
 /**
  * Convert API investment to engine HoldingPosition
@@ -19,6 +19,8 @@ export function investmentToHoldingPosition(inv: any): HoldingPosition {
     paused: Boolean(inv.rebalance_settings?.paused),
     trend: inv.rebalance_settings?.trend,
     mom6m: inv.rebalance_settings?.mom6m,
+    // dividend_yield is stored as a PERCENT (6.2 = 6.2%); the engine wants a fraction.
+    dividendYield: Number(inv.dividend_yield || 0) / 100,
   };
 }
 
@@ -38,7 +40,7 @@ export function portfolioToHoldings(portfolio: any): HoldingPosition[] {
  */
 export function apiConfigToEngineConfig(apiConfig: any): RebalanceConfig {
   return {
-    contribution: Number(apiConfig.contribution || 21000),
+    contribution: Number(apiConfig.contribution ?? 21000),
     dividendRatio: Number(apiConfig.dividendRatio ?? apiConfig.dividend_ratio ?? 0.6),
     growthRatio: Number(apiConfig.growthRatio ?? apiConfig.growth_ratio ?? 0.4),
     dipThreshold: Number(apiConfig.dipThreshold ?? apiConfig.dip_threshold ?? -0.10),
@@ -52,11 +54,13 @@ export function apiConfigToEngineConfig(apiConfig: any): RebalanceConfig {
     minOrderValue: Number(apiConfig.minOrderValue ?? apiConfig.min_order_value ?? 500),
     maxOrders: Number(apiConfig.maxOrders ?? apiConfig.max_orders ?? 8),
     targetMode: apiConfig.targetMode ?? apiConfig.target_mode ?? 'equal',
+    monthlyFixedExpenses: Number(apiConfig.monthlyFixedExpenses ?? apiConfig.monthly_fixed_expenses ?? 0),
+    allocationMethod: apiConfig.allocationMethod ?? apiConfig.allocation_method ?? 'FIXED_SPLIT',
   };
 }
 
 /**
- * Convert engine config to API config format
+ * Convert engine config to API config format (the worker stores snake_case).
  */
 export function engineConfigToApiConfig(engineConfig: any): any {
   return {
@@ -74,37 +78,7 @@ export function engineConfigToApiConfig(engineConfig: any): any {
     min_order_value: engineConfig.minOrderValue,
     max_orders: engineConfig.maxOrders,
     target_mode: engineConfig.targetMode,
+    monthly_fixed_expenses: engineConfig.monthlyFixedExpenses,
+    allocation_method: engineConfig.allocationMethod,
   };
-}
-
-/**
- * Build complete engine input from portfolio API response
- */
-export function buildEngineInput(portfolio: any, contribution?: number): {
-  holdings: HoldingPosition[];
-  config: RebalanceConfig;
-} {
-  const holdings = portfolioToHoldings(portfolio);
-  const config = portfolio.rebalance_config
-    ? apiConfigToEngineConfig(portfolio.rebalance_config)
-    : {
-        contribution: contribution || 21000,
-        dividendRatio: 0.6,
-        growthRatio: 0.4,
-        dipThreshold: -0.10,
-        dipBoost: 1.25,
-        trendDownPenalty: 0.5,
-        momentumTilt: 0.25,
-        maxPositionWeight: 0.10,
-        maxSectorWeight: 0.25,
-        maxAddShare: 0.30,
-        feeReservePct: 0.003,
-        minOrderValue: 500,
-        maxOrders: 8,
-        targetMode: 'equal',
-      };
-
-  if (contribution) config.contribution = contribution;
-
-  return { holdings, config };
 }

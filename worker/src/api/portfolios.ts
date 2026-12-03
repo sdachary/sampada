@@ -39,6 +39,7 @@ export type ConfigRow = {
   momentum_tilt: number | null; max_position_weight: number | null; max_sector_weight: number | null;
   max_add_share: number | null; fee_reserve_pct: number | null; min_order_value: number | null;
   max_orders: number | null; target_mode: string | null;
+  monthly_fixed_expenses: number | null; allocation_method: string | null;
 };
 
 const n = (v: number | null | undefined): number => (v === null || v === undefined ? 0 : Number(v));
@@ -60,6 +61,8 @@ function toEngineConfig(r: ConfigRow) {
     minOrderValue: n(r.min_order_value),
     maxOrders: r.max_orders,
     targetMode: r.target_mode,
+    monthlyFixedExpenses: n(r.monthly_fixed_expenses),
+    allocationMethod: r.allocation_method ?? 'FIXED_SPLIT',
   };
 }
 
@@ -81,13 +84,16 @@ const CONFIG_NUMERIC_KEYS = [
   'contribution', 'dividend_ratio', 'growth_ratio', 'dip_threshold', 'dip_boost',
   'trend_down_penalty', 'momentum_tilt', 'max_position_weight', 'max_sector_weight',
   'max_add_share', 'fee_reserve_pct', 'min_order_value', 'max_orders',
+  'monthly_fixed_expenses',
 ] as const;
 const CONFIG_DEFAULTS: ConfigRow = {
   contribution: 21000, dividend_ratio: 0.6, growth_ratio: 0.4, dip_threshold: -0.10,
   dip_boost: 1.25, trend_down_penalty: 0.5, momentum_tilt: 0.25,
   max_position_weight: 0.10, max_sector_weight: 0.25, max_add_share: 0.30,
   fee_reserve_pct: 0.003, min_order_value: 500, max_orders: 8, target_mode: 'equal',
+  monthly_fixed_expenses: 0, allocation_method: 'FIXED_SPLIT',
 };
+const ALLOCATION_METHODS = ['FIXED_SPLIT', 'TARGET_DRIFT'];
 
 /** RebalanceConfig#set_defaults + params.permit (only known keys, explicit
  *  nil still overwrites — Rails assign_attributes semantics). */
@@ -98,6 +104,7 @@ export function configCandidate(base: ConfigRow | null, patch: Record<string, un
   if (base) {
     for (const key of CONFIG_NUMERIC_KEYS) out[key] = base[key];
     out.target_mode = base.target_mode;
+    out.allocation_method = base.allocation_method;
   }
   for (const key of CONFIG_NUMERIC_KEYS) {
     if (!(key in patch)) continue;
@@ -111,6 +118,9 @@ export function configCandidate(base: ConfigRow | null, patch: Record<string, un
   }
   if ('target_mode' in patch) {
     out.target_mode = patch.target_mode == null ? null : String(patch.target_mode);
+  }
+  if ('allocation_method' in patch) {
+    out.allocation_method = patch.allocation_method == null ? null : String(patch.allocation_method);
   }
   return out;
 }
@@ -144,6 +154,10 @@ export function validateConfig(v: ConfigRow): string[] {
   if (v.fee_reserve_pct !== null && Number(v.fee_reserve_pct) > 0.1) errs.push('Fee reserve pct must be less than or equal to 0.1');
   gte0('min_order_value', 'Min order value');
   bounded('max_orders', 'Max orders');
+  gte0('monthly_fixed_expenses', 'Monthly fixed expenses');
+  if (v.allocation_method === null || !ALLOCATION_METHODS.includes(v.allocation_method)) {
+    errs.push('Allocation method is not included in the list');
+  }
   return errs;
 }
 
@@ -152,16 +166,17 @@ async function saveConfig(c: Ctx, portfolioId: string, v: ConfigRow) {
     .bind(portfolioId).first<{ id: string }>();
   const now = nowIso();
   const values = CONFIG_NUMERIC_KEYS.map((k) => v[k]);
-  const cols = [...CONFIG_NUMERIC_KEYS, 'target_mode'];
+  const cols = [...CONFIG_NUMERIC_KEYS, 'target_mode', 'allocation_method'];
+  const bindValues = [...values, v.target_mode, v.allocation_method];
   if (existing) {
     await c.env.DB.prepare(
       `UPDATE rebalance_configs SET ${cols.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE portfolio_id = ?`,
-    ).bind(...values, v.target_mode, now, portfolioId).run();
+    ).bind(...bindValues, now, portfolioId).run();
   } else {
     await c.env.DB.prepare(
       `INSERT INTO rebalance_configs (id, portfolio_id, ${cols.join(', ')}, created_at, updated_at)
        VALUES (?, ?, ${cols.map(() => '?').join(', ')}, ?, ?)`,
-    ).bind(crypto.randomUUID(), portfolioId, ...values, v.target_mode, now, now).run();
+    ).bind(crypto.randomUUID(), portfolioId, ...bindValues, now, now).run();
   }
   return c.env.DB.prepare('SELECT * FROM rebalance_configs WHERE portfolio_id = ?')
     .bind(portfolioId).first<ConfigRow>();
@@ -189,6 +204,8 @@ export function toHoldingPosition(i: InvRow) {
     paused: s.paused ?? false,
     trend: s.trend ?? null,
     mom6m: s.mom6m ?? null,
+    // dividend_yield is stored as a PERCENT; the engine wants a fraction.
+    dividendYield: n(i.dividend_yield) / 100,
   };
 }
 

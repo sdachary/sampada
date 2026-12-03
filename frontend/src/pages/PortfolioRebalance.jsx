@@ -5,9 +5,9 @@ import { useState, useEffect, useMemo } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useRebalance } from '../lib/rebalance/useRebalance'
-import { rebalanceV2, rebalanceV1 } from '../lib/rebalance'
+import { rebalanceV2, rebalanceV1, portfolioToHoldings, buildOrderBasketCsv } from '../lib/rebalance'
 import {
-  PageHeader, Card, Button, InputField, toast, Skeleton, Table
+  PageHeader, Card, Button, InputField, toast, Skeleton, Table, Progress
 } from '../components/ui'
 import HoldingsDrawer from '../components/Rebalance/HoldingsDrawer'
 import ImportPreviewDialog from '../components/Rebalance/ImportPreviewDialog'
@@ -47,6 +47,8 @@ export default function PortfolioRebalance() {
     minOrderValue: 500,
     maxOrders: 8,
     targetMode: 'equal',
+    monthlyFixedExpenses: 0,
+    allocationMethod: 'FIXED_SPLIT',
   })
 
   useEffect(() => {
@@ -67,6 +69,8 @@ export default function PortfolioRebalance() {
         minOrderValue: apiConfig.minOrderValue ?? prev.minOrderValue,
         maxOrders: apiConfig.maxOrders ?? prev.maxOrders,
         targetMode: apiConfig.targetMode ?? prev.targetMode,
+        monthlyFixedExpenses: apiConfig.monthlyFixedExpenses ?? prev.monthlyFixedExpenses,
+        allocationMethod: apiConfig.allocationMethod ?? prev.allocationMethod,
       }))
     }
   }, [apiConfig])
@@ -78,22 +82,7 @@ export default function PortfolioRebalance() {
 
   const holdings = useMemo(() => {
     if (!apiHoldings?.length) return []
-    return apiHoldings
-      .filter((inv) => Number(inv.current_price || 0) > 0 && Number(inv.shares || 0) > 0)
-      .map((inv) => ({
-        instrument: inv.symbol,
-        quantity: Number(inv.shares || 0),
-        avgCost: Number(inv.buy_price || 0),
-        ltp: Number(inv.current_price || 0),
-        type: inv.instrument_sub_type || (Number(inv.dividend_yield || 0) > 0 ? 'Dividend' : 'Growth'),
-        sector: inv.sector,
-        targetWeight: inv.rebalance_settings?.targetWeight,
-        conviction: Boolean(inv.rebalance_settings?.conviction),
-        paused: Boolean(inv.rebalance_settings?.paused),
-        trend: inv.rebalance_settings?.trend,
-        mom6m: inv.rebalance_settings?.mom6m,
-        _original: inv,
-      }))
+    return portfolioToHoldings({ investments: apiHoldings })
   }, [apiHoldings])
 
   // Memoized rebalance computation for performance (<10ms for 200 rows)
@@ -131,8 +120,20 @@ export default function PortfolioRebalance() {
       minOrderValue: 500,
       maxOrders: 8,
       targetMode: 'equal',
+      monthlyFixedExpenses: 0,
+      allocationMethod: 'FIXED_SPLIT',
     })
     toast('Reset to defaults')
+  }
+
+  const handleCopyBasket = async () => {
+    const csv = buildOrderBasketCsv(result?.rows || [])
+    try {
+      await navigator.clipboard.writeText(csv)
+      toast('Order basket copied')
+    } catch {
+      toast('Could not reach the clipboard — copy the table manually')
+    }
   }
 
   const handleCompareV1 = () => {
@@ -179,10 +180,18 @@ export default function PortfolioRebalance() {
 
   const fmtINR = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })
 
+  const coverageRatio = Number(result?.summary?.expenseCoverageRatio || 0)
+  const coverageTarget = Number(result?.summary?.monthlyFixedExpenses || 0)
+
   const TARGET_MODES = [
     { value: 'equal', label: 'Equal weight' },
     { value: 'current', label: 'Current value' },
     { value: 'invested', label: 'Invested amount' },
+  ]
+
+  const ALLOCATION_METHODS = [
+    { value: 'FIXED_SPLIT', label: 'Fixed split (by ratio)' },
+    { value: 'TARGET_DRIFT', label: 'Target drift (fund underweight first)' },
   ]
 
   if (hookLoading) {
@@ -209,6 +218,9 @@ export default function PortfolioRebalance() {
               </Button>
               <Button variant="ghost" size="sm" onClick={handleCompareV1}>
                 {compareV1 ? 'Hide v1' : 'Compare v1'}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleCopyBasket}>
+                Copy order basket
               </Button>
               <Button onClick={handleSaveConfig}>Save config</Button>
             </div>
@@ -268,6 +280,33 @@ export default function PortfolioRebalance() {
         </div>
       </Reveal>
 
+      <Reveal delay={125}>
+        {/* Income engine — estimated monthly dividend against fixed expenses */}
+        <Card className="card-shell card-core--pad-lg mb-4">
+          <div className="flex flex-wrap justify-between items-baseline gap-2 mb-2">
+            <p className="text-sm font-semibold text-ink">Dividend coverage</p>
+            {coverageTarget > 0 ? (
+              <p className="text-sm text-muted">
+                {fmtINR(result?.summary?.estimatedMonthlyDividend)} / {fmtINR(coverageTarget)}
+                {' — '}{(coverageRatio * 100).toFixed(1)}% covered
+              </p>
+            ) : (
+              <p className="text-sm text-faint">Set your monthly fixed expenses to see coverage</p>
+            )}
+          </div>
+          <Progress
+            value={Math.min(100, coverageRatio * 100)}
+            variant={coverageRatio >= 1 ? 'success' : coverageRatio >= 0.6 ? 'warning' : 'accent'}
+            label="Dividend coverage of fixed monthly expenses"
+          />
+          {coverageTarget > 0 && coverageRatio < 1 && (
+            <p className="text-xs text-faint mt-2">
+              {fmtINR(coverageTarget - (result?.summary?.estimatedMonthlyDividend || 0))} a month still uncovered.
+            </p>
+          )}
+        </Card>
+      </Reveal>
+
       <Reveal delay={150}>
         {/* Controls */}
         <Card className="card-shell card-core--pad-lg">
@@ -311,6 +350,13 @@ export default function PortfolioRebalance() {
             <InputField label="Momentum Tilt"
               type="number" step="0.05" min="0" max="1" value={config.momentumTilt}
               onChange={e => handleConfigChange('momentumTilt', Number(e.target.value))} />
+            <InputField label="Monthly Fixed Expenses"
+              type="number" step="500" min="0" value={config.monthlyFixedExpenses}
+              onChange={e => handleConfigChange('monthlyFixedExpenses', Number(e.target.value))} />
+            <InputField label="Allocation Method"
+              as="select" value={config.allocationMethod}
+              onChange={e => handleConfigChange('allocationMethod', e.target.value)}
+              options={ALLOCATION_METHODS} />
           </div>
           <div className="flex gap-2 mt-3">
             <Button variant="ghost" onClick={handleResetDefaults}>Reset to defaults</Button>
@@ -333,19 +379,19 @@ export default function PortfolioRebalance() {
                 { id: 'spent', cells: { metric: 'Spent', v1: fmtINR(v1Result.summary.totalActualCost), v2: fmtINR(result.summary.totalActualCost) } },
                 { id: 'leftover', cells: { metric: 'Leftover', v1: fmtINR(v1Result.summary.leftoverCash), v2: fmtINR(result.summary.leftoverCash) } },
                 { id: 'orders', cells: { metric: 'Orders', v1: v1Result.summary.orders, v2: result.summary.orders } },
-                { id: 'above10', cells: {
-                  metric: 'Above 10% cap',
-                  v1: fmtINR(v1Result.rows.filter(r => r.suggestedQty > 0 && r.weightAfter > 0.10).reduce((sum, r) => sum + r.actualCost, 0)),
-                  v2: fmtINR(result.rows.filter(r => r.suggestedQty > 0 && r.weightAfter > 0.10).reduce((sum, r) => sum + r.actualCost, 0)),
+                { id: 'aboveCap', cells: {
+                  metric: `Above ${(config.maxPositionWeight * 100).toFixed(0)}% cap`,
+                  v1: fmtINR(v1Result.rows.filter(r => r.suggestedQty > 0 && r.weightAfter > config.maxPositionWeight).reduce((sum, r) => sum + r.actualCost, 0)),
+                  v2: fmtINR(result.rows.filter(r => r.suggestedQty > 0 && r.weightAfter > config.maxPositionWeight).reduce((sum, r) => sum + r.actualCost, 0)),
                 }},
                 { id: 'top5', cells: {
                   metric: 'Top-5 weight',
-                  v1: `${(v1Result.summary.concentrationAfter?.top5 * 100 || 0).toFixed(1)}%`,
+                  v1: `${(v1Result.summary.concentrationAfter.top5 * 100).toFixed(1)}%`,
                   v2: `${(result.summary.concentrationAfter.top5 * 100).toFixed(1)}%`,
                 }},
                 { id: 'hhi', cells: {
                   metric: 'HHI',
-                  v1: (v1Result.summary.concentrationAfter?.hhi || 0).toFixed(4),
+                  v1: v1Result.summary.concentrationAfter.hhi.toFixed(4),
                   v2: result.summary.concentrationAfter.hhi.toFixed(4),
                 }},
               ]}

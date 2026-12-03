@@ -10,7 +10,7 @@ import {
   CircleDollarSign, Target, Calculator, Briefcase, TrendingUp,
   Clock, Map, Plane, Users, MessageSquare, BarChart3,
   Download, Settings, Shield, LogOut, X, Sun, Moon, WifiOff,
-  ChevronUp,
+  ChevronUp, Scale,
 } from 'lucide-react'
 
 const iconMap = {
@@ -22,6 +22,7 @@ const iconMap = {
   'payoff': Target,
   'simulator': Calculator,
   'portfolio': Briefcase,
+  'rebalance': Scale,
   'investments': TrendingUp,
   'goal': Target,
   'sip': Clock,
@@ -58,6 +59,7 @@ const groups = [
   ]},
   { name: 'Invest', children: [
     { name: 'Portfolios', path: '/dashboard/portfolios', icon: 'portfolio' },
+    { name: 'Rebalance', path: '/dashboard/rebalance', icon: 'rebalance' },
     { name: 'Investments', path: '/dashboard/investments', icon: 'investments' },
     { name: 'SIPs', path: '/dashboard/sips', icon: 'sip' },
     { name: 'Goals', path: '/dashboard/goals', icon: 'goal' },

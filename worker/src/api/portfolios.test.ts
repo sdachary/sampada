@@ -40,6 +40,19 @@ describe('config defaults and validation', () => {
       'Max position weight must be less than or equal to 1',
     ]);
   });
+
+  it('carries the income-engine knobs and rejects a bad allocation method', () => {
+    const c = configCandidate(null, { monthly_fixed_expenses: '50000', allocation_method: 'TARGET_DRIFT' });
+    expect(c.monthly_fixed_expenses).toBe(50000);
+    expect(c.allocation_method).toBe('TARGET_DRIFT');
+    expect(validateConfig(c)).toEqual([]);
+
+    const bad = configCandidate(null, { allocation_method: 'WHATEVER' });
+    expect(validateConfig(bad)).toEqual(['Allocation method is not included in the list']);
+
+    const negative = configCandidate(null, { monthly_fixed_expenses: -1 });
+    expect(validateConfig(negative)).toEqual(['Monthly fixed expenses must be greater than or equal to 0']);
+  });
 });
 
 describe('CSV import', () => {
@@ -80,7 +93,16 @@ describe('toHoldingPosition', () => {
     expect(toHoldingPosition(i)).toEqual({
       instrument: 'AAA', quantity: 5, avgCost: 100, ltp: 110, type: 'Growth',
       sector: 'Tech', targetWeight: 0.4, conviction: true, paused: false,
-      trend: null, mom6m: 0.12,
+      trend: null, mom6m: 0.12, dividendYield: 0,
     });
+  });
+
+  it('turns the stored dividend yield percent into a fraction', () => {
+    const i = {
+      symbol: 'BBB', shares: 5, buy_price: 100, current_price: 110,
+      sector: null, instrument_sub_type: 'Dividend', dividend_yield: 6.2,
+      rebalance_settings: null,
+    } as InvRow;
+    expect(toHoldingPosition(i).dividendYield).toBeCloseTo(0.062, 10);
   });
 });

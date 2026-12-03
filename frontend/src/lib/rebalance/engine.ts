@@ -1,15 +1,16 @@
 // Rebalance v2 Engine — pure TypeScript port of reference/rebalanceEngine.mjs
 // Deterministic, no I/O, no UI imports. Matches golden numbers exactly.
 
-import {
+import type {
   HoldingPosition,
   RebalanceConfig,
   RebalanceRow,
   RebalanceResult,
-  DEFAULT_CONFIG,
+  RebalanceV1Result,
   ConcentrationStats,
   SleeveMix,
-} from './types';
+} from './types.ts';
+import { DEFAULT_CONFIG } from './types.ts';
 
 const EPS = 1e-9;
 
@@ -46,6 +47,7 @@ function prep(h: HoldingPosition): RebalanceRow {
     paused: !!h.paused,
     trend: h.trend ?? null,
     mom6m: Number.isFinite(h.mom6m ?? NaN) ? (h.mom6m ?? null) : null,
+    dividendYield: Number.isFinite(h.dividendYield ?? NaN) ? (h.dividendYield ?? 0) : 0,
     targetWeight: Number.isFinite(h.targetWeight ?? NaN) && (h.targetWeight ?? 0) > 0 ? (h.targetWeight ?? null) : null,
     value: qty * ltp,
     perf: avgCost > 0 && ltp > 0 ? (ltp - avgCost) / avgCost : 0,
@@ -147,6 +149,35 @@ function waterFill(items: RebalanceRow[], pool: number): number {
   return used;
 }
 
+/** Spec §4 Step 2 — bucket budgets.
+ *  FIXED_SPLIT: new cash is split strictly by the configured ratios (today's
+ *  behaviour, and the golden numbers).
+ *  TARGET_DRIFT: each bucket's target is its share of the projected portfolio;
+ *  the cash goes to the buckets in proportion to how far short they are, so an
+ *  underweight bucket is funded first. */
+function bucketPools(
+  priced: RebalanceRow[],
+  cfg: RebalanceConfig,
+  spendable: number,
+  Vafter: number,
+): { Dividend: number; Growth: number } {
+  const dShare = cfg.dividendRatio / (cfg.dividendRatio + cfg.growthRatio);
+  const fixed = { Dividend: spendable * dShare, Growth: spendable * (1 - dShare) };
+  if (cfg.allocationMethod !== 'TARGET_DRIFT') return fixed;
+
+  const dVal = sum(priced.filter((r) => r.type === 'Dividend').map((r) => r.value));
+  const gVal = sum(priced.filter((r) => r.type === 'Growth').map((r) => r.value));
+  const dNeed = Math.max(0, dShare * Vafter - dVal);
+  const gNeed = Math.max(0, (1 - dShare) * Vafter - gVal);
+  const totalNeed = dNeed + gNeed;
+  if (totalNeed <= 0) return fixed;
+
+  return {
+    Dividend: spendable * (dNeed / totalNeed),
+    Growth: spendable * (gNeed / totalNeed),
+  };
+}
+
 function allocate(
   sleeves: { Dividend: RebalanceRow[]; Growth: RebalanceRow[] },
   pools: { Dividend: number; Growth: number },
@@ -230,16 +261,13 @@ export function rebalanceV2(holdings: HoldingPosition[], userCfg: Partial<Rebala
   const C = cfg.contribution;
   const spendable = C * (1 - cfg.feeReservePct);
   const Vafter = V + C;
-  const dShare = cfg.dividendRatio / (cfg.dividendRatio + cfg.growthRatio);
-  const pools = {
-    Dividend: spendable * dShare,
-    Growth: spendable * (1 - dShare),
-  };
 
   const sleeves = {
     Dividend: priced.filter((r) => r.type === 'Dividend'),
     Growth: priced.filter((r) => r.type === 'Growth'),
   };
+
+  const pools = bucketPools(priced, cfg, spendable, Vafter);
 
   if (!sleeves.Dividend.length && pools.Dividend > 0) {
     warnings.push('No priced Dividend stocks: that pool was moved to Growth.');
@@ -356,6 +384,12 @@ export function rebalanceV2(holdings: HoldingPosition[], userCfg: Partial<Rebala
 
   const driftAfter = drift(priced, (r) => r.value + r.buyQty * r.ltp);
 
+  // Income engine (spec §4 Step 1): annual dividend on the current holding,
+  // divided by twelve, against the monthly fixed-expense target.
+  const estimatedMonthlyDividend = r2(sum(priced.map((r) => r.value * r.dividendYield)) / 12);
+  const expenseCoverageRatio =
+    cfg.monthlyFixedExpenses > 0 ? estimatedMonthlyDividend / cfg.monthlyFixedExpenses : 0;
+
   return {
     rows,
     summary: {
@@ -374,13 +408,18 @@ export function rebalanceV2(holdings: HoldingPosition[], userCfg: Partial<Rebala
       driftAfter,
       sleeveMixBefore: sleeveMix(sleeves, (r) => r.value),
       sleeveMixAfter: sleeveMix(sleeves, (r) => r.value + r.buyQty * r.ltp),
+      estimatedMonthlyDividend,
+      monthlyFixedExpenses: r2(cfg.monthlyFixedExpenses),
+      expenseCoverageRatio,
     },
     warnings,
   };
 }
 
-// Legacy v1 (for "compare with v1" toggle)
-export function rebalanceV1(holdings: HoldingPosition[], userCfg: Partial<RebalanceConfig> = {}): { rows: RebalanceRow[]; summary: { totalActualCost: number; leftoverCash: number; orders: number } } {
+// Legacy v1 (for "compare with v1" toggle). It returns the same measurements
+// as v2 — concentration and per-row weights included — so the compare panel
+// prints real numbers instead of zeros.
+export function rebalanceV1(holdings: HoldingPosition[], userCfg: Partial<RebalanceConfig> = {}): RebalanceV1Result {
   const cfg = { ...DEFAULT_CONFIG, ...userCfg };
   const rows = holdings.map(prep).filter((r) => r.ltp > 0);
   const total = cfg.contribution;
@@ -402,8 +441,29 @@ export function rebalanceV1(holdings: HoldingPosition[], userCfg: Partial<Rebala
   for (const r of dips) r.buyQty += Math.floor(bonus / r.ltp);
 
   const cost = sum(rows.map((r) => r.buyQty * r.ltp));
+  const V = sum(rows.map((r) => r.value));
+  const Vend = V + cost;
+
+  for (const r of rows) {
+    r.suggestedQty = r.buyQty;
+    r.actualCost = r2(r.buyQty * r.ltp);
+    r.action = r.buyQty > 0 ? 'BUY' : 'HOLD';
+    r.performancePct = r.perf;
+    r.totalAllocation = r2(r.alloc);
+    r.weightBefore = V > 0 ? r.value / V : 0;
+    r.weightAfter = Vend > 0 ? (r.value + r.buyQty * r.ltp) / Vend : 0;
+  }
+
   return {
     rows,
-    summary: { totalActualCost: r2(cost), leftoverCash: r2(total - cost), orders: rows.filter((r) => r.buyQty > 0).length },
+    summary: {
+      totalActualCost: r2(cost),
+      leftoverCash: r2(total - cost),
+      orders: rows.filter((r) => r.buyQty > 0).length,
+      portfolioBefore: r2(V),
+      portfolioAfter: r2(Vend),
+      concentrationBefore: weightsStats(rows.map((r) => r.value), V),
+      concentrationAfter: weightsStats(rows.map((r) => r.value + r.buyQty * r.ltp), Vend),
+    },
   };
 }

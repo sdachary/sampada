@@ -1,10 +1,12 @@
 import { useResource } from '../lib/useResource'
+import { Link } from 'react-router-dom'
 import PortfolioFormModal from '../components/PortfolioFormModal'
 import { Card, Button, Skeleton, EmptyState, PageHeader, Badge, fmtINR } from '../components/ui'
 import { Reveal } from '../lib/motion-primitives'
 
-export default function Portfolios() {
+export default function Portfolios({ action }) {
   const { items: portfolios, loading, modal, setModal, closeModal, saved, remove } = useResource('/api/v1/portfolios')
+  const pickMode = action === 'rebalance'
 
   const totalValue = portfolios.reduce((s, p) => s + (+p.total_value || 0), 0)
   const totalCost = portfolios.reduce((s, p) => s + (p.investments || []).reduce((ss, i) => ss + (+i.cost_basis || 0), 0), 0)
@@ -25,10 +27,12 @@ export default function Portfolios() {
     <div className="space-y-5">
       <Reveal delay={0}>
         <PageHeader
-          title="Portfolios"
-          action={<Button onClick={() => setModal('new')}>+ Add</Button>}
+          title={pickMode ? 'Rebalance' : 'Portfolios'}
+          action={pickMode ? null : <Button onClick={() => setModal('new')}>+ Add</Button>}
         >
-          <p className="text-sm text-muted">All your investments, one view.</p>
+          <p className="text-sm text-muted">
+            {pickMode ? 'Pick a portfolio to rebalance.' : 'All your investments, one view.'}
+          </p>
         </PageHeader>
       </Reveal>
 
@@ -80,6 +84,9 @@ export default function Portfolios() {
                       <div className="flex flex-col items-end gap-2 ml-3">
                         <p className="fin font-display text-lg font-semibold text-success">{fmtINR(+p.total_value || 0)}</p>
                         <div className="flex gap-2">
+                          <Link to={`/dashboard/portfolios/${p.id}/rebalance`}>
+                            <Button variant="ghost" size="sm">Rebalance</Button>
+                          </Link>
                           <Button variant="ghost" size="sm" onClick={() => setModal(p)}>Edit</Button>
                           <Button variant="ghost" size="sm" onClick={() => remove(p)} className="text-muted">Delete</Button>
                         </div>

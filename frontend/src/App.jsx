@@ -75,6 +75,7 @@ export default function App() {
             <Route path="budgets" element={<Budgets />} />
             <Route path="recurring" element={<Recurring />} />
             <Route path="portfolios" element={<Portfolios />} />
+            <Route path="rebalance" element={<Portfolios action="rebalance" />} />
             <Route path="portfolios/:id/rebalance" element={<PortfolioRebalance />} />
             <Route path="investments" element={<Investments />} />
             <Route path="sips" element={<Sips />} />
