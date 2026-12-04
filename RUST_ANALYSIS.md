@@ -115,6 +115,13 @@ and again with it forced off (`RUST_ANYTHING_MODE=old`).
    other road.
 2. **`push.ts` may stay in TypeScript.** `auth.ts` (readiness 28) and `src/jobs/` (readiness 18)
    are the next units, and both carry V8 date-parsing risk.
+3. **The Rust gate is manual; CI does not run it.** Measured, not guessed: breaking the Rust
+   `sha256_hex` (one byte appended to the digest input) leaves all **95** worker vitest tests
+   **green** — `auth.test.ts` compares two calls to *each other*, not to a golden digest — while
+   `rust-anything gate` fails it (479/713). The Rust `decryptString` *is* pinned by vitest, because
+   `crypto.test.ts` round-trips TypeScript-encrypted payloads through it (a broken decrypt fails the
+   test). So today the **tool's gate is the only thing that catches a wrong Rust digest**, and it is
+   a by-hand step in the port loop. A Rust job in CI would close it.
 
 Jira tracking: **KAN-99** (sampada Worker TS→Rust, leaf units) — In Progress. **KAN-89** (sampada
 *full* Worker port, worker-rs + D1 + R2) — Idea, reopened 2026-12-04. **KAN-100 is not a sampada
