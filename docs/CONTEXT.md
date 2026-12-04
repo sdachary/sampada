@@ -71,6 +71,7 @@ Worker serves `/api/v1/*` under `worker/src/index.ts`; every router uses
 - **Collaboration**: `households` (+members/invite/accept/decline/dashboard), `trips` + nested members/expenses/settlements
 - **Chat**: `conversations` + nested `messages`
 - **Misc**: `ai_settings`, `notifications` (+`mark_all_read`), `api_credentials`, `feature_flags`, `onboarding/{snapshot,complete}`
+- **Tax**: `tax/profile` (GET/PUT — the income-tax simulator's saved profile: JSON in `settings`, key `tax_profile`; no dedicated table)
 - **Ops**: `GET /up` (health, via `/api/worker/up` on Pages)
 
 ---
