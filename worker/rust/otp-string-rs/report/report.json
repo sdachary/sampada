@@ -1,0 +1,46 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-04T14:56:37Z",
+  "port": "f54ceb936c719984",
+  "crate_name": "otp-string-rs",
+  "unit": "src/otp.ts",
+  "language": "TypeScript/JavaScript",
+  "language_id": "ts",
+  "functions": [
+    "otpHash"
+  ],
+  "cases": 247,
+  "matched": 247,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 1.1140699344822558,
+  "bench": [
+    {
+      "fn": "otpHash",
+      "cases": 247,
+      "original_ns": 2382.449452250536,
+      "rust_ns": 2138.5097815764475,
+      "speedup": 1.1140699344822558
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": true,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "generateOtpCode",
+      "file": "src/otp.ts",
+      "line": 7,
+      "reason": "non-deterministic — the only caller passes no args, so it takes the random branch; a gate cannot replay a random code"
+    },
+    {
+      "name": "otpExpired",
+      "file": "src/otp.ts",
+      "line": 16,
+      "reason": "needs V8's legacy date parser (new Date(string)) — a Rust port would mean reimplementing V8's dateparser.cc"
+    }
+  ],
+  "machine": "Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz, 8 cores, Linux",
+  "markdown": "/home/deepak/Work/sampada/worker/rust/otp-string-rs/report/REPORT.md",
+  "svg": "/home/deepak/Work/sampada/worker/rust/otp-string-rs/report/card.svg"
+}

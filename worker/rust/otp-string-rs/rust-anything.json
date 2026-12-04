@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/otp.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "otp-string-rs",
+  "exports": [
+    {
+      "name": "otpHash",
+      "file": "src/otp.ts",
+      "line": 12,
+      "params": [
+        {
+          "name": "email",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "code",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Promise<string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "generateOtpCode",
+      "file": "src/otp.ts",
+      "line": 7,
+      "reason": "non-deterministic — the only caller passes no args, so it takes the random branch; a gate cannot replay a random code"
+    },
+    {
+      "name": "otpExpired",
+      "file": "src/otp.ts",
+      "line": 16,
+      "reason": "needs V8's legacy date parser (new Date(string)) — a Rust port would mean reimplementing V8's dateparser.cc"
+    }
+  ]
+}

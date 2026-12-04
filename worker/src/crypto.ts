@@ -1,3 +1,9 @@
+// >>> rust-anything: decrypt-string-rs is on. `rust-anything disable ../rust/decrypt-string-rs` removes this block.
+// @ts-ignore
+const __rustAnything_decrypt_string_rs = ((p) => p && p.env.RUST_ANYTHING_MODE !== 'old' && p.env.RUST_ANYTHING_UNIT_DECRYPT_STRING !== 'original' && (() => { try { const m = p.getBuiltinModule('node:module'); const at = p.getBuiltinModule('node:path').join(import.meta.dirname, "../rust/decrypt-string-rs/index.cjs"); return m.createRequire(at)(at) } catch (e) { if (p.env.RUST_ANYTHING_MODE === 'new') throw e } })())(globalThis.process)
+// @ts-ignore
+if (__rustAnything_decrypt_string_rs) { decryptString = __rustAnything_decrypt_string_rs.decryptString }
+// <<< rust-anything: decrypt-string-rs
 const KEY_LEN = 32; // AES-256
 const IV_LEN = 12; // GCM nonce
 const PAYLOAD_PREFIX = 'v1:';

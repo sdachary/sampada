@@ -1,0 +1,8 @@
+# Not gated, so not committed. `encrypt-string-rs` is a hand-made port of
+# `encryptString` that has never passed `rust-anything gate`; a port that no gate
+# has checked must not enter git history. Gate it, then delete this line.
+encrypt-string-rs/
+
+# Build output, in case a crate is scaffolded without its own .gitignore.
+target/
+*.node

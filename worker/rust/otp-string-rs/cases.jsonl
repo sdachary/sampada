@@ -1,0 +1,247 @@
+{"fn":"otpHash","args":["éline1\nline2","é﻿bom"],"ok":"fea5697f24536f6831703c823251bac5b8dca9152c254a07ab67d1639f5da209","post":true}
+{"fn":"otpHash","args":["./x/**/*.json",":"],"ok":"4abcb44a183323f9148f901c55502204155161fb3dfa3700a6ac73fb4ff70675","post":true}
+{"fn":"otpHash","args":["ΣΊΣΥΦΟΣ","hello world﻿bom"],"ok":"e6a44c7bbe5132836fe2a4b77f14d1515701f3357321018fdf5b19ddcd342d11","post":true}
+{"fn":"otpHash","args":[".leadingkey_name-1","HELLO"],"ok":"a3ea056b480cb1a65782ce04f1b60aea4c310a843914cfab37ec16165c6fd9e2","post":true}
+{"fn":"otpHash","args":["a:b:c日本語のテキスト","😀"],"ok":"60416ad21ed8819288f04932a3177e12edab10dafc5c0e48c24c2e332906fb04","post":true}
+{"fn":"otpHash","args":[" ","Hello World"],"ok":"6c0f2500a5a7d282835545ee82273e59487931d1669815e0a31be12ccda9676d","post":true}
+{"fn":"otpHash","args":["  padded  ","key_name-1"],"ok":"0e555f4b7a101b768ce7e90212ee10758824b89f189c4be869353d36aca0a9a2","post":true}
+{"fn":"otpHash","args":["a.b.c","﻿bom"],"ok":"556883760c0faf9ab8f2bc33b2a1f021f618736792555d9d317faedbe38d3e88","post":true}
+{"fn":"otpHash","args":["﻿bomΣΊΣΥΦΟΣ","hello"],"ok":"c6144161f92b5a9d2ff27b6e296fd796d81a76208a50519ed8ee5c6b57b8a463","post":true}
+{"fn":"otpHash","args":["HELLO","tab\tseparateda.b.c"],"ok":"e25c4c4eb0ecea9998ffd098c9ca953607186dd0c6650b49c2df1045da67f444","post":true}
+{"fn":"otpHash","args":["a:b:c","a"],"ok":"1a6f01980aa649d0d24ec82fc698025d86ac0f74351e53934ce2089276635db6","post":true}
+{"fn":"otpHash","args":["é","﻿bom"],"ok":"5cc5b4da04b00c79453e5ebe818b63a5028f052e2772cfc4ef5a40d4545aff52","post":true}
+{"fn":"otpHash","args":["src/a/b.ts","﻿bom"],"ok":"1cd345b708b8593f86db16d7cb625c21b21114656a40c42f34687e06f1677717","post":true}
+{"fn":"otpHash","args":["  padded  ","dded  "],"ok":"be76a14c7ee44dba8868ac9be50598fc49a73355f0557db48b4a5a8cedf4e11a","post":true}
+{"fn":"otpHash","args":["trailing.","﻿bom"],"ok":"dbe06ab65ec01a4a3c1ce93200e0fbf52e4d980ad6f5e4a5c78cce2197918406","post":true}
+{"fn":"otpHash","args":["﻿bom","emoji 👍🏽 mixa.b.c"],"ok":"9ffcd4593ef305ab51c6c61d92b19affc6974a6bbdde838d02ecf235c8145950","post":true}
+{"fn":"otpHash","args":["{name} has {count} items","key_name-1"],"ok":"ff22fd54d36cb35cb0688866ee32aa8a2cd79070020b2f3e66bdd9f421a18b8b","post":true}
+{"fn":"otpHash","args":["key_name-1","a"],"ok":"b15b0c0401add1c5cdc6c6a2158db7d8cd44d5a19dcfea0482f4c8106f12e7dc","post":true}
+{"fn":"otpHash","args":["Hello World","o Worl"],"ok":"b1f166469a545622ecf0c4227a1b81eded045b8518fcf60d13a660370867df93","post":true}
+{"fn":"otpHash","args":["st","straße"],"ok":"eaf3cf9ecbffb203205d0de38cc6ca55bd1379339e7b6a005af89037d2a09255","post":true}
+{"fn":"otpHash","args":["","a:b:c"],"ok":"d93fb747f1c6a194eb9171bfd2cc723b15c005a83713d3663f755f9e1eb1f3f9","post":true}
+{"fn":"otpHash","args":["hello world﻿bom","straße"],"ok":"e6ff8c352d59ba2bb64b31b7a8fc31603ace22ffda15cf847c07e7ca921d041e","post":true}
+{"fn":"otpHash","args":["HELLO","﻿bom"],"ok":"216a6cb99e87549997b01f336a2e2d1c4da5ec9dbbffa0fd73db8b5279520266","post":true}
+{"fn":"otpHash","args":["a","trailing."],"ok":"1eca6d41e7212fb005843f6c215889564de2a1c9bd188a3f6c3a804a2f89f106","post":true}
+{"fn":"otpHash","args":["﻿bom","ns:key.path"],"ok":"3c99349561185f26ce577e3d860b133b612fccbf9e272bbda68a1a8ac9387211","post":true}
+{"fn":"otpHash","args":["ns:key.path","hello world"],"ok":"eec2d76bf3e50082016080f8093244b41786161a0019b42c005597ed2ab178d9","post":true}
+{"fn":"otpHash","args":["hello","a..b"],"ok":"01be8042e99b65443877197ab11acdd6d2867e9998d9b188e3b41c45621ec92a","post":true}
+{"fn":"otpHash","args":["ans:key.path","a😀b😀c"],"ok":"7eed5e52415225e58637ffb821f56d847670eac9a0ecea88e6f4bb04523a3c6e","post":true}
+{"fn":"otpHash","args":[":","a:b:c"],"ok":"da32bb4b9ca99eb35795f23ffb3649567c08aa6ed2b4c8f8d1fcd83a81cb68fd","post":true}
+{"fn":"otpHash","args":["b","a..b"],"ok":"96a447b77e33b6f02438f851da6ed83395c8796bc71567a7d94735c4b966bb3c","post":true}
+{"fn":"otpHash","args":["src/a/b.ts","a.b.c"],"ok":"65fbc42adedd6332f607c22c41f22435cffe22bcbe1b49751bac8c0bd75b1bea","post":true}
+{"fn":"otpHash","args":["","Hello World"],"ok":"6c0f2500a5a7d282835545ee82273e59487931d1669815e0a31be12ccda9676d","post":true}
+{"fn":"otpHash","args":["trailing.",".leading"],"ok":"9675f5009c8984ac57ac94f2d4a271ec07e28c7934b6a4b64dd3cf72d233f140","post":true}
+{"fn":"otpHash","args":["a.b.c",".leading"],"ok":"dd8672c50335a9eb04ff6bd6c21fb35ba86124f3909530abceedb38bc52faa76","post":true}
+{"fn":"otpHash","args":["  padded  ","a.b.c"],"ok":"ce15cce2fb3d66b1bfa68d8f3af65ddeb60dbb14e2d3132de9fa96c8844f2cea","post":true}
+{"fn":"otpHash","args":["a","HELLOkey_name-1"],"ok":"d5965fef9448cc742ab2e2889935b289390e278547421296a88f297310eb3721","post":true}
+{"fn":"otpHash","args":["tab\tseparated",""],"ok":"8dc6e1c9933a71b102248e95deea8163d8b08c345b670b63081c9a9810086533","post":true}
+{"fn":"otpHash","args":[":","src/a/b.ts"],"ok":"2d278763fedc56c1e079c327e779a920393ffb2e60288295af24968f1c1df4eb","post":true}
+{"fn":"otpHash","args":["ΊΣΥΦΟΣ﻿","ΣΊΣΥΦΟΣ﻿bom"],"ok":"43bdee983d3d167d097af5ccf2e5b78aae81684c7beb55b8ed5ac93527f433c0","post":true}
+{"fn":"otpHash","args":["HELLO","  padded  "],"ok":"2271ce48e05613d1a384b0992d5f41513f5956e8699ddef1c0eebd34a6a1877e","post":true}
+{"fn":"otpHash","args":["a..b","hello world"],"ok":"434b56dab00ed38e5637949057d1ec8fdc2918919e2169b9ed39620360165c5f","post":true}
+{"fn":"otpHash","args":["hello world",".leadingns:key.path"],"ok":"1d308fbf7408399ef80735a46774ea22fa81930d01540d9d0223699c48da0eb5","post":true}
+{"fn":"otpHash","args":["a:b:csrc/a/b.ts","😀"],"ok":"e0a03473a66e7f6d67efb132b0b1ca31478ed1a4937917dd485f1b16395faecf","post":true}
+{"fn":"otpHash","args":["{name} has {count} itemsemoji 👍🏽 mix",".leading"],"ok":"0c72f96484f6b95c9f655e31287761b6353ef3c034c042097c9c45468eaccbbd","post":true}
+{"fn":"otpHash","args":["  padded  "," "],"ok":"16c3563c4d6ff87a59031fa97ec432362e7a6773e76536da2d80df132e4e6322","post":true}
+{"fn":"otpHash","args":["HELLO","abc"],"ok":"73e32754071bd67838a32d4e2d48dba35415967251675c365d3c047e9d19c33a","post":true}
+{"fn":"otpHash","args":["{name} has {count} items","ns:key.path"],"ok":"5a2872f58b5a07a2c54e36634cfd3f72636e59716b57338b74990dcb0afaaeba","post":true}
+{"fn":"otpHash","args":["ünïcödé","a..b"],"ok":"722ed557cea4b951e4428bebe215dce4b53ba3242864f78e148c042bc585cf7b","post":true}
+{"fn":"otpHash","args":["﻿bom","m"],"ok":"ff06da29b322b92a664818e4550bff1a211347dff6e1a4fae894066a40328123","post":true}
+{"fn":"otpHash","args":["","😀"],"ok":"24b962dedf3b58a654a9eb0dbd892e642c67294e22ffb3dad395c171e7f639f4","post":true}
+{"fn":"otpHash","args":[".leading","trailing."],"ok":"e6fe33ad1f0d3db7a3390a7f9aaf1bd5fdaed93ce2f78ce32f3d0945824e35c3","post":true}
+{"fn":"otpHash","args":["é","abc{name} has {count} items"],"ok":"b23c3c913ac468928a2ad6fb3104b398885835cf92fdc32bdc3e54fa4ab9206c","post":true}
+{"fn":"otpHash","args":["é","{name} has {count} items"],"ok":"36e730c9e65a10771d013962b0a7041e18b165495c71c8b5b6d01b44ffb5a6fb","post":true}
+{"fn":"otpHash","args":["日本語のテキストline1\nline2","  padded  "],"ok":"115e44fbb3d0c816dd87a669cf30c14119e665813c3aac71c1791c3e3cc74ccb","post":true}
+{"fn":"otpHash","args":["﻿bom",""],"ok":"426f45704c72cc98b45dc51437205119dbcf20f0fa488c0dba58f46cbfff4ce0","post":true}
+{"fn":"otpHash","args":["na","akey_name-1"],"ok":"803916d6a640d54f6dc1bbfb8b314d965253de88ad3040b7fc98237ff734776d","post":true}
+{"fn":"otpHash","args":["straßesrc/a/b.ts","a..b"],"ok":"dea3d630a880d6e910c59933622878158bf4f31ce4c3b34f5d3dc334c337824a","post":true}
+{"fn":"otpHash","args":["é","日本語のテキスト"],"ok":"9c3fbd908c8b2b927c7e04718661086ebb67868a0916b250c86ba3ef6b67c842","post":true}
+{"fn":"otpHash","args":["  padded  日本語のテキスト","straße"],"ok":"f5039fa31af62246f19e3019c2b529e3ac31c07d53850af6b5f6ce5e579eaf08","post":true}
+{"fn":"otpHash","args":["﻿bom","ünïcödé"],"ok":"bfd792575783d2678d8fed14aae9b7d8fe1223a95a3ddc43e2c239131ba2a0ef","post":true}
+{"fn":"otpHash","args":["  padded  ",":"],"ok":"954fd7a901dc96c70c8340c4c2ab29b732737c15fcef86ce9b6494d82bc1f2c5","post":true}
+{"fn":"otpHash","args":["a",":"],"ok":"a21cc63b015a3323ef828b0414f9690fc941d96dafbc3b27ab35d6b077b46f01","post":true}
+{"fn":"otpHash","args":[".leadingab","é"],"ok":"50b64edc788a26f5b16d185c34f4e51a1c99acb5251f9264dc33778ca26324e5","post":true}
+{"fn":"otpHash","args":["abc","key_name-1"],"ok":"15d48346f99c141a91cb8d839af7115ad23381ac336bb49bf7e9383be7c86358","post":true}
+{"fn":"otpHash","args":["ünïcödé","a.b.cHello World"],"ok":"c40895e5085596ba59f31a2e78dd0600a30e918daf1fa472a215ee4f177758ee","post":true}
+{"fn":"otpHash","args":["😀","{name} has {count} items"],"ok":"acedcdc5d34ce9ef8175f890626478d517c63def75cc7c44e819d4633062c8f9","post":true}
+{"fn":"otpHash","args":["key_name-1","hello world"],"ok":"84ec34c97065cc62110920a886ed83849865dc02aab514620a3e82bd2078e8dd","post":true}
+{"fn":"otpHash","args":["straße","atrailing."],"ok":"6c801b22618134bbb31b404c9854f41da20dbb3ac0f70f3fa429ebf4c03d4c63","post":true}
+{"fn":"otpHash","args":["abcİstanbul","HELLOünïcödé"],"ok":"51bbcd2eff58c7f0788f4e5080df74f5c62fa016937ad334ed38f36fa2f71860","post":true}
+{"fn":"otpHash","args":["src/a/b.ts","hellostraße"],"ok":"ff7bd0217ed4d1f5199143b64a44afc46e24e45cb35e1e42cf7bb94ba6066251","post":true}
+{"fn":"otpHash","args":["omhell","﻿bomhello"],"ok":"1f360c4083928ef7f1197f4d761d3e72ef6637fd2345176b92f1293e1267a256","post":true}
+{"fn":"otpHash","args":["éa.b.c",""],"ok":"08fb5e1a10f50c6b47d61ed89a908c90fe6d6482b47b0b9f233710bd090d6d4d","post":true}
+{"fn":"otpHash","args":["hello","{name} has {count} items"],"ok":"4f5fac767e5d405a0384f58907b8de99a88e491ca9529a39b5449f54273f7172","post":true}
+{"fn":"otpHash","args":["😀","abc"],"ok":"e1674dc7b0711368cdd691fbf3b64eb3700ceffd26c04e46b2ec7fc4bb8a60ad","post":true}
+{"fn":"otpHash","args":["Hello World","ünïcödé"],"ok":"cf1ddaf234d47d471a6fdc76c8fb81c0b61ddae184b02e3df2ec1cefafce685c","post":true}
+{"fn":"otpHash","args":["ünïcödé","ab"],"ok":"0800e9db8220738d4ec8ebb902403c027583bcb4429a508b8a6debf4ea13794b","post":true}
+{"fn":"otpHash","args":["日本語のテキスト","hello world"],"ok":"fe4328bd4f82214745e3efe948f13392b1a45aa64a5278369b0161c5871c235b","post":true}
+{"fn":"otpHash","args":[".leading","😀"],"ok":"c289105a6f767be948e0586b11e55bf2d27f9bf0165013fec292a4885fbc51d3","post":true}
+{"fn":"otpHash","args":["straßehello world","line1\nline2Hello World"],"ok":"b335ad57ad17063976b0a87379d3cdcd6f6fbf963bd2402ffcf8345c587059e3","post":true}
+{"fn":"otpHash","args":["ab","😀"],"ok":"2ed3d477dd8e2734b6428a1edf181a55e850cb681621ced761472b56a883fd7e","post":true}
+{"fn":"otpHash","args":["ab","line1\nline2"],"ok":"8294b08709fa0ced6532aa0edb5667cfa0c74d5eb9df7920957dde54f936453f","post":true}
+{"fn":"otpHash","args":["a.b.c",""],"ok":"ac6f34955bee4ee4599264aabad48181cda780341449497a528b4d47e1499dce","post":true}
+{"fn":"otpHash","args":["ΣΊΣΥΦΟΣ","ΦΟΣ"],"ok":"c735edb089d8b093feae8461f68b91ca0ebfdd9312d0d4862ea4cb3c6fa0db5f","post":true}
+{"fn":"otpHash","args":["😀straße","SS"],"ok":"935ac2cc6fa75967822f716a27d26a066321b9f58047d6e53e301d340e83fe0b","post":true}
+{"fn":"otpHash","args":["HELLO","İstanbul"],"ok":"97e5597f668d4f33a8425265c81c61bcbae109a1372034aeefec0bdb494e78a0","post":true}
+{"fn":"otpHash","args":["abc./x/**/*.json","hello world"],"ok":"b9ea05c41eaa7dcb6f9f681a832abbb713b4a2d40538feeb85c8345adb6d1902","post":true}
+{"fn":"otpHash","args":["abΣΊΣΥΦΟΣ","ns:key.path"],"ok":"60b75fb0df669b89dcbd1328e1e932af50c51f8277f69b5bc0fff47f647579dd","post":true}
+{"fn":"otpHash","args":["é","src/a/b.ts"],"ok":"54d659f66939194e46c4a745ac3f2ae6c2e5cf6171ec9cdf191df4e4a36c260e","post":true}
+{"fn":"otpHash","args":["emoji 👍🏽 mix","Hello World"],"ok":"ede9d0861a370f850a089633f4eb42a103d174428301a3fa5bcb8adb66c2e68e","post":true}
+{"fn":"otpHash","args":["{name} has {count} itemsns:key.path","日本語のテキスト"],"ok":"ae758f57642ca64cd8cf2c5636367bdf399272d6a6615e257e80ca1137ea56dd","post":true}
+{"fn":"otpHash","args":["src/a/b.ts","src/a/"],"ok":"f234567fb4b18acc2e94590d36eae7db02ed0e381a6c0e040ee47cadc24b5c05","post":true}
+{"fn":"otpHash","args":["B","İstanbul"],"ok":"671f3b3c2e43324d261f70c2740fbee5290443476515eaa6bff94f5899e16f13","post":true}
+{"fn":"otpHash","args":["日本語のテキスト","{name} has {count} items"],"ok":"18038db006a382b8f3afe625dc5cb134f83a51a5b5fec94ac7f15ac94f4f47cf","post":true}
+{"fn":"otpHash","args":["","ab"],"ok":"4638262498e3ced0655ce6d922aa9a85e1100276bff9eac94f9e98104a458262","post":true}
+{"fn":"otpHash","args":["ünïcödékey_name-1","a"],"ok":"255d7d6fc1d8cb76e61587ae16155b71a76ef044577607f4db862c8d64f5556d","post":true}
+{"fn":"otpHash","args":["日本語のテキストa:b:c","a:b:c"],"ok":"452b51987cbdaea31a8a8f1273287ec7759a5feb728460eebaccbbd4bba807a1","post":true}
+{"fn":"otpHash","args":["a:b:c","straße"],"ok":"a96c63350b7529518da5567378728a209632fddea3f34306ede63e8c1ed369e4","post":true}
+{"fn":"otpHash","args":["straße","tab\tseparated"],"ok":"588e41da7fc5fb2fb4ad49c2a8a267b224e7c84fb8a3dec6b166e2d5dea4e950","post":true}
+{"fn":"otpHash","args":["é","aa.b.c"],"ok":"668d41acd213d65945b7ba0ad9c34eff32017675ca75b63522b719b35ace298c","post":true}
+{"fn":"otpHash","args":["ahello world","abİstanbul"],"ok":"ad33675aabc9282f31cd9c9ac161c6237c0a4e0137c51fa3822a4cbf958ed41a","post":true}
+{"fn":"otpHash","args":["a.b.c","key_name-1a:b:c"],"ok":"9dbe080206034e505ad161a5e0857275e3cbfb2c25be65b05382829b5bba1094","post":true}
+{"fn":"otpHash","args":["ΣΊΣΥΦΟΣ","Hello World"],"ok":"7a1f932ce44429e648b6c5c2b2a56b7e307b624dbabdcf539896b5681ac0ccbe","post":true}
+{"fn":"otpHash","args":["ΣΥ","ΣΊΣΥΦΟΣ"],"ok":"cde60f02c9fdb1538a4f5a3fd7570a3685a804b9452cdeea25ad9e09c5e193c8","post":true}
+{"fn":"otpHash","args":["ab﻿bom","a😀b😀c{name} has {count} items"],"ok":"7bb6d6419642d51182b9770aefa3ff98c78c94021069ac3c02c22a8709b270a9","post":true}
+{"fn":"otpHash","args":["line1\nline2","日本語のテキスト"],"ok":"c00b97dc3561a35d435f1f2bf7d88d56fc2d80bb8cfd7fe4815b32870934015d","post":true}
+{"fn":"otpHash","args":[":",":ΣΊΣΥΦΟΣ"],"ok":"50dc9c90f0c830fbfe0f805fb440cc812876343fb773761684ad97c46bf1affb","post":true}
+{"fn":"otpHash","args":["hello world","hello world"],"ok":"3e0a2b574c3830afe4687ae8a7a41e0cb53c637a686a3898fe98a58a17bfb613","post":true}
+{"fn":"otpHash","args":["a.b.c","key_name-1"],"ok":"26e04b8f2e1582b55cd28719014178ffe01545f81234c9c287330f6db31fb48f","post":true}
+{"fn":"otpHash","args":["ünïcödé","é"],"ok":"c26eb702cf6e45dcc0a8b1e61a1204c36ed0d92f7578e8316ad57266bfdf760c","post":true}
+{"fn":"otpHash","args":["line1\nline2","src/a/b.ts"],"ok":"7849780c463827cf770377a60665b19b17216283b6268dde910d7fc90ffea222","post":true}
+{"fn":"otpHash","args":["a:b:chello",":"],"ok":"7d7e1ade4145f310f329ef0b28b6ee2ab1500242645ee85595de19c2402119fb","post":true}
+{"fn":"otpHash","args":["a","{name} has {count} items"],"ok":"0cfe3ffedd549c582f3bee902ed3389b8f0ecc949e536d9030c8bc81a018c022","post":true}
+{"fn":"otpHash","args":["hello world","İstanbul"],"ok":"6346af55a31e9075d5dd0f89713ee6f2d85ff69f212437ac8a65a50d38e12023","post":true}
+{"fn":"otpHash","args":["straße","日本語のテキストns:key.path"],"ok":"c1513f76215b55bf9796ee2ec376e81c2f2533b7d083452131e294d7119e5e07","post":true}
+{"fn":"otpHash","args":["a..b","ΣΊΣΥΦΟΣé"],"ok":"fd9c420c40634bc07cc29a408d946f7a19769b30bd3d4f58d633fadd62ca510f","post":true}
+{"fn":"otpHash","args":["é","line1\nline2﻿bom"],"ok":"e243e8393a25bcac344e9a15532cbc1b6ff3d06d2179592192fdd47731c035d9","post":true}
+{"fn":"otpHash","args":["emoji 👍🏽 mix","İstanbula:b:c"],"ok":"3d1c1d308ae0cfe757f9f39c9114a3d7f8f08a42acccd7a2ec56f24b62118fe4","post":true}
+{"fn":"otpHash","args":["﻿bom","src/a/b.tshello"],"ok":"b52e2653285a86e3ce136de7f9f13b983c123ca34874bbdf57c8fca2429710da","post":true}
+{"fn":"otpHash","args":[":k","😀ns:key.path"],"ok":"37b10c6b6d2ec4207fd03744d75e35a608c313c49e1b1098e4b29b3fb72ef1cb","post":true}
+{"fn":"otpHash","args":["テキス","日本語のテキスト"],"ok":"67f35a95539b92e159bfc82f5d322f11985dba39beece344dfbbb51c80e68f27","post":true}
+{"fn":"otpHash","args":["{name} has {count} items","😀a:b:c"],"ok":"5eeb8ebc6034ed07e62095dcf9ff890080d48523744487a49139ddc1cf7dc3f4","post":true}
+{"fn":"otpHash","args":["a","line1\nline2a..b"],"ok":"0efdc85ebffc9a4cc2550645c3a932cd02ad5d664a42c3a55666c77b0ba782e0","post":true}
+{"fn":"otpHash","args":["😀","src/a/b.ts"],"ok":"e516160a3885e3df677a6ba93befe70200bf9fb4c74afad435e981a03e697048","post":true}
+{"fn":"otpHash","args":["a😀b😀c","{name} has {count} items"],"ok":"61b83e2559d818e19309493abc94d3fa8b5cc487c943f1ae702efa30856b1f3f","post":true}
+{"fn":"otpHash","args":["ld","Hello World"],"ok":"fd47ebf789946be0eb4942847fd837e7c6ef076585fac4794d5afbfa9181051f","post":true}
+{"fn":"otpHash","args":["src/a/b.tsab","HELLO{name} has {count} items"],"ok":"49def59fde83c73fef5587aec8bcbc0e6f88c21cdc44a6143aa90875a66f6649","post":true}
+{"fn":"otpHash","args":["a..b","hello worldΣΊΣΥΦΟΣ"],"ok":"c6708a7f95622a7b4b929a189abfb3248746ae741d092368f2e6a1fc9cb51602","post":true}
+{"fn":"otpHash","args":["😀","straße"],"ok":"3f465e4fce4421a111a5bf48b4dee4412bc1ffe82cdb08dcf2a7af93dae427c3","post":true}
+{"fn":"otpHash","args":["ab","tab\tseparatedhello"],"ok":"7de0416b77966017a7b24f23cd9b1c334d2a2a63033c7b439697b23d49280efb","post":true}
+{"fn":"otpHash","args":["ünïcödé","asrc/a/b.ts"],"ok":"c46e228269d8d6b088e5916c5dca9aaf3f3a40642144fd3aee4e686a3ec10b96","post":true}
+{"fn":"otpHash","args":["😀",""],"ok":"d2a5d4ad3258ce6e700d280ce2061e43c7005520357ad90415540c833e009fbb","post":true}
+{"fn":"otpHash","args":["c/a/","src/a/b.tsHELLO"],"ok":"6d6771981a7fa33b8442c330dcfcbf52b8a99a9e60bbf7ba5b7ca71e572169e1","post":true}
+{"fn":"otpHash","args":["HELLO","hello"],"ok":"2f1ba9df69afb98f8d113f4ad11dafbfbe8f2cb1ee723a187846d99a5d61f471","post":true}
+{"fn":"otpHash","args":["ne2","line1\nline2"],"ok":"eec01512791813959aee2d0c435667b6bcb45a394e0e2ab6ae01310a0f2190c4","post":true}
+{"fn":"otpHash","args":["İstanbul","😀a.b.c"],"ok":"5f346303629edaf89471943ad00d565a4a434333ea81d4881db09a87e81be28f","post":true}
+{"fn":"otpHash","args":["a.b.c","ünïcödé"],"ok":"eb03df7b6673e04b39b3dd9843432d3ade2ff6a9e96d54347b00e40fda3553ae","post":true}
+{"fn":"otpHash","args":["é","hello"],"ok":"93cf89b757beb8fb1fb7459ef17e978074648a4aa97f5c999d392bf44146c88f","post":true}
+{"fn":"otpHash","args":["İstanbulline1\nline2","ul"],"ok":"dafb2ec202f6634f50e6c24be749e1548bd8fc6892831bfb16ecbf7a915a079c","post":true}
+{"fn":"otpHash","args":["a😀b😀c","trailing.ünïcödé"],"ok":"4c1bc806d8d47960477d315f20b17818b48a40b0d040b26f19896623bca29ba7","post":true}
+{"fn":"otpHash","args":["😀","trailing."],"ok":"481d2192a5134b36342846ec034d531150b297ed1c97bc22fa1ea414eb5864df","post":true}
+{"fn":"otpHash","args":["ünïcödésrc/a/b.ts","abc"],"ok":"4b1065c3c5539b372f7cac6ba18bc1d46c0ff8d557ef35fb4baacdd634d9cedb","post":true}
+{"fn":"otpHash","args":["a..b","abc"],"ok":"c8889c7fef9037bac50f65e5a4c63ec57f23f10f12e6faff601d676f02cad4a7","post":true}
+{"fn":"otpHash","args":[".leading","a..b"],"ok":"49b579cff6cffe732a04a1db4bfe14306f85abc0a6a180f74633f8eaa959c481","post":true}
+{"fn":"otpHash","args":["./x/**/*.json","so"],"ok":"a28fe49eee761f92f988d5500343104c656b54e317f00917a63b591ca7645f38","post":true}
+{"fn":"otpHash","args":["a..b","😀"],"ok":"e83eb6b86d3c73ac27952c147877548b70a16fb2d78ee8e00bb9dfc7f22ffab9","post":true}
+{"fn":"otpHash","args":["ab","a..b"],"ok":"cb8b2c58cfd468b780b729a6b596a55ba1465e6c06d5b727ee8e58dfb56037ff","post":true}
+{"fn":"otpHash","args":["src/a/b.ts","line1\nline2"],"ok":"cb477f81e71bf3a312908c88699fb46d78f075b734edc54df3358ef17a16fbed","post":true}
+{"fn":"otpHash","args":["a:b:c","ΣΊΣΥΦΟΣ"],"ok":"1e5275ab101f2e221e7df738832de54bec61e5647391e78d298011d44191ab4d","post":true}
+{"fn":"otpHash","args":["日本語のテキスト",""],"ok":"de3b8ac717ae01311da05308ab0ec99fc716b61bdaf98f8710c7ccf3619d16fa","post":true}
+{"fn":"otpHash","args":["tab\tseparated","b\tseparate"],"ok":"b9eb9605e75496e888341cfba7f3d2ca3243cc422054c25e51d4cbbf15e6ca1f","post":true}
+{"fn":"otpHash","args":["a","﻿bom日本語のテキスト"],"ok":"72ba2b7387c34c4771f49ec15107d4e992526b4eb0f4790e8a46db9592782a19","post":true}
+{"fn":"otpHash","args":["é","a😀b😀c"],"ok":"79bcacb9220ce40a3f4e46ce3d940ce01a38cf773c4cef37aaa21c0e3ac1d7fc","post":true}
+{"fn":"otpHash","args":["abc","hello"],"ok":"5249764f782538c02d1816f48f32c00bc95e1f539a25de85f89d8bf808bacc17","post":true}
+{"fn":"otpHash","args":["straße","e"],"ok":"d0af56eeb2425b08c2c085f8a7886f5495abae839279e27a0d427018f7fe7166","post":true}
+{"fn":"otpHash","args":["abc",":"],"ok":"c7c6d99dae348cb556b18e2d7eb2f7705b2afca1b99f172a12a8f6fdd8653c7e","post":true}
+{"fn":"otpHash","args":["./x/**/*.jsonline1\nline2","1"],"ok":"30ab25d17e54d32e03d560ac891ea69e67bd77c78aa06d094eac8d42e4c45009","post":true}
+{"fn":"otpHash","args":["😀","a😀b😀c"],"ok":"caa1c295f66d46b2593a6f2fa68eaa7f496da72c535c0b1dbb8614de7747d50d","post":true}
+{"fn":"otpHash","args":[".leading","aa😀b😀c"],"ok":"b14a1c0db1b5e6bead55d6749743bab5bce7928d6ef7434768e2243dcd8897ec","post":true}
+{"fn":"otpHash","args":["abc","ns:key.path"],"ok":"a960d51317b8c2c3f5db8992703710f24bf69408370b3c239977bd66d1ec8d5e","post":true}
+{"fn":"otpHash","args":["straße","line1\nline2line1\nline2"],"ok":"52cb42aeb3c814eca5fc70589e671ed6ec9a760b17e5aa5b3246e7ad1e236d6d","post":true}
+{"fn":"otpHash","args":["a..b","Hello World"],"ok":"3ff45bdc6035f28e30f1f4a915592d0bb7be5d9d8bf096f30fb2662ae2a5d472","post":true}
+{"fn":"otpHash","args":["HELLO","HE"],"ok":"92f6a0ccd251db9fcf12b6fb3beb86747a053dc6a50dd987b8d0ca545810c576","post":true}
+{"fn":"otpHash","args":["  padded  ","hello"],"ok":"10360bb84ce4c70a75a62727fc2b4e95e366f0f727c1626810b729b3495483f9","post":true}
+{"fn":"otpHash","args":["Hello World.leading",":"],"ok":"99884653a7a196dc37f36291bbbea1a047abbb70a608612a9b229502dc08713b","post":true}
+{"fn":"otpHash","args":["ab","a:b:c  padded  "],"ok":"5f1d0dfebcbfb52d9b38bf291a41b02f765f8f971d310b32235051f5c525145d","post":true}
+{"fn":"otpHash","args":["  padded  ","ns:key.path"],"ok":"401a3f16ec312c5199260d9face1c1b974c58930f50122c0aba267ff15e0b9ae","post":true}
+{"fn":"otpHash","args":["😀","key_name-1"],"ok":"e353f9a069703622de4fdeee0721756aff6718f7fc9e286b6c1c05937d6c2086","post":true}
+{"fn":"otpHash","args":["src/a/b.ts","Hello World"],"ok":"fdae707befe7a9dcbdd36a5361eaa652aa049efd7b7881b5a45b24ccd5fedd10","post":true}
+{"fn":"otpHash","args":["trailing.","./x/**/*.json"],"ok":"b5bb2bd7f60be7b7c73e46378a7c9bb5cd821ef84f9855a51039ee11e06ea45e","post":true}
+{"fn":"otpHash","args":["ékey_name-1","tab\tseparatedns:key.path"],"ok":"b60dfa1295b0808515915c26d2e4444ced511f85226bb8d8593e4676ebd84080","post":true}
+{"fn":"otpHash","args":["ΣΊΣΥΦΟΣ","abc"],"ok":"f4c031b62d9bc19fd8eb25246292e80a18347a0a16f4e7c91c1f4b46862520e3","post":true}
+{"fn":"otpHash","args":["trailing.","straße"],"ok":"84a480015ee483a264ed7c30b177436fb48a2781fee961dd05df84bfb06d3eef","post":true}
+{"fn":"otpHash","args":["日本語のテキスト","a😀b😀c"],"ok":"e0a6f6ba718365338fec79c2fef194da5ebcb8268006646babd37654e4723452","post":true}
+{"fn":"otpHash","args":["Hello Worlda😀b😀c","hello world"],"ok":"b7e1bd21b936fd4ba4fede49d8bd21bebe815347fd556918b65f178a9dc3c365","post":true}
+{"fn":"otpHash","args":["Hello World","😀key_name-1"],"ok":"75ca8cd3851d8e7ebcb622d47042cfce9d5df16118156b0775d4f7ddc5e11659","post":true}
+{"fn":"otpHash","args":["./x/**/*.json","a"],"ok":"b2a52e78595c8682420f99d236501c982ebd5d71123e8186953036b985b21ccc","post":true}
+{"fn":"otpHash","args":["{name} has {count} items","./x/**/*.json"],"ok":"163b8ba5b0a0d22885e330e54d638f8e3ff39e55cb56b20379dbf1fc6af7ead9","post":true}
+{"fn":"otpHash","args":[":","  padded  "],"ok":"c98a8d10d84d288dffd1d84894f0f106af7590a409920216dc08504413393802","post":true}
+{"fn":"otpHash","args":["a😀b😀cline1\nline2","{name} has {count} items"],"ok":"f5a62c785c1c78290f67930d92ce851c5444f594614a35a96f6a4fbaec4ceb02","post":true}
+{"fn":"otpHash","args":["日本語のテキスト","hello worldİstanbul"],"ok":"43236c253a76275e82692a5a89a5edf3a15abd71ffdbb3af35c54577a2451604","post":true}
+{"fn":"otpHash","args":["ΣΊΣΥΦΟΣ","日本語のテキスト"],"ok":"ede58a2e89b835c78ba2ff0a15843938f1a522231d2dfa9213cfd1338f0b4345","post":true}
+{"fn":"otpHash","args":["trailing.","  padded  HELLO"],"ok":"07d99ba957fd7c9dcd594bf9ad9197b3204f91ab478b84734894ceea7fa34178","post":true}
+{"fn":"otpHash","args":["ΣΊΣΥΦΟΣ","ΣΊΣΥΦΟΣ"],"ok":"165db366aff04d05648c9ad10a300752eda543cfa5cb901b18721b158ec4e3ad","post":true}
+{"fn":"otpHash","args":["日本語のテキスト","  padded  "],"ok":"84db0c838a04b0cb64cc14178a7226c144fa1c3faa7ac459de649df52d070fe0","post":true}
+{"fn":"otpHash","args":["Hello World","line1\nline2"],"ok":"251941b1f4d94b491e1ac1ba71bdb75cde845e96d4e09fb2e47b397a3f3bd096","post":true}
+{"fn":"otpHash","args":["trailing.","ünïcödé"],"ok":"4d38e51e24e241b021f96f6fcc32538140197614cf3a7de3e713f33a60546215","post":true}
+{"fn":"otpHash","args":["ünïcödé","nïcöd"],"ok":"62c9c20e2ef1f6f00f81424790339e7c997dd27d7a876d2224919b7a4376a29b","post":true}
+{"fn":"otpHash","args":["key_name-1Hello World","ünïcödé"],"ok":"137824d616fe4f0b166815d91fa2b198c2aa7f1e7d0acdcd362aef279809e627","post":true}
+{"fn":"otpHash","args":["HELLOns:key.path","{name} has {count} items"],"ok":"9ac3c8b0d8708a2976fff56803414b0a4b6272255331f4e5539bf31fd4c4338c","post":true}
+{"fn":"otpHash","args":["hello","key_name-1"],"ok":"a8027c4d599066406086aebb0607dc7db9f2985e7eff06f89751e4b33aaacd25","post":true}
+{"fn":"otpHash","args":["hello","hello"],"ok":"2f1ba9df69afb98f8d113f4ad11dafbfbe8f2cb1ee723a187846d99a5d61f471","post":true}
+{"fn":"otpHash","args":["日本語のテキスト","﻿bom"],"ok":"429425b23318ecaf5f99be29b5be1ef87d9436796927b9ce6c371a94b6f3646a","post":true}
+{"fn":"otpHash","args":["ünïcödé","straße"],"ok":"180cc8dc7475c07a1ff4b7cc2199776f43032c3d165a094e7a1778b0eba55deb","post":true}
+{"fn":"otpHash","args":["a","straße"],"ok":"149c25f5ec7ff1294d9c06e5f1f570a5a2c90dbec711506f1a01a088b0f47d8f","post":true}
+{"fn":"otpHash","args":["HELLOünïcödé","é"],"ok":"43346c39f4507c9038f44ad3e76a280195afa7280b0fd28e8ed9e18049db6627","post":true}
+{"fn":"otpHash","args":["hello world",".leading"],"ok":"cb33194959d8706d10ae6818e3a202365cd192723f184e30bdb4c8ed1a675309","post":true}
+{"fn":"otpHash","args":["Hello World{name} has {count} items","ünïcödé"],"ok":"44c27467b63667fff2bb5fe2308d4a607ed71dffd4b23685277d6aab38b43154","post":true}
+{"fn":"otpHash","args":[".b","a..b"],"ok":"beced81ef6d459cd700afb9d593abd83f30369a5d84e3a652e4cc5eb234b7467","post":true}
+{"fn":"otpHash","args":["ns:key.path","tab\tseparated"],"ok":"b1ee2e5fb39a53b730c30f7df95047b53b060b6e6be57da4ec5f8bd326dc1dbd","post":true}
+{"fn":"otpHash","args":[":","a..bHELLO"],"ok":"7d5248e266b2546e5bae3b492386532feb19b4ce205087db7f38d55199a3f175","post":true}
+{"fn":"otpHash","args":["héllo wörld","é﻿bom"],"ok":"94ea4d96f1d0d2936ee111ef69211dcf449735668c0614cbbb1526ad96898def","post":true}
+{"fn":"otpHash","args":["👍🏽 thumbs","é﻿bom"],"ok":"cc3472c22ff317234bd3f30f5a7e5e655183a6e74a7e61c8226ddb5b2c6df29b","post":true}
+{"fn":"otpHash","args":["日本語","é﻿bom"],"ok":"2080f26ac7a8164bf5a8cde7ec3587745c57bed69fa8443c5ba608b8358b7895","post":true}
+{"fn":"otpHash","args":["","é﻿bom"],"ok":"8b0673926b825e996649e27e9e39f0d83931b45052fb9d8e8a6f7e1ef929f02b","post":true}
+{"fn":"otpHash","args":["é","é﻿bom"],"ok":"1853ed861411246ff0c72d4928667a62d4d78cefa4367768334189a4f41b3be2","post":true}
+{"fn":"otpHash","args":["İstanbul","é﻿bom"],"ok":"f964f680fca5ee445d7598023eeeabc4351af8c2d389b061cb96ab2c38551d4d","post":true}
+{"fn":"otpHash","args":["straße","é﻿bom"],"ok":"1f00d7e852b086a834082ff659248888a3e57eda508e4298c6bfa1477678228f","post":true}
+{"fn":"otpHash","args":["ılık ırmak","é﻿bom"],"ok":"9515139ac25861f78f30e9ad0abc0f1ae005e6d0dde580b8c2518d8dc865553e","post":true}
+{"fn":"otpHash","args":["👨‍👩‍👧 family","é﻿bom"],"ok":"0a5eb877c043d6f96f0cc34f4c216b80f0aace1e13b06d0709f46ab9e93b9fae","post":true}
+{"fn":"otpHash","args":["a b","é﻿bom"],"ok":"0b92274b0e5bf974f1600815b9365e9a5f5659759cfa9d41a3b676a5d3a67605","post":true}
+{"fn":"otpHash","args":["ΣΊΣΥΦΟΣ","é﻿bom"],"ok":"d806d647789f5afa6ede3e2b4d51ffb65d049dea14b39f7093c12db1f847ff56","post":true}
+{"fn":"otpHash","args":["a😀b","é﻿bom"],"ok":"76286cd557eb7a1466777c7c51d06ab5826a4ec65d9d1e0d025f27908340e7d8","post":true}
+{"fn":"otpHash","args":["﻿bom","é﻿bom"],"ok":"b5e4710a79cd6bae49232a82c18bf9620ce3551783054f3f0d4fca4293aab1b6","post":true}
+{"fn":"otpHash","args":["a²b x½ y①","é﻿bom"],"ok":"49450a553574a31fd9fc53a5e2730419537ccacb667c672ab2afd01d4e8a54b5","post":true}
+{"fn":"otpHash","args":["aⅠb Ⅻ","é﻿bom"],"ok":"df39b93532b17e257c77182ca557b2111489005532f7924421ada22f4633f8b1","post":true}
+{"fn":"otpHash","args":["a𐐀b 𝐀bc","é﻿bom"],"ok":"a3a43a6d6de38bdc7515115d5c0d7214753c890adc14be8b35918725a8bf7603","post":true}
+{"fn":"otpHash","args":["कि ٣٤","é﻿bom"],"ok":"346523287fbb7662adbb313f68a6c87ab2f816bcc7c2bc9e8bbbdc5fc347490c","post":true}
+{"fn":"otpHash","args":["éline1\nline2","héllo wörld"],"ok":"c958fea983d0c1c2116bedde03ef249df6dca1e8a749aa7baa454f02ee1793e2","post":true}
+{"fn":"otpHash","args":["éline1\nline2","👍🏽 thumbs"],"ok":"88679c099a0b9462bbd048aba103296e670d64c5bacd790e56a80894ee73fff8","post":true}
+{"fn":"otpHash","args":["éline1\nline2","日本語"],"ok":"7e58e924cfb31bc0bf0f7dcd28133fc5681ad1e83cc93e28f23e421a2535a2cb","post":true}
+{"fn":"otpHash","args":["éline1\nline2",""],"ok":"ac34b0c9e5cd39312f9d495963c0146cfe110b451a0de74244819b00e7f02154","post":true}
+{"fn":"otpHash","args":["éline1\nline2","é"],"ok":"226cceca2be22aa73f8de0c3c87ad2dbe0f53fc87e0518b42b19f116e943f6cb","post":true}
+{"fn":"otpHash","args":["éline1\nline2","İstanbul"],"ok":"e419640bef4a029b124de58f306b562341e372c33aa036b1be117c6b4c28d1b9","post":true}
+{"fn":"otpHash","args":["éline1\nline2","straße"],"ok":"fb188adfca5de3f2de1ba0bfcbb989d26b8fd28a981aec8d7d252f193af93e01","post":true}
+{"fn":"otpHash","args":["éline1\nline2","ılık ırmak"],"ok":"b5afec42b0393b9b169abdcb71e8eff690796be30129462f076209061f9149ed","post":true}
+{"fn":"otpHash","args":["éline1\nline2","👨‍👩‍👧 family"],"ok":"e91981782bd8c406d27c25bf6e3e3cc371c4112fdcc8b47a2c518f3b91df3221","post":true}
+{"fn":"otpHash","args":["éline1\nline2","a b"],"ok":"5c6b64d3c7dbc1ad6a055744a4dd82a60b1aff2e0d0ac95e3c9b5b59877aa22b","post":true}
+{"fn":"otpHash","args":["éline1\nline2","ΣΊΣΥΦΟΣ"],"ok":"d465311dcf2fb286b10482d446828ea0c2139345f51f5f053c6a463d4a914813","post":true}
+{"fn":"otpHash","args":["éline1\nline2","a😀b"],"ok":"9d981df5cd127d186d93af15f000c40d31ba8650289dce8532817bca0110c4bd","post":true}
+{"fn":"otpHash","args":["éline1\nline2","﻿bom"],"ok":"310d7f375e9a2059d1b1f6af47ac82c119be4513998459c441edfa657f5cf0f4","post":true}
+{"fn":"otpHash","args":["éline1\nline2","a²b x½ y①"],"ok":"256714ed52a612c4a94f3da5b04d548377994779d69d5b91c1c2f4b455d4245a","post":true}
+{"fn":"otpHash","args":["éline1\nline2","aⅠb Ⅻ"],"ok":"c1d2a846c264a49a4543806e07b804159c0dae07a2376e5e353948757afb9b50","post":true}
+{"fn":"otpHash","args":["éline1\nline2","a𐐀b 𝐀bc"],"ok":"f7f409e06f3dad3cf1cb7bd30868c98683d57d8cc217c1d17738233ad8cf5f99","post":true}
+{"fn":"otpHash","args":["éline1\nline2","कि ٣٤"],"ok":"70c253751bec727a93d370b748bf1cab14fe79f4568b915dfac1e8a512e48ac7","post":true}
+{"fn":"otpHash","args":["A@B.com","123456"],"ok":"1b4cc4464f6bcd5bc5d33c4d7ed0dd6b9149d238ec471f7d55eb2ae6a8c83e8a","post":true}
+{"fn":"otpHash","args":["a@b.com","123456"],"ok":"1b4cc4464f6bcd5bc5d33c4d7ed0dd6b9149d238ec471f7d55eb2ae6a8c83e8a","post":true}
+{"fn":"otpHash","args":["  a@b.com  ","123456"],"ok":"1b4cc4464f6bcd5bc5d33c4d7ed0dd6b9149d238ec471f7d55eb2ae6a8c83e8a","post":true}
+{"fn":"otpHash","args":["a@b.com",""],"ok":"aff57bdb6fd02dfcc230670192ebd78392f76e61d57538cea9cbb0054e3dc654","post":true}
+{"fn":"otpHash","args":["",""],"ok":"e7ac0786668e0ff0f02b62bd04f45ff636fd82db63b1104601c975dc005f3a67","post":true}
+{"fn":"otpHash","args":["a@b.com","123456:extra"],"ok":"eac616aded3f41808bd4b1fe3c9e288773603986768c113f027785919ded387b","post":true}
+{"fn":"otpHash","args":["😀@b.com","123456"],"ok":"1b9abc9c1654adbf049e69158bc4e01ac8894e08fac402cbc295d8d04394a34b","post":true}
+{"fn":"otpHash","args":["a@b.com","😀"],"ok":"ca0554975a04422771ff4b4deba548ca85d5e8fa1507554508b4f9c3f6c8d06e","post":true}
+{"fn":"otpHash","args":["A@B.COM","000000"],"ok":"b240cfbc1fb6ef151b85b64c86bdf6b2531c0315340dfded20dd194dc777c7fc","post":true}
+{"fn":"otpHash","args":["a b@c.com","123456"],"ok":"4a741f20f94fe5126083690f3d657794401dc8d2cbac30b03d27398fc0f0874d","post":true}
+{"fn":"otpHash","args":["A@B.com","123456"],"ok":"1b4cc4464f6bcd5bc5d33c4d7ed0dd6b9149d238ec471f7d55eb2ae6a8c83e8a","post":true}
+{"fn":"otpHash","args":["a@b.com","123456"],"ok":"1b4cc4464f6bcd5bc5d33c4d7ed0dd6b9149d238ec471f7d55eb2ae6a8c83e8a","post":true}
+{"fn":"otpHash","args":["c@d.com","123456"],"ok":"8fc02473e648ec82a015bff4cd9dacb0fdb5b52afff9ecb9d0bdd57db39e1eca","post":true}

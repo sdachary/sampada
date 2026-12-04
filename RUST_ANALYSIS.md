@@ -42,9 +42,9 @@ Caution units: `src/auth.ts` (767 lines, readiness 28 — date parsing), `src/jo
 
 | # | Unit | Why | Rust Crates |
 |---|------|-----|-------------|
-| **1** | **`crypto.ts`** ✅ **START HERE** | Self-contained AES-GCM + base64/hex, 5 tests, no I/O | `aes-gcm`, `base64`, `hex`, `getrandom` |
-| 2 | `otp.ts` | 13 lines, readiness 99, TOTP/OTP logic | `totp-rs` / `hmac` |
-| 3 | `session.ts` | Cookie/session encode-decode, readiness 83 | `base64`, `serde_json` |
+| **1** | **`crypto.ts`** ✅ **DONE** | Self-contained AES-GCM + base64/hex, 5 tests, no I/O | `aes-gcm`, `base64`, `hex`, `getrandom` |
+| 2 | `otp.ts` ✅ **DONE** (`otpHash` only) | 13 lines, readiness 99, TOTP/OTP logic | `totp-rs` / `hmac` |
+| 3 | `session.ts` ✅ **DONE** (3 of 6 exports) | Cookie/session encode-decode, readiness 83 | `base64`, `serde_json` |
 | 4 | `push.ts` | Web Push payload signing (156 lines, async-heavy) | `web-push` (Rust crate) |
 
 ### Phase 2: Core Worker (medium effort) — 3–6 weeks
@@ -76,37 +76,45 @@ Caution units: `src/auth.ts` (767 lines, readiness 28 — date parsing), `src/jo
 
 ---
 
-## Where it actually landed (corrected 2026-12-04)
+## Where it actually landed (corrected 2026-12-04, after the leaf ports were re-gated)
 
 `worker/rust/audit.jsonl` is the tool's own record and the source of truth for every port status:
 
 | Unit | Gate | Enabled? |
 |------|------|----------|
-| `decrypt-string-rs` (src/crypto.ts) | ✅ 19/19 → `go` 21/21 matched → `enable` 2026-12-03T18:25:53Z | **yes — the only one** |
-| `encrypt-string-rs` (src/crypto.ts) | — **never gated** (manual port) | no |
-| `otp-rs` (src/otp.ts) | ❌ 12/14 then 9/14 (`fmt`,`clippy`,`cargo test`,`build`,`behavior`) | no |
-| `session-rs` (src/session.ts) | ❌ 12/14 then 15/17 (`ported`,`behavior`) | no |
+| `decrypt-string-rs` (src/crypto.ts) | ✅ 19/19, 21/21 cases match → `enable` 2026-12-03T18:25:53Z | **yes** |
+| `otp-string-rs` (src/otp.ts) | ✅ 19/19, 247/247 cases match → `enable` 2026-12-04T14:37:34Z | **yes — `otpHash` only** |
+| `session-string-rs` (src/session.ts) | ✅ 19/19, 713/713 cases match → `enable` 2026-12-04T14:37:39Z | **yes — `sha256Hex`, `sessionCookieFlags`, `readSessionToken` only** |
+| `encrypt-string-rs` (src/crypto.ts) | — **never gated** (manual port) | no — kept out of git by `worker/rust/.gitignore` |
 
-Two facts that are not visible from the port table:
+Three facts that are not visible from the port table:
 
-- **None of it is committed.** `worker/rust/` is untracked and *not* gitignored; the 6 bridge lines
-  in `worker/src/crypto.ts` are uncommitted. `main` carries zero Rust. The bridge was already wiped
-  once by a `git reset --hard` and restored with `rust-anything enable`.
+- **It is committed now.** The crates, the bridge blocks and `audit.jsonl` landed on `main` on
+  2026-12-04. `pkg/` (the wasm) is gitignored, so a fresh clone must run `rust-anything build` in
+  a crate before its bridge is live; until then the block falls back to TypeScript silently.
+- **Only parts of each unit moved.** `generateOtpCode` and `otpExpired` stayed in TypeScript
+  (non-deterministic; V8's legacy date parser), and so did `randomToken`,
+  `sessionCookieHeader` and `clearSessionCookieHeader`. The tool records the reason for each in
+  the crate's `rust-anything.json`.
 - **None of it is deployable.** The bridge is a Node `createRequire` hook on
   `worker/rust/<unit>/index.cjs`. `worker/wrangler.toml` has no WASM module rule, no rust binding,
-  and `worker/rust/**` is not in the bundle. Note 1 below is the whole story: the wasm-bindgen path
+  and `worker/rust/**` is not in the bundle — the deployed Worker grows by 1.2 KiB, the block and
+  not the wasm, and runs the TypeScript. Note 1 below is the whole story: the wasm-bindgen path
   buys *verified behaviour*, not production.
 
 ## Next Action
 
-✅ `decryptString` ported and switched on via rust-anything: 21/21 cases match, 3.6x faster as called by callers, all 7 original vitest tests pass. Gate passed.
+✅ The two broken leaf ports are re-gated and switched on, and the checkpoint is committed:
+`otpHash` 247/247, `sha256Hex`/`sessionCookieFlags`/`readSessionToken` 713/713, `decryptString`
+21/21. All 95 worker vitest tests pass with the Rust path forced on (`RUST_ANYTHING_MODE=new`),
+and again with it forced off (`RUST_ANYTHING_MODE=old`).
 
-**What is left is two decisions, not a port:**
-1. **Commit a checkpoint** of the ported crates + the bridge block (no deploy, no Workers-runtime
-   change) so the track is not one `git clean -fd` from gone.
-2. **Re-gate or drop `otp.ts` and `session.ts`.** Both failed on `ported`/`behavior` — a porting
-   bug, not a formatting nit. Re-gate them, or move the effort to Phase 2 (`index.ts` → workers-rs).
-   `push.ts` may stay in TypeScript.
+**What is left is Phase 2, not another leaf port:**
+1. **Make the bridge deployable**, or move to `workers-rs`/axum. `worker/wrangler.toml` needs a
+   WASM module rule for the wasm-bindgen path to reach production; `index.ts` → workers-rs is the
+   other road.
+2. **`push.ts` may stay in TypeScript.** `auth.ts` (readiness 28) and `src/jobs/` (readiness 18)
+   are the next units, and both carry V8 date-parsing risk.
 
 Jira tracking: **KAN-99** (sampada Worker TS→Rust, leaf units) — In Progress. **KAN-89** (sampada
 *full* Worker port, worker-rs + D1 + R2) — Idea, reopened 2026-12-04. **KAN-100 is not a sampada
