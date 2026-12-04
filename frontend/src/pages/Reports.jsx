@@ -1,8 +1,69 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { Card, Skeleton, PageHeader, Tabs, Badge, fmtINR, Stat, Progress } from '../components/ui'
 import { Reveal } from '../lib/motion-primitives'
 import CashFlowSankey from '../components/CashFlowSankey'
+import { FY_2026_27, compareRegimes, profileToInputs } from '../lib/tax/index.ts'
+
+/**
+ * The tax estimate for the Annual tab.
+ *
+ * It reads the *saved* tax profile and runs the same engine the simulator
+ * uses — one tax engine, one set of rules. With no profile there is no
+ * number: the age band, the deductions and the salary flag are not guessed.
+ */
+function TaxEstimateCard({ profile }) {
+  const inputs = profile ? profileToInputs(profile) : null
+  const comparison = inputs && inputs.grossIncome > 0
+    ? compareRegimes(inputs, FY_2026_27)
+    : null
+
+  const verdict = !comparison
+    ? ''
+    : comparison.difference === 0
+      ? 'Both regimes cost the same at that income.'
+      : `The ${comparison.winner === 'NEW' ? 'new' : 'old'} regime is ${fmtINR(comparison.difference)} cheaper at that income.`
+
+  return (
+    <Card className="card-shell card-core--pad-lg">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <p className="text-sm font-semibold text-ink">Tax estimate · FY {FY_2026_27.fy}</p>
+          <p className="text-xs text-muted">
+            {inputs && inputs.grossIncome > 0
+              ? `Old regime and new regime, on the ${fmtINR(inputs.grossIncome)} income in your tax profile.`
+              : 'Old regime and new regime, on the income in your tax profile.'}
+          </p>
+        </div>
+        <Link to="/dashboard/tax" className="text-xs text-accent underline whitespace-nowrap">
+          Adjust in the simulator
+        </Link>
+      </div>
+
+      {comparison ? (
+        <>
+          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 mt-3">
+            <Stat label="New regime" value={fmtINR(comparison.newRegime.totalTax)} />
+            <Stat label="Old regime" value={fmtINR(comparison.oldRegime.totalTax)} />
+          </div>
+          <p className="text-sm text-ink mt-3">{verdict}</p>
+        </>
+      ) : (
+        <p className="text-sm text-muted mt-3">
+          {inputs
+            ? 'Add your income in the simulator and the estimate appears here.'
+            : 'Save a tax profile and the estimate appears here.'}{' '}
+          Nothing is assumed about your income, deductions or family.
+        </p>
+      )}
+
+      <p className="text-xs text-muted mt-3">
+        Rules verified {FY_2026_27.verifiedOn} · informational only, not tax advice.
+      </p>
+    </Card>
+  )
+}
 
 function CalendarHeatmap() {
   const [txns, setTxns] = useState([])
@@ -79,6 +140,7 @@ export default function Reports() {
   const [forecast, setForecast] = useState(null)
   const [anomalies, setAnomalies] = useState(null)
   const [goalCharts, setGoalCharts] = useState(null)
+  const [taxProfile, setTaxProfile] = useState(null)
   const [activeTab, setActiveTab] = useState('annual')
   const [loading, setLoading] = useState(true)
 
@@ -90,6 +152,12 @@ export default function Reports() {
       api.request('/api/v1/reports/goal_charts'),
     ]).then(([a, f, an, g]) => { setAnnual(a); setForecast(f); setAnomalies(an); setGoalCharts(g) })
       .catch(() => {}).finally(() => setLoading(false))
+
+    // Fetched on its own: a missing tax profile (or a worker that predates
+    // it) must not take the whole reports page down with it.
+    api.request('/api/v1/tax/profile')
+      .then(d => setTaxProfile(d?.profile || null))
+      .catch(() => {})
   }, [])
 
   const tabs = [
@@ -139,6 +207,7 @@ export default function Reports() {
                 <Stat label="Savings Rate" value={Number(annual.summary?.savings_rate || 0).toFixed(1) + '%'} />
               </div>
             </Card>
+            <TaxEstimateCard profile={taxProfile} />
             {annual.net_worth_trajectory?.length > 0 && (
               <Card className="card-shell card-core--pad-lg">
                 <p className="text-sm font-semibold text-ink mb-2">Net Worth Trajectory</p>
