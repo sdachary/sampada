@@ -59,9 +59,15 @@ jobs:
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           # Pinned: the gate runs `cargo fmt`, `clippy` and `cargo test`, and
-          # the wasm the Workers bundle ships is built with it.
+          # the wasm the Workers bundle ships is built with it. The action's
+          # minimal profile leaves out fmt and clippy, and its `-D warnings`
+          # would turn a dependency's warning into a failed gate.
           toolchain: 1.100.1
-          target: wasm32-unknown-unknown
+          components: rustfmt, clippy
+          rustflags: ''
+          build-warnings: warn
+      - name: Add the wasm target
+        run: rustup target add wasm32-unknown-unknown
       - name: Cache cargo and the crate builds
         uses: actions/cache@v4
         with:
