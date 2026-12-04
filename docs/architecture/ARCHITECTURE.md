@@ -62,12 +62,14 @@ sampada/
 
 ## Data Model
 
-D1 schema is defined in `worker/migrations/0001_initial.sql` (`0002`–`0007` add
+D1 schema is defined in `worker/migrations/0001_initial.sql` (`0002`–`0012` add
 indexes and later features).
 
 - **Core financial**: users, debts, payoff plans, portfolios, holdings, investments,
   dividend SIPs, recurring expenses, insurance policies, journeys, net-worth snapshots,
-  transactions, budgets, budget categories
+  transactions, budgets, budget categories, **cash accounts** (`0012` — the balance is
+  **derived** from the ledger, never stored; a transfer is one transaction carrying
+  both `account_id` and `transfer_account_id`)
 - **Multi-currency**: currencies, exchange rates (cached, 6h refresh)
 - **Collaboration**: households, household memberships (owner/admin/member/viewer),
   trips + trip members/expenses/settlements/categories
@@ -80,6 +82,9 @@ indexes and later features).
 
 - `debt` routers — avalanche/snowball payoff and simulation
 - `portfolio` routers — holdings, prices, rebalance
+- `accounts` routers — cash accounts with **derived** balances, transfers, and the cash
+  leg of net worth (`worker/src/networth.ts` is the single snapshot writer, shared by
+  the nightly job and the inline journey snapshot)
 - `reports` + `exports` — CSV/JSON downloads and full DPDP export
 - `goals` — projection + risk comparison
 - `households` — aggregated dashboard; role-scoped invites (pending accept/decline)
