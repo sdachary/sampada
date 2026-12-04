@@ -1,6 +1,9 @@
 // >>> rust-anything: decrypt-string-rs is on. `rust-anything disable ../rust/decrypt-string-rs` removes this block.
+// The catch falls back to the Workers wasm on `globalThis.__rustAnything`: the
+// nodejs glue reads the .wasm off the disk, and Cloudflare Workers have no
+// filesystem. `rust-anything enable` rewrites this block — put the fallback back.
 // @ts-ignore
-const __rustAnything_decrypt_string_rs = ((p) => p && p.env.RUST_ANYTHING_MODE !== 'old' && p.env.RUST_ANYTHING_UNIT_DECRYPT_STRING !== 'original' && (() => { try { const m = p.getBuiltinModule('node:module'); const at = p.getBuiltinModule('node:path').join(import.meta.dirname, "../rust/decrypt-string-rs/index.cjs"); return m.createRequire(at)(at) } catch (e) { if (p.env.RUST_ANYTHING_MODE === 'new') throw e } })())(globalThis.process)
+const __rustAnything_decrypt_string_rs = ((p) => p && p.env.RUST_ANYTHING_MODE !== 'old' && p.env.RUST_ANYTHING_UNIT_DECRYPT_STRING !== 'original' && (() => { try { const m = p.getBuiltinModule('node:module'); const at = p.getBuiltinModule('node:path').join(import.meta.dirname, "../rust/decrypt-string-rs/index.cjs"); return m.createRequire(at)(at) } catch (e) { if (p.env.RUST_ANYTHING_MODE === 'new') throw e; return globalThis.__rustAnything?.crypto } })())(globalThis.process)
 // @ts-ignore
 if (__rustAnything_decrypt_string_rs) { decryptString = __rustAnything_decrypt_string_rs.decryptString }
 // <<< rust-anything: decrypt-string-rs

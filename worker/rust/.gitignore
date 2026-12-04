@@ -6,3 +6,8 @@ encrypt-string-rs/
 # Build output, in case a crate is scaffolded without its own .gitignore.
 target/
 *.node
+
+# The Workers wasm: the wasm-bindgen "bundler" output the Cloudflare runtime
+# loads. Built by worker/scripts/build-rust-web.sh before every bundle, so it
+# is never stale and never in git.
+web/
