@@ -21,6 +21,7 @@ const Budgets = lazy(() => import('./pages/Budgets'))
 const Recurring = lazy(() => import('./pages/Recurring'))
 const Portfolios = lazy(() => import('./pages/Portfolios'))
 const PortfolioRebalance = lazy(() => import('./pages/PortfolioRebalance'))
+const TaxSimulator = lazy(() => import('./pages/TaxSimulator'))
 const Investments = lazy(() => import('./pages/Investments'))
 const Sips = lazy(() => import('./pages/Sips'))
 const Journey = lazy(() => import('./pages/Journey'))
@@ -77,6 +78,7 @@ export default function App() {
             <Route path="portfolios" element={<Portfolios />} />
             <Route path="rebalance" element={<Portfolios action="rebalance" />} />
             <Route path="portfolios/:id/rebalance" element={<PortfolioRebalance />} />
+            <Route path="tax" element={<TaxSimulator />} />
             <Route path="investments" element={<Investments />} />
             <Route path="sips" element={<Sips />} />
             <Route path="goals" element={<Goals />} />
