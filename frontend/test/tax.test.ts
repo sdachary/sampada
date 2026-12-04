@@ -13,6 +13,8 @@ import {
   computeRegime,
   compareRegimes,
   findCrossover,
+  inputsToProfile,
+  profileToInputs,
   rebateFor,
   taxOnSlabs,
 } from '../src/lib/tax/index.ts';
@@ -216,4 +218,43 @@ test('age band moves the old-regime basic exemption limit', () => {
   const young = computeRegime(inputs({ grossIncome: 12_00_000 }), 'OLD', PACK);
   const old = computeRegime(inputs({ grossIncome: 12_00_000, ageBand: '80_PLUS' }), 'OLD', PACK);
   assert.ok(old.taxBeforeRebate < young.taxBeforeRebate);
+});
+
+test('the saved-profile mapping round-trips without dropping a field', () => {
+  // The worker speaks snake_case and the engine speaks camelCase; one mapping
+  // owns both. A silent rename here is exactly how KAN-146 lost its knobs.
+  const original = inputs({
+    ageBand: '60_TO_79',
+    grossIncome: 15_00_000,
+    salaried: true,
+    section80C: 1_50_000,
+    section80DSelf: 25_000,
+    section80DParents: 50_000,
+    parentsSeniorCitizen: true,
+    section80CCD1B: 50_000,
+    homeLoanInterest: 2_00_000,
+    homeLoanFullCap: false,
+  });
+  const profile = inputsToProfile(original, '2026-27');
+  assert.equal(profile.section_80c, 1_50_000);
+  assert.equal(profile.section_80ccd_1b, 50_000);
+  assert.equal(profile.parents_senior_citizen, true);
+  assert.equal(profile.home_loan_full_cap, false);
+  assert.deepEqual(profileToInputs(profile), original);
+});
+
+test('a stored profile with junk falls back to zero, never to NaN', () => {
+  const loaded = profileToInputs({
+    fy: '2026-27',
+    age_band: 'NOBODY',
+    gross_income: 'abc',
+    section_80c: -5,
+    home_loan_interest: null,
+  });
+  assert.ok(loaded);
+  assert.equal(loaded.grossIncome, 0);
+  assert.equal(loaded.section80C, 0);
+  assert.equal(loaded.homeLoanInterest, 0);
+  assert.equal(loaded.ageBand, 'BELOW_60');
+  assert.equal(profileToInputs('not a profile'), null);
 });
