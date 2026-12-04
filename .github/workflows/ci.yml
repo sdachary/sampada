@@ -49,6 +49,86 @@ jobs:
         run: npx wrangler deploy --dry-run
         working-directory: worker
 
+  # The Rust ports are gated against recorded cases, but nothing ran that gate:
+  # a wrong Rust digest left all 95 worker tests green. This job is the gate.
+  rust:
+    runs-on: ubuntu-latest
+    env:
+      # The tool runs cargo from wherever it likes, and a directory override
+      # only covers the checkout: this pins every cargo call to the toolchain
+      # the target below is installed into.
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          # Pinned: the gate runs `cargo fmt`, `clippy` and `cargo test`, and
+          # the wasm the Workers bundle ships is built with it. The action's
+          # minimal profile leaves out fmt and clippy.
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+          target: wasm32-unknown-unknown
+      - name: Make sure the wasm target is there
+        run: |
+          # The action's target install has left the target missing on this
+          # runner before, and the build then failed with "can't find crate
+          # for core". Ask for it by name and show what landed.
+          rustup target add wasm32-unknown-unknown --toolchain 1.100.1
+          rustup target list --installed --toolchain 1.100.1
+          rustc --print target-libdir --target wasm32-unknown-unknown
+      - name: Cache cargo and the crate builds
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            worker/rust/*/target
+          key: rust-${{ hashFiles('worker/rust/*/Cargo.lock') }}
+      - name: Install wasm-bindgen-cli
+        uses: taiki-e/install-action@v2
+        with:
+          # The version is part of the tool spec: the action has no `version`
+          # input, and the CLI has to match the crate's Cargo.lock exactly.
+          tool: wasm-bindgen@0.2.130
+      - name: Install rust-anything
+        run: |
+          set -euo pipefail
+          version=5.1.0
+          base="https://github.com/erkamyaman/rust-anything/releases/download/v${version}"
+          file="rust-anything-v${version}-x86_64-unknown-linux-gnu.tar.gz"
+          cd /tmp
+          curl -fsSL "$base/$file" -o "$file"
+          curl -fsSL "$base/SHA256SUMS" -o SHA256SUMS
+          grep " $file\$" SHA256SUMS | sha256sum -c -
+          tar -xzf "$file"
+          sudo install "/tmp/rust-anything-v${version}-x86_64-unknown-linux-gnu/rust-anything" /usr/local/bin/rust-anything
+          rust-anything --version
+      - name: Gate every Rust port against its recorded cases
+        run: |
+          set -euo pipefail
+          for crate in otp-string-rs session-string-rs decrypt-string-rs; do
+            echo "::group::$crate"
+            (cd "worker/rust/$crate" && rust-anything build . && rust-anything gate .)
+            echo "::endgroup::"
+          done
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: worker/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+        working-directory: worker
+      - name: Test the worker against the Rust build, not the TypeScript fallback
+        run: npm test
+        working-directory: worker
+        env:
+          # The bridge throws instead of falling back to TypeScript when it
+          # cannot load the Rust module, so this run really uses the wasm.
+          RUST_ANYTHING_MODE: new
+
   frontend:
     runs-on: ubuntu-latest
     steps:

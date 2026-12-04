@@ -9,6 +9,16 @@ describe('session primitives', () => {
     expect(await sha256Hex('sampada')).not.toBe('sampada');
   });
 
+  // Golden digests, not a comparison of two calls. Comparing a call to
+  // itself passes even when the digest is wrong — which is how a broken Rust
+  // port reached a green test suite. These are the NIST SHA-256 vectors: the
+  // TypeScript original and the Rust port must both produce them.
+  it('produces the SHA-256 of the input', async () => {
+    expect(await sha256Hex('')).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+    expect(await sha256Hex('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+    expect(await sha256Hex('sampada')).toBe('3387501800a900f92dc65b660f5be4a6992b2b6274d367d439b3c5730b4bf3f5');
+  });
+
   it('issues 43-char base64url tokens', () => {
     expect(randomToken()).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
@@ -38,6 +48,14 @@ describe('email OTP primitives', () => {
     expect(await otpHash('A@B.com', '123456')).toBe(await otpHash('a@b.com', '123456'));
     expect(await otpHash('a@b.com', '123456')).not.toBe(await otpHash('c@d.com', '123456'));
     expect(await otpHash('a@b.com', '123456')).not.toBe('123456');
+  });
+
+  // The golden digest of `sha256('a@b.com:123456')` — the email trimmed and
+  // lowercased first. A port that skipped either step hashes the raw email
+  // instead (0ff3d2a2…) and this fails.
+  it('hashes the trimmed, lowercased email with the code', async () => {
+    expect(await otpHash('a@b.com', '123456')).toBe('1b4cc4464f6bcd5bc5d33c4d7ed0dd6b9149d238ec471f7d55eb2ae6a8c83e8a');
+    expect(await otpHash('  A@B.COM  ', '123456')).toBe('1b4cc4464f6bcd5bc5d33c4d7ed0dd6b9149d238ec471f7d55eb2ae6a8c83e8a');
   });
 
   it('expires OTPs at the deadline', () => {
