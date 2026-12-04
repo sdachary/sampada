@@ -1,0 +1,10 @@
+{"fn":"otpHash","args":["A@B.com","123456"]}
+{"fn":"otpHash","args":["a@b.com","123456"]}
+{"fn":"otpHash","args":["  a@b.com  ","123456"]}
+{"fn":"otpHash","args":["a@b.com",""]}
+{"fn":"otpHash","args":["",""]}
+{"fn":"otpHash","args":["a@b.com","123456:extra"]}
+{"fn":"otpHash","args":["😀@b.com","123456"]}
+{"fn":"otpHash","args":["a@b.com","😀"]}
+{"fn":"otpHash","args":["A@B.COM","000000"]}
+{"fn":"otpHash","args":["a b@c.com","123456"]}

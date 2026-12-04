@@ -1,3 +1,9 @@
+// >>> rust-anything: otp-string-rs is on. `rust-anything disable ../rust/otp-string-rs` removes this block.
+// @ts-ignore
+const __rustAnything_otp_string_rs = ((p) => p && p.env.RUST_ANYTHING_MODE !== 'old' && p.env.RUST_ANYTHING_UNIT_OTP_STRING !== 'original' && (() => { try { const m = p.getBuiltinModule('node:module'); const at = p.getBuiltinModule('node:path').join(import.meta.dirname, "../rust/otp-string-rs/index.cjs"); return m.createRequire(at)(at) } catch (e) { if (p.env.RUST_ANYTHING_MODE === 'new') throw e } })())(globalThis.process)
+// @ts-ignore
+if (__rustAnything_otp_string_rs) { otpHash = __rustAnything_otp_string_rs.otpHash }
+// <<< rust-anything: otp-string-rs
 import { sha256Hex } from './session';
 
 // Email OTP primitives. The raw code never reaches D1 or logs.

@@ -1,0 +1,3 @@
+{"fn":"otpHash","args":["A@B.com","123456"]}
+{"fn":"otpHash","args":["a@b.com","123456"]}
+{"fn":"otpHash","args":["c@d.com","123456"]}
