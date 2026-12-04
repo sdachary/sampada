@@ -10,12 +10,13 @@ import {
   CircleDollarSign, Target, Calculator, Briefcase, TrendingUp,
   Clock, Map, Plane, Users, MessageSquare, BarChart3,
   Download, Settings, Shield, LogOut, X, Sun, Moon, WifiOff,
-  ChevronUp, Scale, Receipt,
+  ChevronUp, Scale, Receipt, Landmark,
 } from 'lucide-react'
 
 const iconMap = {
   'dashboard': LayoutDashboard,
   'transactions': ArrowRightLeft,
+  'accounts': Landmark,
   'budgets': Wallet,
   'recurring': RefreshCw,
   'debt': CircleDollarSign,
@@ -50,6 +51,7 @@ const groups = [
   ]},
   { name: 'Money', children: [
     { name: 'Transactions', path: '/dashboard/transactions', icon: 'transactions' },
+    { name: 'Accounts', path: '/dashboard/accounts', icon: 'accounts' },
     { name: 'Budgets', path: '/dashboard/budgets', icon: 'budgets' },
     { name: 'Recurring', path: '/dashboard/recurring', icon: 'recurring' },
   ]},

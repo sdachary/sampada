@@ -17,6 +17,7 @@ const DebtDetail = lazy(() => import('./pages/DebtDetail'))
 const PayoffPlans = lazy(() => import('./pages/PayoffPlans'))
 const PayoffSimulator = lazy(() => import('./pages/PayoffSimulator'))
 const Transactions = lazy(() => import('./pages/Transactions'))
+const Accounts = lazy(() => import('./pages/Accounts'))
 const Budgets = lazy(() => import('./pages/Budgets'))
 const Recurring = lazy(() => import('./pages/Recurring'))
 const Portfolios = lazy(() => import('./pages/Portfolios'))
@@ -73,6 +74,7 @@ export default function App() {
             <Route path="payoff-plans" element={<PayoffPlans />} />
             <Route path="debt-payoffs" element={<PayoffSimulator />} />
             <Route path="transactions" element={<Transactions />} />
+            <Route path="accounts" element={<Accounts />} />
             <Route path="budgets" element={<Budgets />} />
             <Route path="recurring" element={<Recurring />} />
             <Route path="portfolios" element={<Portfolios />} />

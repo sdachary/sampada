@@ -18,6 +18,7 @@ type TxnRow = {
   id: string; description: string; amount: number | null; transaction_type: string | null;
   transaction_date: string; currency_code: string | null; budget_category_id: string | null;
   merchant: string | null; notes: string | null; recurring: number | null; created_at: string;
+  account_id: string | null; transfer_account_id: string | null;
 };
 
 // Rails `transaction_json` shape.
@@ -36,8 +37,25 @@ function transactionJson(t: TxnRow) {
     merchant: t.merchant,
     notes: t.notes,
     recurring: Boolean(t.recurring),
+    account_id: t.account_id ?? null,
+    transfer_account_id: t.transfer_account_id ?? null,
     created_at: t.created_at,
   };
+}
+
+/** An account reference must name one of the caller's own live accounts.
+ *  Absent means "this transaction belongs to no account" — the balance of no
+ *  account changes, and the ledger stays truthful. */
+async function resolveAccount(
+  c: Ctx, userId: string, accountId: unknown,
+): Promise<{ id: string | null; errors: string[] }> {
+  if (accountId === undefined || accountId === null || accountId === '') return { id: null, errors: [] };
+  const id = String(accountId);
+  const row = await c.env.DB.prepare(
+    'SELECT id FROM accounts WHERE id = ? AND user_id = ? AND archived_at IS NULL',
+  ).bind(id, userId).first<{ id: string }>();
+  if (!row) return { id: null, errors: ['Account not found'] };
+  return { id, errors: [] };
 }
 
 // ActiveRecord date cast: unparseable strings cast to nil → presence error.
@@ -139,12 +157,14 @@ router.post('/', async (c) => {
   const id = crypto.randomUUID();
   const recurring = source.recurring !== undefined
     ? (source.recurring === true || source.recurring === 'true' || source.recurring === 1) : false;
+  const account = await resolveAccount(c, user.id, source.account_id);
+  if (account.errors.length) return error(c, 'Validation failed', 422, account.errors);
   try {
     await c.env.DB.prepare(
       `INSERT INTO transactions (id, description, amount, transaction_type, transaction_date,
         currency_code, budget_category_id, merchant, notes, recurring, recurring_frequency,
-        household_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        household_id, account_id, user_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       id, candidate.description!, candidate.amount!, candidate.transaction_type!,
       candidate.transaction_date!, candidate.currency_code!,
@@ -154,6 +174,8 @@ router.post('/', async (c) => {
       recurring ? 1 : 0,
       source.recurring_frequency ? String(source.recurring_frequency) : null,
       source.household_id ? String(source.household_id) : null,
+      account.id,
+      user.id,
       now, now,
     ).run();
   } catch (e) {
@@ -214,6 +236,12 @@ async function updateTransaction(c: Ctx) {
   if (has('household_id')) {
     sets.push('household_id = ?');
     values.push(source.household_id ? String(source.household_id) : null);
+  }
+  if (has('account_id')) {
+    const account = await resolveAccount(c, user.id, source.account_id);
+    if (account.errors.length) return error(c, 'Validation failed', 422, account.errors);
+    sets.push('account_id = ?');
+    values.push(account.id);
   }
   // No permitted keys → Rails update! issues no UPDATE (updated_at untouched).
   if (sets.length === 0) return success(c, transactionJson(existing));
@@ -329,13 +357,13 @@ router.post('/bulk_create', async (c) => {
         const id = crypto.randomUUID();
         await c.env.DB.prepare(
           `INSERT INTO transactions (id, description, amount, transaction_type, transaction_date,
-            currency_code, budget_category_id, merchant, notes, recurring, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            currency_code, budget_category_id, merchant, notes, recurring, user_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         ).bind(
           id, desc, amount, type, date, cc, catId,
           merchantCell && merchantCell.trim() !== '' ? merchantCell : null,
           notesCell && notesCell.trim() !== '' ? notesCell : null,
-          recurring ? 1 : 0, now, now,
+          recurring ? 1 : 0, user.id, now, now,
         ).run();
       }
       imported++;

@@ -136,6 +136,7 @@ router.post('/full-export', async (c) => {
   const consentRows = await all('SELECT feature, granted, granted_at, revoked_at FROM consent_records WHERE user_id = ? ORDER BY created_at DESC');
   const deletionRows = await all('SELECT status, scheduled_for, created_at FROM deletion_requests WHERE user_id = ? ORDER BY created_at DESC');
   const debtRows = await all('SELECT * FROM debts WHERE user_id = ? ORDER BY created_at DESC');
+  const accountRows = await all('SELECT * FROM accounts WHERE user_id = ? ORDER BY created_at DESC');
   const portfolioRows = await all('SELECT * FROM portfolios WHERE user_id = ? ORDER BY created_at DESC');
   for (const p of portfolioRows) {
     const invs = await db.prepare('SELECT * FROM investments WHERE portfolio_id = ? ORDER BY rowid')
@@ -187,6 +188,7 @@ router.post('/full-export', async (c) => {
     })),
     deletion_requests: deletionRows,
     debts: debtRows,
+    accounts: accountRows,
     portfolios: portfolioRows,
     journeys: journeyRows,
     net_worth_snapshots: snapshotRows,

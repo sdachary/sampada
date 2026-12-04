@@ -8,12 +8,13 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../index';
 import { originGuard, requireAuth } from '../auth';
 import { boolFlag, notFound, num, success, todayIso, type AppContext } from './util';
+import { BALANCE_SQL } from '../accounts';
 
 const router = new Hono<AppEnv>();
 router.use('*', originGuard, requireAuth);
 
 const FORMATS = ['csv', 'json'];
-const EXPORT_TYPES = ['debts', 'portfolios', 'transactions', 'net_worth'];
+const EXPORT_TYPES = ['debts', 'accounts', 'portfolios', 'transactions', 'net_worth'];
 
 type Row = Record<string, unknown>;
 
@@ -23,6 +24,10 @@ type DebtRow = {
   paid_amount: number | null; started_at: string | null; due_date: string | null;
 };
 type PortfolioRow = { id: string; name: string; goal: string | null; currency_code: string };
+type AccountRow = {
+  id: string; name: string; account_type: string; currency_code: string;
+  opening_balance: number; balance: number;
+};
 type InvestmentRow = { symbol: string | null; shares: number | null; current_price: number | null };
 type TransactionRow = {
   transaction_date: string; description: string; amount: number; currency_code: string;
@@ -75,6 +80,21 @@ async function debtsRows(c: AppContext, userId: string): Promise<Row[]> {
     remaining: num(d.amount) - num(d.paid_amount),
     started_at: d.started_at,
     due_date: d.due_date,
+  }));
+}
+
+async function accountsRows(c: AppContext, userId: string): Promise<Row[]> {
+  // The same derived balance the accounts API serves (BALANCE_SQL), so an
+  // exported balance and a displayed balance can never disagree.
+  const rows = await c.env.DB.prepare(BALANCE_SQL)
+    .bind(userId, userId, userId)
+    .all<AccountRow>();
+  return rows.results.map((a) => ({
+    name: a.name,
+    type: a.account_type,
+    opening_balance: num(a.opening_balance),
+    balance: num(a.balance),
+    currency: a.currency_code,
   }));
 }
 
@@ -159,6 +179,7 @@ router.get('/:type', async (c) => {
   let rows: Row[];
   switch (type) {
     case 'debts': rows = await debtsRows(c, userId); break;
+    case 'accounts': rows = await accountsRows(c, userId); break;
     case 'portfolios': rows = await portfoliosRows(c, userId); break;
     case 'transactions':
       rows = await transactionsRows(c, userId, c.req.query('start_date') ?? null, c.req.query('end_date') ?? null);

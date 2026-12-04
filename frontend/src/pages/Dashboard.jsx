@@ -90,6 +90,7 @@ export default function Dashboard() {
   const nw = data?.net_worth ?? 0
   const debt = data?.total_debt ?? 0
   const inv = data?.total_investments ?? 0
+  const cash = data?.total_cash ?? 0
   const snapshots = data?.recent_snapshots ?? []
 
   // Debt freedom progress (0-100%)
@@ -160,6 +161,7 @@ export default function Dashboard() {
         <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Total debt" value={fmtINR(debt)} countUp delta={data?.debt_delta} subtext={data?.debt_count > 0 ? `${data.debt_count} loan${data.debt_count > 1 ? 's' : ''}` : null} />
           <Stat label="Investments" value={fmtINR(inv)} countUp subtext={data?.portfolio_count > 0 ? `${data.portfolio_count} portfolio${data.portfolio_count > 1 ? 's' : ''}` : null} />
+          <Stat label="Cash" value={fmtINR(cash)} countUp subtext="Across your accounts" />
           <Stat label="Monthly expenses" value={fmtINR(data?.monthly_expenses || 0)} />
           <Stat label="Wealth score" value={(data?.wealth_score || 0).toFixed(1)} tooltip="Composite score (0–10) based on debt-to-income ratio, savings rate, investment diversity, and emergency fund coverage" />
         </div>

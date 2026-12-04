@@ -328,6 +328,8 @@ const ERASURE_CHILD_STEPS: ReadonlyArray<readonly [string, string]> = [
 
 /** Every other table carrying a user_id FK, except the four kept above. */
 const ERASURE_USER_TABLES: readonly string[] = [
+  // accounts first — transactions.account_id / transfer_account_id reference it
+  'accounts',
   'api_credentials',
   'budget_categories',
   'budgets',
