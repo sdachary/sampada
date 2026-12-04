@@ -37,6 +37,7 @@ import households from './api/households';
 import trips from './api/trips';
 import conversations from './api/conversations';
 import dpdp from './api/dpdp';
+import tax from './api/tax';
 
 export type Bindings = {
   DB: D1Database;
@@ -103,6 +104,7 @@ app.route('/api/v1/households', households);
 app.route('/api/v1/trips', trips);
 app.route('/api/v1/conversations', conversations);
 app.route('/api/v1/dpdp', dpdp);
+app.route('/api/v1/tax', tax);
 
 // DPDP legal pages: self-rendering, CONFIG-driven HTML imported as text modules.
 app.get('/privacy', (c) => c.html(privacyHtml));
