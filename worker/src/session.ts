@@ -1,3 +1,9 @@
+// >>> rust-anything: session-string-rs is on. `rust-anything disable ../rust/session-string-rs` removes this block.
+// @ts-ignore
+const __rustAnything_session_string_rs = ((p) => p && p.env.RUST_ANYTHING_MODE !== 'old' && p.env.RUST_ANYTHING_UNIT_SESSION_STRING !== 'original' && (() => { try { const m = p.getBuiltinModule('node:module'); const at = p.getBuiltinModule('node:path').join(import.meta.dirname, "../rust/session-string-rs/index.cjs"); return m.createRequire(at)(at) } catch (e) { if (p.env.RUST_ANYTHING_MODE === 'new') throw e } })())(globalThis.process)
+// @ts-ignore
+if (__rustAnything_session_string_rs) { sha256Hex = __rustAnything_session_string_rs.sha256Hex; sessionCookieFlags = __rustAnything_session_string_rs.sessionCookieFlags; readSessionToken = __rustAnything_session_string_rs.readSessionToken }
+// <<< rust-anything: session-string-rs
 // Session model: opaque 32-byte random token in an HttpOnly cookie; only the
 // SHA-256 hex of the token is stored in D1 (`sessions.token`, TEXT UNIQUE).
 

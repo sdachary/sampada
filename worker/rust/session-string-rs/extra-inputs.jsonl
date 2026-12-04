@@ -1,0 +1,57 @@
+{"fn":"readSessionToken","args":["sampada_session=tok123"]}
+{"fn":"readSessionToken","args":["foo=bar; sampada_session=tok123"]}
+{"fn":"readSessionToken","args":["foo=bar"]}
+{"fn":"readSessionToken","args":[null]}
+{"fn":"readSessionToken","args":[{"$undefined":true}]}
+{"fn":"readSessionToken","args":[""]}
+{"fn":"readSessionToken","args":["sampada_session="]}
+{"fn":"readSessionToken","args":["SAMPADA_SESSION=x"]}
+{"fn":"readSessionToken","args":[" sampada_session = y "]}
+{"fn":"readSessionToken","args":["sampada_session=a=b"]}
+{"fn":"readSessionToken","args":["; ; ;"]}
+{"fn":"readSessionToken","args":["=novalue"]}
+{"fn":"readSessionToken","args":["sampada_session=abc; other=1; sampada_session=def"]}
+{"fn":"readSessionToken","args":["other=1; sampada_session=last"]}
+{"fn":"readSessionToken","args":["sampada_session"]}
+{"fn":"readSessionToken","args":["sampada_session= a b "]}
+{"fn":"readSessionToken","args":["sampada_session=abc123; Path=/; HttpOnly"]}
+{"fn":"readSessionToken","args":["x=1;sampada_session=nospace"]}
+{"fn":"readSessionToken","args":["sampada_session=😀"]}
+{"fn":"readSessionToken","args":["😀=1; sampada_session=ok"]}
+{"fn":"readSessionToken","args":["a=b; c=d; e=f"]}
+{"fn":"sessionCookieFlags","args":["http://localhost:8787"]}
+{"fn":"sessionCookieFlags","args":["http://localhost"]}
+{"fn":"sessionCookieFlags","args":["https://localhost"]}
+{"fn":"sessionCookieFlags","args":["http://sub.localhost"]}
+{"fn":"sessionCookieFlags","args":["http://localhost.evil.com"]}
+{"fn":"sessionCookieFlags","args":["https://sampada.vayalabs.in"]}
+{"fn":"sessionCookieFlags","args":["http://example.com"]}
+{"fn":"sessionCookieFlags","args":["http://127.0.0.1:8787"]}
+{"fn":"sessionCookieFlags","args":[null]}
+{"fn":"sessionCookieFlags","args":[{"$undefined":true}]}
+{"fn":"sessionCookieFlags","args":[""]}
+{"fn":"sessionCookieFlags","args":["http://[::1]:3000"]}
+{"fn":"sessionCookieFlags","args":["HTTP://LOCALHOST"]}
+{"fn":"sessionCookieFlags","args":["http://exämple.com"]}
+{"fn":"sessionCookieFlags","args":["http://user:pass@localhost:8080"]}
+{"fn":"sessionCookieFlags","args":["http://localhost:8080/path?q=1"]}
+{"fn":"sessionCookieFlags","args":["not a url"]}
+{"fn":"sessionCookieFlags","args":["http://localhost/"]}
+{"fn":"sessionCookieFlags","args":["http://localhost:80"]}
+{"fn":"sessionCookieFlags","args":["ftp://localhost"]}
+{"fn":"sessionCookieFlags","args":["http://localhost."]}
+{"fn":"sessionCookieFlags","args":["http://localhost:8787/"]}
+{"fn":"sessionCookieFlags","args":["https://sampada.vayalabs.in/"]}
+{"fn":"sessionCookieFlags","args":["ws://localhost"]}
+{"fn":"sessionCookieFlags","args":["http://LOCALHOST:8787"]}
+{"fn":"sessionCookieFlags","args":["file://"]}
+{"fn":"sessionCookieFlags","args":["about:blank"]}
+{"fn":"sessionCookieFlags","args":["http://"]}
+{"fn":"sessionCookieFlags","args":["//localhost"]}
+{"fn":"sessionCookieFlags","args":["http://localhost:notaport"]}
+{"fn":"sha256Hex","args":[""]}
+{"fn":"sha256Hex","args":["sampada"]}
+{"fn":"sha256Hex","args":["😀"]}
+{"fn":"sha256Hex","args":["  padded  "]}
+{"fn":"sha256Hex","args":["é"]}
+{"fn":"sha256Hex","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}

@@ -1,0 +1,11 @@
+{"fn":"sha256Hex","args":["sampada"]}
+{"fn":"sessionCookieFlags","args":["https://sampada.vayalabs.in"]}
+{"fn":"sessionCookieFlags","args":["http://localhost:8787"]}
+{"fn":"readSessionToken","args":["foo=bar; sampada_session=tok123"]}
+{"fn":"readSessionToken","args":["foo=bar"]}
+{"fn":"readSessionToken","args":[null]}
+{"fn":"sha256Hex","args":["a@b.com:123456"]}
+{"fn":"sha256Hex","args":["c@d.com:123456"]}
+{"fn":"readSessionToken","args":[{"$undefined":true}]}
+{"fn":"sha256Hex","args":["wrong"]}
+{"fn":"sha256Hex","args":["expected"]}

@@ -1,0 +1,68 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-04T14:48:49Z",
+  "port": "481d78e893a2d070",
+  "crate_name": "session-string-rs",
+  "unit": "src/session.ts",
+  "language": "TypeScript/JavaScript",
+  "language_id": "ts",
+  "functions": [
+    "sha256Hex",
+    "sessionCookieFlags",
+    "readSessionToken"
+  ],
+  "cases": 713,
+  "matched": 713,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 2.700459076736922,
+  "bench": [
+    {
+      "fn": "sha256Hex",
+      "cases": 234,
+      "original_ns": 25633.131975867265,
+      "rust_ns": 3314.267590936195,
+      "speedup": 7.7341769403195855
+    },
+    {
+      "fn": "sessionCookieFlags",
+      "cases": 243,
+      "original_ns": 8456.126438229612,
+      "rust_ns": 886.5814473725017,
+      "speedup": 9.537901411416213
+    },
+    {
+      "fn": "readSessionToken",
+      "cases": 236,
+      "original_ns": 176.82794559155838,
+      "rust_ns": 662.3766783633473,
+      "speedup": 0.2669598000166293
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": true,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "randomToken",
+      "file": "src/session.ts",
+      "line": 19,
+      "reason": "non-deterministic — a gate cannot replay a random token"
+    },
+    {
+      "name": "sessionCookieHeader",
+      "file": "src/session.ts",
+      "line": 45,
+      "reason": "trivial wrapper — it calls sessionCookieFlags, which is ported, so it already reaches the Rust one"
+    },
+    {
+      "name": "clearSessionCookieHeader",
+      "file": "src/session.ts",
+      "line": 49,
+      "reason": "a constant string — nothing to port"
+    }
+  ],
+  "machine": "Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz, 8 cores, Linux",
+  "markdown": "/home/deepak/Work/sampada/worker/rust/session-string-rs/report/REPORT.md",
+  "svg": "/home/deepak/Work/sampada/worker/rust/session-string-rs/report/card.svg"
+}

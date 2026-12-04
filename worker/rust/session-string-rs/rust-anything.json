@@ -1,0 +1,85 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/session.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "session-string-rs",
+  "exports": [
+    {
+      "name": "sha256Hex",
+      "file": "src/session.ts",
+      "line": 27,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Promise<string>",
+      "is_async": true,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sessionCookieFlags",
+      "file": "src/session.ts",
+      "line": 35,
+      "params": [
+        {
+          "name": "url",
+          "ts_type": "string | undefined | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readSessionToken",
+      "file": "src/session.ts",
+      "line": 53,
+      "params": [
+        {
+          "name": "cookieHeader",
+          "ts_type": "string | undefined | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "randomToken",
+      "file": "src/session.ts",
+      "line": 19,
+      "reason": "non-deterministic — a gate cannot replay a random token"
+    },
+    {
+      "name": "sessionCookieHeader",
+      "file": "src/session.ts",
+      "line": 45,
+      "reason": "trivial wrapper — it calls sessionCookieFlags, which is ported, so it already reaches the Rust one"
+    },
+    {
+      "name": "clearSessionCookieHeader",
+      "file": "src/session.ts",
+      "line": 49,
+      "reason": "a constant string — nothing to port"
+    }
+  ]
+}
