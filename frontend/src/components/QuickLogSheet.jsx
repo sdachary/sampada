@@ -1,9 +1,29 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from '../lib/api'
+import { expressionValue } from '../lib/calc.ts'
 
 const TYPES = ['expense', 'income']
 
 const INCOME_WORDS = ['earned', 'salary', 'received', 'credit', 'income', 'freelance', 'refund', 'cashback', 'dividend', 'interest']
+
+// The keypad. Digits and operators append to the expression; "Use" writes the
+// live total into the amount field. "0" spans two columns and "Use" spans two
+// rows so the grid closes up on a phone.
+const CALC_KEYS = [
+  { label: 'C', aria: 'Clear', kind: 'fn' },
+  { label: '⌫', aria: 'Backspace', kind: 'fn' },
+  { label: '÷', aria: 'Divide', kind: 'op' },
+  { label: '×', aria: 'Multiply', kind: 'op' },
+  { label: '7' }, { label: '8' }, { label: '9' },
+  { label: '−', aria: 'Subtract', kind: 'op' },
+  { label: '4' }, { label: '5' }, { label: '6' },
+  { label: '+', aria: 'Add', kind: 'op' },
+  { label: '1' }, { label: '2' }, { label: '3' },
+  { label: '0', span: true },
+  { label: '.', aria: 'Decimal point' },
+]
+
+const CALC_OPERATORS = '+-−×÷'
 
 function parseNaturalInput(text) {
   if (!text.trim()) return null
@@ -36,8 +56,12 @@ export default function QuickLogSheet({ open, onClose, onSaved, online }) {
   const [categoryId, setCategoryId] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  const [calcOpen, setCalcOpen] = useState(false)
+  const [expr, setExpr] = useState('')
   const inputRef = useRef(null)
   const [isMobile, setIsMobile] = useState(false)
+
+  const calcValue = expressionValue(expr)
 
   useEffect(() => {
     if (!open) return
@@ -63,6 +87,36 @@ export default function QuickLogSheet({ open, onClose, onSaved, online }) {
     setAmount('')
     setTransactionType('expense')
     setCategoryId('')
+    setExpr('')
+  }
+
+  // Keypad: append a digit or an operator. An operator typed after another
+  // operator replaces it (so "499++120" never happens), and a second decimal
+  // point in the same number is ignored.
+  const pressCalcKey = (key) => {
+    if (key.label === 'C') { setExpr(''); return }
+    if (key.label === '⌫') { setExpr(prev => prev.slice(0, -1)); return }
+    setExpr(prev => {
+      const last = prev.slice(-1)
+      if (CALC_OPERATORS.includes(key.label)) {
+        if (CALC_OPERATORS.includes(last)) return prev.slice(0, -1) + key.label
+        if (!prev) return prev
+        return prev + key.label
+      }
+      if (key.label === '.') {
+        const segment = prev.split(/[+\-−×÷]/).pop()
+        if (segment.includes('.')) return prev
+      }
+      return prev + key.label
+    })
+  }
+
+  // Put the live total into the amount field and get out of the way.
+  const useCalcTotal = () => {
+    if (calcValue === null) return
+    setAmount(String(calcValue))
+    setExpr('')
+    setCalcOpen(false)
   }
 
   // Parse NL input and update form fields
@@ -124,12 +178,14 @@ export default function QuickLogSheet({ open, onClose, onSaved, online }) {
         background: 'var(--paper-card)', borderTop: '1px solid var(--line)',
         borderRadius: '16px 16px 0 0', padding: '20px 20px calc(20px + env(safe-area-inset-bottom))',
         boxShadow: '0 -8px 30px rgba(21,20,15,0.2)', maxWidth: 480, margin: '0 auto',
+        maxHeight: '90vh', overflowY: 'auto',
       }
     : {
         position: 'fixed', zIndex: 'var(--z-modal)',
         background: 'var(--paper-card)', border: '1px solid var(--line)',
         borderRadius: 16, padding: '24px 24px 28px',
         boxShadow: '0 8px 30px rgba(21,20,15,0.2)', maxWidth: 480,
+        maxHeight: '90vh', overflowY: 'auto',
         top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
       }
 
@@ -149,6 +205,58 @@ export default function QuickLogSheet({ open, onClose, onSaved, online }) {
           <div style={{ background: 'var(--coral-bg)', color: 'var(--coral)', padding: '10px 14px', borderRadius: 8, fontSize: 13, marginBottom: 14 }}>{error}</div>
         )}
 
+        {calcOpen ? (
+          /* Calculator mode: the keypad takes the window's place, so the
+             sheet stays as tall as a phone screen and never needs scrolling. */
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div id="quick-log-calc" role="group" aria-label="Amount calculator"
+              style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 10, background: 'var(--paper-dark)' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 8 }}>
+                <span style={{ fontSize: 14, color: 'var(--ink-soft)', fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {expr || '—'}
+                </span>
+                <span aria-live="polite" style={{ fontSize: 19, fontWeight: 700, whiteSpace: 'nowrap', color: calcValue === null ? 'var(--ink-faint)' : 'var(--ink)' }}>
+                  {calcValue === null ? '—' : `₹${calcValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`}
+                </span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                {CALC_KEYS.map((key, i) => (
+                  <button
+                    key={`${key.label}-${i}`}
+                    type="button"
+                    aria-label={key.aria || key.label}
+                    onClick={() => pressCalcKey(key)}
+                    style={{
+                      gridColumn: key.span ? '1 / span 2' : undefined,
+                      minHeight: 42, borderRadius: 10, border: '1px solid var(--line)',
+                      background: 'var(--paper-card)', color: 'var(--ink)',
+                      fontSize: 17, fontWeight: 500, cursor: 'pointer',
+                    }}>
+                    {key.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  aria-label="Use the total as the amount"
+                  onClick={useCalcTotal}
+                  disabled={calcValue === null}
+                  style={{
+                    gridColumn: 4, gridRow: '4 / span 2', borderRadius: 10, border: 'none',
+                    background: calcValue === null ? 'var(--paper-card)' : 'var(--coral)',
+                    color: calcValue === null ? 'var(--ink-faint)' : '#fff',
+                    fontSize: 15, fontWeight: 600,
+                    cursor: calcValue === null ? 'not-allowed' : 'pointer',
+                  }}>
+                  Use
+                </button>
+              </div>
+            </div>
+            <button type="button" onClick={() => { setCalcOpen(false); setExpr('') }}
+              style={{ background: 'none', border: 'none', color: 'var(--ink-soft)', fontSize: 13, cursor: 'pointer', padding: 2 }}>
+              Cancel
+            </button>
+          </div>
+        ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* NL input — type naturally, e.g. "₹500 lunch" or "earned 50000 salary" */}
           <div>
@@ -167,9 +275,22 @@ export default function QuickLogSheet({ open, onClose, onSaved, online }) {
           </div>
 
           {/* Editable fields — pre-filled from NL input */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1.65fr', gap: 8 }}>
             <div>
-              <p className="label-caps-sm mb-4" >Amount (₹)</p>
+              <div className="spread-mb4" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <p className="label-caps-sm" style={{ whiteSpace: 'nowrap' }}>Amount (₹)</p>
+                <button
+                  type="button"
+                  onClick={() => setCalcOpen(true)}
+                  aria-expanded={false}
+                  aria-controls="quick-log-calc"
+                  style={{
+                    fontSize: 11, fontWeight: 500, padding: '3px 9px', borderRadius: 999, whiteSpace: 'nowrap',
+                    border: '1px solid var(--line)', background: 'transparent', color: 'var(--ink-soft)', cursor: 'pointer',
+                  }}>
+                  Calc
+                </button>
+              </div>
               <input type="number" min="0" step="0.01" className="input" value={amount} onChange={(e) => setAmount(e.target.value)}
                 placeholder="0" required style={{ fontSize: 18, fontWeight: 600 }} />
             </div>
@@ -212,6 +333,7 @@ export default function QuickLogSheet({ open, onClose, onSaved, online }) {
             <p style={{ fontSize: 11, color: 'var(--ink-faint)', textAlign: 'center' }}>You're offline. Reconnect to log this transaction.</p>
           )}
         </div>
+        )}
       </form>
     </>
   )
