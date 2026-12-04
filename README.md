@@ -45,7 +45,7 @@ The app never blocks you from doing whatever you want with your money — but de
 - 🇮🇳 **Built for Indian markets** — native NSE/BSE support, EMIs, SIPs, ₹ throughout
 - 💬 **Natural-language transactions** — *"I spent ₹500 on groceries"* auto-creates a categorized transaction
 - 🔍 **Anomaly detection** — flags unusual spending and budget breaches automatically
-- 📊 **Reporting & export** — CSV/JSON export, annual tax-ready reports, goal-progress charts
+- 📊 **Reporting & export** — CSV/JSON export, annual report with a tax estimate, goal-progress charts
 - 👨‍👩‍👧‍👦 **Household sharing** — multi-user households with role-based access and a shared family dashboard
 - ✈️ **Trip expense splitting** — group travel with simplified debt settlement
 - 🛡️ **Insurance tracker** — health/term-life/vehicle policies with premium and renewal tracking
