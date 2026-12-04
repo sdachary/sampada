@@ -45,9 +45,6 @@ jobs:
       - name: Test
         run: npm test
         working-directory: worker
-      - name: Deploy dry-run
-        run: npx wrangler deploy --dry-run
-        working-directory: worker
 
   # The Rust ports are gated against recorded cases, but nothing ran that gate:
   # a wrong Rust digest left all 95 worker tests green. This job is the gate.
@@ -128,6 +125,33 @@ jobs:
           # The bridge throws instead of falling back to TypeScript when it
           # cannot load the Rust module, so this run really uses the wasm.
           RUST_ANYTHING_MODE: new
+      - name: Build the Workers wasm and check the bundle
+        run: |
+          set -euo pipefail
+          # The Worker runs the wasm-bindgen "bundler" output; wrangler builds
+          # it before every bundle, so the dry run here is the bundle that
+          # would be deployed.
+          npm run build:rust
+          npx wrangler deploy --dry-run
+        working-directory: worker
+      - name: The Workers build and the gated build must agree
+        run: node scripts/check-rust-parity.mjs
+        working-directory: worker
+      - name: The units must still fall back to the Workers wasm
+        run: |
+          set -euo pipefail
+          # The tool writes the bridge into each unit. Cloudflare Workers have
+          # no filesystem, so the bridge cannot load the nodejs glue there and
+          # the unit has to fall back to the wasm. `rust-anything enable`
+          # rewrites the block and drops that line, and nothing else would
+          # notice: the gate passes either way, because the fallback is only
+          # reached when the nodejs glue cannot load.
+          for unit in session otp crypto; do
+            if ! grep -q 'globalThis.__rustAnything' "worker/src/$unit.ts"; then
+              echo "::error::worker/src/$unit.ts lost the Workers fallback — re-run \`rust-anything enable worker/rust/<crate>\` and put it back"
+              exit 1
+            fi
+          done
 
   frontend:
     runs-on: ubuntu-latest

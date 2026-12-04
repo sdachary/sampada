@@ -86,17 +86,26 @@ Not every export moved. The tool records the reason for each in the crate's `rus
   the bridge blocks in three source files, and the audit trail. A **fresh clone** of `main` builds all
   three crates and matches every recorded case (247/247, 713/713, 21/21) — the track is no longer one
   `git clean -fd` from gone.
-- **Still nothing is deployable.** The bridge loads `worker/rust/<unit>/index.cjs` through
-  `createRequire` from `import.meta.dirname` — a Node-side verification hook. `worker/wrangler.toml`
-  has no WASM module rule, no rust binding, and `worker/rust/**` is not part of the bundle. The live
-  Worker is 100% TypeScript; `wrangler deploy --dry-run` shows the bundle growing by **1.2 KiB** — the
-  block, not the wasm. Shipping needs `workers-rs` (WASM) or a full axum rewrite.
-- **The Rust gate is manual; CI does not run it.** Measured, not guessed: breaking the Rust
-  `sha256_hex` (one byte appended to the digest input) leaves all **95** worker vitest tests **green**,
-  because `auth.test.ts` compares two calls to *each other* rather than to a golden digest — while
-  `rust-anything gate` fails it (479/713). The Rust `decryptString` *is* pinned by vitest, because
+- **The Rust ports are deployable (2026-12-05).** The Worker runs the same Rust the gate checks.
+  The nodejs bridge cannot run in a Worker — measured in workerd: `node:fs` is undefined and
+  `import.meta.dirname` is undefined, so the glue cannot read its `.wasm` — so the same Rust is
+  built a second time with wasm-bindgen's *bundler* target. `worker/src/rust/workers.ts` loads it
+  (a `.wasm` import in Workers is a `WebAssembly.Module`) and publishes it on
+  `globalThis.__rustAnything`; each unit's bridge block falls back to it when the nodejs glue cannot
+  load. The two builds are the same bytes (sha256 identical for all three crates),
+  `worker/scripts/check-rust-parity.mjs` checks that they answer the same, and `wrangler deploy
+  --dry-run` puts the three `*_bg.wasm` files in the bundle (1868.02 KiB, 448.99 KiB gzip). The
+  wasm is not committed: `worker/scripts/build-rust-web.sh` builds it and `wrangler.toml`'s
+  `[build] command` runs it before every bundle.
+- **The Rust gate runs in CI (2026-12-04, PR #195 → `38791a4`).** A `rust` job gates every port
+  (19/19, 247/247, 713/713, 21/21) and then runs the worker tests with `RUST_ANYTHING_MODE=new`,
+  so the suite really runs against the wasm instead of the TypeScript fallback. `auth.test.ts` also
+  pins the SHA-256 and OTP digests to golden values. Before this, breaking the Rust `sha256_hex`
+  (one byte appended to the digest input) left all **95** worker vitest tests **green**, because
+  `auth.test.ts` compared two calls to *each other* rather than to a golden digest — while
+  `rust-anything gate` failed it (479/713). The Rust `decryptString` *is* pinned by vitest, because
   `crypto.test.ts` round-trips TypeScript-encrypted payloads through it and a broken decrypt fails the
-  test. A Rust job in CI would close this.
+  test.
 
 ## 📋 Phase 1 Status (Low → High Effort)
 
@@ -111,7 +120,17 @@ Not every export moved. The tool records the reason for each in the crate's `rus
 
 ## 🎯 Key Technical Notes
 
-1. **Worker is Cloudflare Workers** — rust-anything's `wasm-bindgen` bridge works for Node/browser tests; production needs `workers-rs` (WASM) or axum rewrite. The `wasm-bindgen` port gives verified behavior; `worker-rs` is the deploy path.
+1. **Worker is Cloudflare Workers** — rust-anything's `wasm-bindgen` bridge is a Node hook: it loads
+   `worker/rust/<unit>/index.cjs` through `createRequire`, and that glue reads the `.wasm` off the
+   disk with `fs`. Measured inside workerd: `node:fs` is **undefined**, `import.meta.dirname` and
+   `import.meta.url` are **undefined**, and `createRequire` only sees modules the bundler put in the
+   bundle. So the nodejs glue cannot run in a Worker. The deploy path is the **same Rust, built a
+   second time** with wasm-bindgen's *bundler* target: a `.wasm` import in Workers is a
+   `WebAssembly.Module`, and Cloudflare's own recipe instantiates it with
+   `new WebAssembly.Instance(module, { './<lib>_bg.js': glue })`. The two builds are the same bytes
+   (sha256 identical for all three crates), and `worker/scripts/check-rust-parity.mjs` checks that
+   they answer the same. A full `workers-rs`/axum rewrite is still the road for `index.ts` itself,
+   but it is not what the leaf ports need.
 
 2. **`crypto.ts decryptString` is the standout port** — pure AES-GCM computation, no I/O, 5 thorough tests including UTF-8 Devanagari and tamper detection. Rust's `aes-gcm` is **faster** than JS WebCrypto through the bridge. This is the only unit where Rust actually improves performance by a wide margin.
 
@@ -137,6 +156,8 @@ Not every export moved. The tool records the reason for each in the crate's `rus
 ### Phase 2 (Medium Effort; nominal gate KAN-98 never moved)
 6. `index.ts` → `workers-rs` — 112 lines, readiness 98 — Hono → axum/workers-rs router, cold start 85ms → 9ms
    - Would wire all 36+ API route modules through Rust front door
+   - **Not needed for the leaf ports**: those are deployable now as wasm (the bundler-target path
+     above). This is about the Worker itself.
 
 ### Phase 3 (Complex / Deferred)
 7. `src/api/` (5,400 lines) — port individual hot endpoints after front door
@@ -152,15 +173,17 @@ its gate passed. PR #192 → `3f2ae41`; PR #193 → `cd62e04` (the CI-gap findin
 **On disk, not running and not committed:** `encryptString` — a manual port that has never passed a
 gate, kept out of git by `worker/rust/.gitignore`.
 
-**Still not deployable.** The bridge is a Node hook; the deployed Worker is 100% TypeScript. The
-wasm-bindgen path buys **verified behaviour, not production**.
+**Deployable, not deployed.** The Worker runs the same Rust the gate checks (the wasm-bindgen
+bundler output, built by `worker/scripts/build-rust-web.sh` and instantiated by
+`worker/src/rust/workers.ts`). It is proven locally in workerd — all three wasm modules load and
+`readSessionToken` runs through the Rust — but **production was not deployed**: that needs the
+owner's go-ahead.
 
 **In Jira:** KAN-99 (the parent, In Progress) → KAN-170 (Phase 1, **Done**); KAN-85, KAN-89 and
 KAN-103 closed as duplicates; KAN-98 is the chitragupta gate that never moved.
 
-**Next:** Phase 2, not another leaf port. (1) Make the bridge deployable — `worker/wrangler.toml` needs
-a WASM module rule, or move to `workers-rs`/axum. (2) Add a Rust job to CI, so the gate is not the
-only thing standing between a broken digest and `main`. (3) `push.ts` may stay in TypeScript;
+**Next:** deploy the Workers path (it is built and proven; it needs the owner's go-ahead), then
+Phase 2 for the Worker itself: `index.ts` → `workers-rs`/axum. `push.ts` may stay in TypeScript;
 `auth.ts` (readiness 28) and `src/jobs/` (readiness 18) are next and both carry V8 date-parsing risk.
 
 ---
@@ -195,3 +218,27 @@ And in the evening of the same day, the second correction:
 10. **"the Rust gate is the check"** → it is, and **CI does not run it**. A wrong Rust digest passes
     all 95 worker vitest tests; only `rust-anything gate` catches it. Recorded, not left to be
     discovered.
+
+---
+
+## What changed on 2026-12-05
+
+Both open gaps in the finding above are closed, each measured rather than argued:
+
+1. **"the gate is manual; CI does not run it"** → a `rust` CI job gates every port and then runs
+   the worker tests with `RUST_ANYTHING_MODE=new` (PR #195 → `38791a4`). A broken Rust digest now
+   fails 1 of 97 tests *and* the gate. The job had three failures of its own before it went green:
+   the action's minimal profile left out `rustfmt`/`clippy`, the wasm target was missing for the
+   toolchain cargo actually used (`RUSTUP_TOOLCHAIN` pins it now), and `taiki-e/install-action@v2`
+   has no `version` input — so the wasm-bindgen CLI was installed as *latest*, and the tool refuses
+   a CLI that does not match `Cargo.lock`.
+2. **"nothing is deployable, by design"** → the Worker now runs the same Rust the gate checks.
+   The nodejs bridge cannot run in a Worker (no `node:fs`, no `import.meta.dirname` — measured in
+   workerd), so the Rust is built a second time with wasm-bindgen's *bundler* target. Same bytes,
+   same answers (parity script), all three modules load in workerd, and `readSessionToken` runs
+   through the Rust. The wasm is built before every bundle, not committed, so it cannot go stale.
+3. **The tool's recording was refreshed for one crate, and only one.** The fingerprint covers a
+   unit's *import closure*, and the tool strips only the gated crate's own block: `src/otp.ts`
+   imports `src/session.ts`, so editing the session block changed the otp recording. The otp crate
+   was re-recorded with the same inputs — the generator is deterministic, so all **247** cases came
+   out identical and only the fingerprint changed. The other two recordings were untouched.

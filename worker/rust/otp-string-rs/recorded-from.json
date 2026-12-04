@@ -1,7 +1,7 @@
 {
   "unit": "src/otp.ts",
   "files": 2,
-  "fingerprint": "713b7229e60a5bf9",
+  "fingerprint": "7309b7eea5fa0a8e",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false
@@ -9,20 +9,20 @@
   "cases": 247,
   "cases_hash": "9ee5ff6ae82ec961",
   "coverage": {
-    "lines": 79,
-    "reached": 48,
+    "lines": 85,
+    "reached": 54,
     "files": [
       {
         "file": "src/otp.ts",
-        "lines": 20,
-        "reached": 15,
-        "missed": "14-16, 23-24"
+        "lines": 23,
+        "reached": 18,
+        "missed": "17-19, 26-27"
       },
       {
         "file": "src/session.ts",
-        "lines": 59,
-        "reached": 33,
-        "missed": "26-31, 42-49, 52-53, 56-57, 60-67"
+        "lines": 62,
+        "reached": 36,
+        "missed": "29-34, 45-52, 55-56, 59-60, 63-70"
       }
     ]
   },

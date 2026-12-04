@@ -2,6 +2,10 @@ name = "sampada-api-production"
 main = "src/index.ts"
 compatibility_date = "2024-11-01"
 compatibility_flags = ["nodejs_compat"]
+# The Rust ports the Worker runs. Built before every bundle: the wasm-bindgen
+# "bundler" output the Workers runtime loads is not committed.
+[build]
+command = "npm run build:rust"
 # Legal pages are imported as text modules in src/index.ts.
 rules = [
   { type = "Text", globs = ["**/*.html"], fallthrough = true }

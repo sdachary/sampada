@@ -1,3 +1,8 @@
+// The Rust ports, loaded before the units they serve: the tool's block in
+// each unit rebinds the TypeScript functions to the native ones, and it
+// finds them on `globalThis.__rustAnything`. This import has to come first —
+// ES module imports are evaluated in the order they are written.
+import './rust/workers';
 import { Hono } from 'hono';
 import { auth } from './auth';
 import type { SafeUser } from './session';
