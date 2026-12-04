@@ -199,8 +199,11 @@ router.get('/', async (c) => {
     },
     net_worth: {
       net_worth: num(snapshot?.net_worth),
-      assets: num(investments?.t),
-      liabilities: totalDebt,
+      // The snapshot's own totals, so assets − liabilities = net worth on the
+      // page. The investments sum alone left the cash leg out (and mixed a
+      // raw sum with the snapshot's converted one).
+      assets: snapshot ? num(snapshot.total_assets) : num(investments?.t),
+      liabilities: snapshot ? num(snapshot.total_liabilities) : totalDebt,
     },
     milestones: buildMilestones(user, journeyRow?.monthly_sip_goal, sip, debts, payoffPlan, snapshot),
   });

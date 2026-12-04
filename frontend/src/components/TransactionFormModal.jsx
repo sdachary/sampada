@@ -6,14 +6,14 @@ import { useModalForm } from '../lib/useModalForm'
 const TYPES = ['expense', 'income']
 const FREQS = ['monthly', 'weekly', 'daily', 'yearly', 'quarterly']
 
-export default function TransactionFormModal({ transaction, onClose, onSave }) {
+export default function TransactionFormModal({ transaction, account, defaultType, onClose, onSave }) {
   const isEdit = !!transaction
   const [categories, setCategories] = useState([])
   const [confirming, setConfirming] = useState(false)
   const { form, set, saving, error, handleSubmit, handleDelete } = useModalForm({
     description: transaction?.description || '',
     amount: transaction?.amount || '',
-    transaction_type: transaction?.transaction_type || 'expense',
+    transaction_type: transaction?.transaction_type || defaultType || 'expense',
     transaction_date: transaction?.transaction_date || new Date().toISOString().slice(0, 10),
     budget_category_id: transaction?.budget_category_id || '',
     merchant: transaction?.merchant || '',
@@ -28,6 +28,9 @@ export default function TransactionFormModal({ transaction, onClose, onSave }) {
       amount: parseFloat(b.amount) || 0,
       budget_category_id: b.budget_category_id || null,
       recurring: b.recurring_frequency ? true : false,
+      // The account this money moves in (or out of). Absent = no account, and
+      // no account balance changes.
+      account_id: account?.id || transaction?.account_id || null,
     }),
     onSave,
   })
@@ -39,6 +42,12 @@ export default function TransactionFormModal({ transaction, onClose, onSave }) {
   return (
     <ResponsiveModal className="max-w-480" open title={isEdit ? 'Edit Transaction' : 'Add Transaction'} onClose={onClose} >
       {error && <div className="alert-inline" >{error}</div>}
+
+      {account && (
+        <p className="text-sm text-muted" style={{ marginBottom: 12 }}>
+          Account: <strong>{account.name}</strong>
+        </p>
+      )}
 
       <form className="col-g14" onSubmit={handleSubmit} >
         <Field label="Description *">

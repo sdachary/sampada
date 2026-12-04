@@ -3,7 +3,8 @@
 // Sidekiq jobs; per-user failures are logged and never take down the sweep.
 
 import type { Bindings } from '../index';
-import { convertAmount, exchangeRateSync } from './data';
+import { writeSnapshot } from '../networth';
+import { exchangeRateSync } from './data';
 import { enqueue } from './queue';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -89,53 +90,7 @@ export async function netWorthSnapshot(env: Bindings, now: Date = new Date()): P
 }
 
 async function snapshotUser(env: Bindings, userId: string, currency: string, today: string, now: Date): Promise<void> {
-  const existing = await env.DB.prepare('SELECT id FROM net_worth_snapshots WHERE user_id = ? AND snapshot_date = ?')
-    .bind(userId, today)
-    .first<{ id: string }>();
-  if (existing) return;
-
-  const debts = await env.DB.prepare(
-    "SELECT amount, paid_amount, currency_code FROM debts WHERE user_id = ? AND status = 'active'",
-  )
-    .bind(userId)
-    .all<{ amount: number; paid_amount: number; currency_code: string }>();
-  let totalLiabilities = 0;
-  for (const debt of debts.results) {
-    const remaining = Number(debt.amount) - Number(debt.paid_amount);
-    totalLiabilities += await convertAmount(env, remaining, debt.currency_code, currency);
-  }
-
-  const portfolios = await env.DB.prepare('SELECT id, currency_code FROM portfolios WHERE user_id = ?')
-    .bind(userId)
-    .all<{ id: string; currency_code: string }>();
-  let totalAssets = 0;
-  const breakdown: Array<{ portfolio_id: string; value: number; currency: string }> = [];
-  for (const portfolio of portfolios.results) {
-    const holdings = await env.DB.prepare('SELECT shares, current_price FROM investments WHERE portfolio_id = ?')
-      .bind(portfolio.id)
-      .all<{ shares: number; current_price: number }>();
-    const value = holdings.results.reduce((sum, h) => sum + (Number(h.shares) || 0) * (Number(h.current_price) || 0), 0);
-    totalAssets += await convertAmount(env, value, portfolio.currency_code, currency);
-    breakdown.push({ portfolio_id: portfolio.id, value, currency: portfolio.currency_code });
-  }
-
-  const round4 = (n: number): number => Math.round(n * 10000) / 10000;
-  const nowIso = now.toISOString();
-  await env.DB.prepare(
-    `INSERT INTO net_worth_snapshots (id, user_id, snapshot_date, currency_code, total_assets, total_liabilities, net_worth, breakdown, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      crypto.randomUUID(),
-      userId,
-      today,
-      currency,
-      round4(totalAssets),
-      round4(totalLiabilities),
-      round4(totalAssets - totalLiabilities),
-      JSON.stringify({ portfolios: breakdown, debt_count: debts.results.length }),
-      nowIso,
-      nowIso,
-    )
-    .run();
+  // One implementation, shared with the inline snapshot the journey page
+  // creates (api/util.ts) — two copies of this drifted before.
+  await writeSnapshot(env, userId, currency, today, now.toISOString());
 }

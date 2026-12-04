@@ -21,12 +21,18 @@ export function useResource(listPath, { deletePath, idField = 'id', nameField = 
     })
   }, [listPath])
 
-  const fetch = useCallback(async () => {
+  // ponytail: the effect cleanup must be a FUNCTION — React calls it on
+  // unmount, and "destroy is not a function" is what happens when an async
+  // function is returned instead. So the controller is created here and the
+  // abort is handed back synchronously; the request runs in the background.
+  const fetch = useCallback(() => {
     const ctrl = new AbortController()
-    try {
-      const d = await api.request(listPath, { signal: ctrl.signal })
-      commit(() => Array.isArray(d) ? d : [])
-    } catch {} finally { setLoading(false) }
+    ;(async () => {
+      try {
+        const d = await api.request(listPath, { signal: ctrl.signal })
+        commit(() => Array.isArray(d) ? d : [])
+      } catch {} finally { setLoading(false) }
+    })()
     return () => ctrl.abort()
   }, [listPath, commit])
 

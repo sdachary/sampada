@@ -4,6 +4,7 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../index';
 import { requireAuth } from '../auth';
+import { BALANCE_SQL } from '../accounts';
 import { num, round2, success, symbolFor } from './util';
 
 export const dashboard = new Hono<AppEnv>();
@@ -22,7 +23,7 @@ const MONTHLY_EXPENSES_SQL = `
 dashboard.get('/', async (c) => {
   const userId = c.get('user').id;
 
-  const [debts, investments, expenses, portfolios, sips, unread, journey] = await Promise.all([
+  const [debts, investments, expenses, portfolios, sips, unread, journey, cash] = await Promise.all([
     c.env.DB.prepare(
       "SELECT COALESCE(SUM(amount - paid_amount), 0) AS total, COUNT(*) AS n FROM debts WHERE user_id = ? AND status = 'active'",
     ).bind(userId).first<{ total: number | null; n: number | null }>(),
@@ -46,10 +47,14 @@ dashboard.get('/', async (c) => {
     c.env.DB.prepare(
       'SELECT zero_day_target, wealth_score FROM journeys WHERE user_id = ? ORDER BY created_at ASC LIMIT 1',
     ).bind(userId).first<{ zero_day_target: string | null; wealth_score: number | null }>(),
+    // Cash accounts — the cash leg of net worth, with the same derived
+    // balance the accounts API serves (BALANCE_SQL).
+    c.env.DB.prepare(BALANCE_SQL).bind(userId, userId, userId).all<{ balance: number }>(),
   ]);
 
   const totalDebt = num(debts?.total);
   const totalInvestments = num(investments?.total);
+  const totalCash = cash.results.reduce((sum: number, a: { balance: number }) => sum + num(a.balance), 0);
 
   const snapshots = await c.env.DB.prepare(
     'SELECT snapshot_date, net_worth, total_assets, total_liabilities, currency_code FROM net_worth_snapshots WHERE user_id = ? ORDER BY snapshot_date DESC LIMIT 12',
@@ -60,8 +65,9 @@ dashboard.get('/', async (c) => {
   return success(c, {
     total_debt: totalDebt,
     total_investments: totalInvestments,
+    total_cash: round2(totalCash),
     monthly_expenses: round2(num(expenses?.total)),
-    net_worth: totalInvestments - totalDebt,
+    net_worth: totalInvestments + totalCash - totalDebt,
     debt_free_date: journey?.zero_day_target ?? null,
     wealth_score: journey?.wealth_score == null ? null : num(journey.wealth_score),
     portfolio_count: num(portfolios?.n),

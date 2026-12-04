@@ -3,6 +3,7 @@
 import type { Context } from 'hono';
 import type { AppEnv, Bindings } from '../index';
 import { convertAmount } from '../jobs/data';
+import { writeSnapshot } from '../networth';
 
 export type AppContext = Context<AppEnv>;
 
@@ -290,52 +291,13 @@ export async function currentSnapshot(env: Bindings, userId: string): Promise<Sn
 }
 
 /** NetWorthSnapshot.create_snapshot — used only where Rails called it inline
- *  (journey#show auto-creates the first snapshot). Values round to 4dp like
- *  the nightly job; breakdown keeps the same keys Rails wrote. */
+ *  (journey#show auto-creates the first snapshot). The snapshot itself is
+ *  written by the shared implementation (src/networth.ts), so the inline path
+ *  and the nightly job cannot drift apart. */
 export async function createSnapshot(env: Bindings, userId: string, baseCurrency: string): Promise<SnapshotRow | null> {
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
-  const existing = await env.DB.prepare(
-    'SELECT id FROM net_worth_snapshots WHERE user_id = ? AND snapshot_date = ?',
-  ).bind(userId, today).first<{ id: string }>();
-  if (existing) return currentSnapshot(env, userId);
-
-  const debts = await env.DB.prepare(
-    "SELECT amount, paid_amount, currency_code FROM debts WHERE user_id = ? AND status = 'active'",
-  ).bind(userId).all<{ amount: number; paid_amount: number; currency_code: string }>();
-  let totalLiabilities = 0;
-  for (const d of debts.results) {
-    const remaining = Number(d.amount) - Number(d.paid_amount);
-    totalLiabilities += await convertAmount(env, remaining, d.currency_code, baseCurrency);
-  }
-
-  const portfolios = await env.DB.prepare(
-    'SELECT id, currency_code FROM portfolios WHERE user_id = ?',
-  ).bind(userId).all<{ id: string; currency_code: string }>();
-  let totalAssets = 0;
-  const breakdown: Array<{ portfolio_id: string; value: number; currency: string }> = [];
-  for (const p of portfolios.results) {
-    const holdings = await env.DB.prepare(
-      'SELECT shares, current_price FROM investments WHERE portfolio_id = ?',
-    ).bind(p.id).all<{ shares: number | null; current_price: number | null }>();
-    const value = holdings.results.reduce(
-      (sum, h) => sum + (Number(h.shares) || 0) * (Number(h.current_price) || 0), 0);
-    totalAssets += await convertAmount(env, value, p.currency_code, baseCurrency);
-    breakdown.push({ portfolio_id: p.id, value, currency: p.currency_code });
-  }
-
-  const round4 = (n: number): number => Math.round(n * 10000) / 10000;
-  await env.DB.prepare(
-    `INSERT INTO net_worth_snapshots (id, user_id, snapshot_date, currency_code, total_assets, total_liabilities, net_worth, breakdown, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      crypto.randomUUID(), userId, today, baseCurrency,
-      round4(totalAssets), round4(totalLiabilities), round4(totalAssets - totalLiabilities),
-      JSON.stringify({ debts: totalLiabilities, portfolios: breakdown, base_currency: baseCurrency }),
-      now, now,
-    )
-    .run();
+  await writeSnapshot(env, userId, baseCurrency, today, now);
   return currentSnapshot(env, userId);
 }
 

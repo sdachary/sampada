@@ -9,6 +9,7 @@ describe('DPDP erasure plan', () => {
   it('hard-deletes user-keyed data, credentials and sessions', () => {
     for (const table of [
       'transactions',
+      'accounts',
       'portfolios',
       'debts',
       'goals',
@@ -41,6 +42,10 @@ describe('DPDP erasure plan', () => {
     expect(at('DELETE FROM trip_settlements ')).toBeLessThan(at('DELETE FROM trip_members '));
     expect(at('DELETE FROM transactions WHERE user_id')).toBeLessThan(
       at('DELETE FROM recurring_expenses WHERE user_id'),
+    );
+    // transactions.account_id / transfer_account_id reference accounts
+    expect(at('DELETE FROM accounts WHERE user_id')).toBeLessThan(
+      at('DELETE FROM transactions WHERE user_id'),
     );
   });
 

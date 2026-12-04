@@ -84,9 +84,9 @@ router.post('/:id/confirm', async (c) => {
     if (!r || !valid(r)) continue;
     const type = r.transaction_type === 'income' ? 'income' : 'expense';
     await c.env.DB.prepare(
-      `INSERT INTO transactions (id, description, amount, transaction_type, transaction_date, currency_code, merchant, notes, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 'INR', ?, ?, ?, ?)`,
-    ).bind(crypto.randomUUID(), r.description.trim(), Number(r.amount), type, r.transaction_date, r.merchant || null, r.category || null, now, now).run();
+      `INSERT INTO transactions (id, description, amount, transaction_type, transaction_date, currency_code, merchant, notes, user_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'INR', ?, ?, ?, ?, ?)`,
+    ).bind(crypto.randomUUID(), r.description.trim(), Number(r.amount), type, r.transaction_date, r.merchant || null, r.category || null, c.get('user').id, now, now).run();
     imported++;
   }
   await c.env.DB.prepare('UPDATE statement_imports SET confirmed_at = ?, confirmed_count = ?, updated_at = ? WHERE id = ?')
