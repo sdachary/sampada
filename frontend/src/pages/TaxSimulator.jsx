@@ -336,7 +336,7 @@ export default function TaxSimulator() {
                 subtitle={`Opt for it under s.202(4) · standard deduction ${fmtINR(PACK.oldRegime.standardDeduction)}`}
                 result={comparison.oldRegime}
                 cheaper={comparison.winner === 'OLD'}
-                note="Your chapter-VI deductions count here, and so does home-loan interest on a self-occupied property."
+                note="Your Chapter VI deductions count here, and so does home-loan interest on a self-occupied property."
               />
             </div>
           </Reveal>
@@ -351,7 +351,7 @@ export default function TaxSimulator() {
                 ]}
               />
               <div className="mt-4">
-                <p className="text-sm font-semibold text-ink mb-2">Deductions applied</p>
+                <p className="text-sm font-semibold text-ink mb-2">Deductions — old regime</p>
                 <Table
                   columns={[
                     { key: 'item', label: 'Item' },
