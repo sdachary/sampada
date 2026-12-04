@@ -9,6 +9,15 @@ import type { AgeBand, TaxPack } from './types.ts';
 
 /** Income-tax Act, 2025 (in force 1 April 2026), as amended by Act No. 4 of 2026. */
 const ACT_URL = 'https://www.incometaxindia.gov.in/income-tax-act-2025';
+/**
+ * The exact Act PDF the numbers below were read from. incometaxindia.gov.in
+ * serves scripted requests with a 403, so the verified copy is the archived
+ * one (the snapshot of the 25-08-2026 revision).
+ */
+const ACT_PDF_URL =
+  'https://web.archive.org/web/20261114183116id_/https://www.incometaxindia.gov.in/documents/20117/43006/'
+  + 'Income-tax-Act-2025_2026_2026-08-25_10-41-45_a1d3cd_en.pdf/'
+  + 'b6240d88-c54c-d2b6-04ee-5703d0bcde4f?version=7.0&t=1790368852254';
 /** Finance Bill 2026 — Memorandum explaining the provisions in the Finance Bill (Direct Taxes). */
 const MEMO_URL = 'https://www.indiabudget.gov.in/doc/memo.pdf';
 /** Finance Bill, 2026. */
@@ -111,7 +120,8 @@ export const FY_2026_27: TaxPack = {
     homeLoanInterest: { selfOccupied: 2_00_000, fallback: 30_000 },
   },
   sources: [
-    { label: 'Income-tax Act, 2025 (as amended by Act No. 4 of 2026, w.e.f. 1-4-2026)', url: ACT_URL },
+    { label: 'Income-tax Act, 2025 — the PDF these numbers were read from (as amended by Act No. 4 of 2026, w.e.f. 1-4-2026)', url: ACT_PDF_URL },
+    { label: 'Income-tax Act, 2025 — official page', url: ACT_URL },
     { label: 'Finance Bill 2026 — Memorandum (Direct Taxes)', url: MEMO_URL },
     { label: 'Finance Bill, 2026', url: BILL_URL },
   ],
