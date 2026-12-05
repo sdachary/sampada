@@ -173,18 +173,19 @@ its gate passed. PR #192 → `3f2ae41`; PR #193 → `cd62e04` (the CI-gap findin
 **On disk, not running and not committed:** `encryptString` — a manual port that has never passed a
 gate, kept out of git by `worker/rust/.gitignore`.
 
-**Deployable, not deployed.** The Worker runs the same Rust the gate checks (the wasm-bindgen
-bundler output, built by `worker/scripts/build-rust-web.sh` and instantiated by
+**Deployed (2026-12-05, on the owner's go-ahead).** The Worker runs the same Rust the gate checks
+(the wasm-bindgen bundler output, built by `worker/scripts/build-rust-web.sh` and instantiated by
 `worker/src/rust/workers.ts`). It is proven locally in workerd — all three wasm modules load and
-`readSessionToken` runs through the Rust — but **production was not deployed**: that needs the
-owner's go-ahead.
+`readSessionToken` runs through the Rust — and **live in production**: `sampada-api-production`
+serves it (bundle 1868 KiB / 449 KiB gzip), and `GET /up` answers with the Rust ports this isolate
+is running (`rust: ["otp", "session", "crypto"]`), so the live path can be checked with a curl.
 
 **In Jira:** KAN-99 (the parent, In Progress) → KAN-170 (Phase 1, **Done**); KAN-85, KAN-89 and
 KAN-103 closed as duplicates; KAN-98 is the chitragupta gate that never moved.
 
-**Next:** deploy the Workers path (it is built and proven; it needs the owner's go-ahead), then
-Phase 2 for the Worker itself: `index.ts` → `workers-rs`/axum. `push.ts` may stay in TypeScript;
-`auth.ts` (readiness 28) and `src/jobs/` (readiness 18) are next and both carry V8 date-parsing risk.
+**Next:** Phase 2 for the Worker itself: `index.ts` → `workers-rs`/axum. `push.ts` may stay in
+TypeScript; `auth.ts` (readiness 28) and `src/jobs/` (readiness 18) are next and both carry V8
+date-parsing risk.
 
 ---
 

@@ -69,7 +69,13 @@ export type AppEnv = {
 export const app = new Hono<AppEnv>();
 
 app.get('/up', (c) => {
-  return c.json({ status: 'ok', service: 'sampada-api' });
+  // Which Rust ports this isolate is running. The wasm loads once per isolate;
+  // if it did not load, the units fall back to TypeScript — silently, because
+  // a Worker that throws at import time is worse than one that answers. So the
+  // health endpoint says which one is live, and a curl can prove it.
+  const rust = globalThis.__rustAnything;
+  const loaded = (['otp', 'session', 'crypto'] as const).filter((unit) => rust?.[unit]);
+  return c.json({ status: 'ok', service: 'sampada-api', rust: loaded });
 });
 
 app.route('/api/v1/auth', auth);
