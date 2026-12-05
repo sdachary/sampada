@@ -150,6 +150,20 @@ const decryptNative = load('decrypt-string-rs', () =>
   instantiate(decryptImports, decryptWasm, './decrypt_string_rs_bg.js'),
 );
 
+// The positive signal, once per isolate: a deploy that silently fell back to
+// TypeScript would look exactly like a deploy that runs the Rust, so the tail
+// log has to say which one happened.
+const loaded = [
+  ['otp-string-rs', otpNative],
+  ['session-string-rs', sessionNative],
+  ['decrypt-string-rs', decryptNative],
+]
+  .filter(([, native]) => native)
+  .map(([name]) => name);
+if (loaded.length) {
+  console.log(`rust-anything: the Workers wasm is loaded (${loaded.join(', ')})`);
+}
+
 globalThis.__rustAnything = {
   otp: otpNative && {
     otpHash: guarded('otpHash', otpNative.otpHash, [0, 1], true),
