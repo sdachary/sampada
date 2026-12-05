@@ -44,7 +44,12 @@ describe('routes', () => {
   it('GET /up returns 200', async () => {
     const res = await app.request('/up');
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: 'ok', service: 'sampada-api' });
+    const body = (await res.json()) as { status: string; service: string; rust: string[] };
+    expect(body).toMatchObject({ status: 'ok', service: 'sampada-api' });
+    // The Rust ports this isolate is running. The test run has no Workers wasm
+    // (see vitest.wasm-stub.ts), so the list is empty here and the production
+    // Worker fills it.
+    expect(body.rust).toEqual([]);
   });
 
   it('unknown route returns JSON 404', async () => {

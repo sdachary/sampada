@@ -134,9 +134,11 @@ and again with it forced off (`RUST_ANYTHING_MODE=old`).
    each other by `worker/scripts/check-rust-parity.mjs`, and proven to run inside workerd.
 
 **What is left is Phase 2, not another leaf port:**
-1. **Deploy it.** The path is built and proven locally; it has not been deployed, because production
-   needs the owner's go-ahead. `worker/wrangler.toml` now has the `[build] command`, so a deploy
-   builds the wasm first.
+1. ✅ **It is deployed** (2026-12-05, on the owner's go-ahead). `sampada-api-production` runs the
+   wasm — the bundle is 1868 KiB / 449 KiB gzip, and `GET /up` answers with the Rust ports this
+   isolate is running (`rust: ["otp", "session", "crypto"]`), so the live path is a curl, not a
+   claim. `worker/wrangler.toml` has the `[build] command`, so every deploy builds the wasm first
+   and it cannot go stale.
 2. **`push.ts` may stay in TypeScript.** `auth.ts` (readiness 28) and `src/jobs/` (readiness 18)
    are the next units, and both carry V8 date-parsing risk.
 3. **`index.ts` → `workers-rs`/axum** is still the road for the Worker itself (112 lines, cold start
