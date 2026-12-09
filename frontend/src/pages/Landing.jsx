@@ -37,13 +37,16 @@ function FeatureCard({ f, index }) {
   const delay = 0.1 + index * 0.08
   return (
     <Reveal delay={delay} y={16} key={f.title}>
-      <Card className="card-shell card-shell--interactive card-core--pad-lg h-full flex flex-col group">
-        <div className="mb-3 p-2 rounded-xl bg-accent-bg group-hover:scale-105 transition-transform duration-300" style={{ width: 'fit-content' }}>
-          <Icon size={22} color={f.accent} strokeWidth={1.5} />
+      <Card className="card-shell card-shell--interactive card-core--pad-lg h-full flex flex-col group relative overflow-hidden">
+        <div className="absolute inset-0 opacity-0 group-hover:opacity-5 transition-opacity duration-500" style={{ background: f.accent }} />
+        <div className="relative z-10 flex flex-col h-full">
+          <div className="mb-4 p-3 rounded-2xl bg-accent-bg group-hover:scale-105 transition-transform duration-300" style={{ width: 'fit-content' }}>
+            <Icon size={22} color={f.accent} strokeWidth={1.5} />
+          </div>
+          <h3 className="font-display text-base font-semibold tracking-tight mb-2">{f.title}</h3>
+          <p className="text-sm text-muted leading-relaxed flex-1 mb-4">{f.body}</p>
+          <div className="mt-auto h-1.5 w-12 rounded-full group-hover:w-full transition-all duration-500 ease-spring" style={{ background: f.accent }} />
         </div>
-        <h3 className="font-display text-base font-semibold tracking-tight mb-2">{f.title}</h3>
-        <p className="text-sm text-muted leading-relaxed flex-1">{f.body}</p>
-        <div className="mt-4 h-1.5 w-12 rounded-full group-hover:w-20 transition-all duration-500 ease-spring" style={{ background: f.accent }} />
       </Card>
     </Reveal>
   )
@@ -65,11 +68,69 @@ function PrimaryCTA({ children, href, variant = 'primary', size = 'lg' }) {
   )
 }
 
+function SecondaryCTA({ children, href, size = 'lg' }) {
+  return (
+    <Link to={href} className="no-underline">
+      <Button variant="secondary" size={size}>{children}</Button>
+    </Link>
+  )
+}
+
 function SectionHeader({ title, subtitle }) {
   return (
     <div className="text-center max-w-2xl mx-auto mb-12">
       <h2 className="font-display text-2xl lg:text-4xl font-bold tracking-tight mb-4">{title}</h2>
       {subtitle && <p className="text-base lg:text-lg text-muted leading-relaxed">{subtitle}</p>}
+    </div>
+  )
+}
+
+function LiveMetricsPreview() {
+  return (
+    <div className="grid grid-cols-3 gap-6 pt-8 border-t border-outline-variant w-full">
+      <div>
+        <div className="text-ink-faint text-body-sm">Active Debt Cleared</div>
+        <div className="font-financial-mono text-xl text-ink mt-1">₹4,25,000</div>
+      </div>
+      <div>
+        <div className="text-ink-faint text-body-sm">AI SIP Yield</div>
+        <div className="font-financial-mono text-xl text-success mt-1">+14.2%</div>
+      </div>
+      <div>
+        <div className="text-ink-faint text-body-sm">Net Wealth Ratio</div>
+        <div className="font-financial-mono text-xl text-ink mt-1">1.84x</div>
+      </div>
+    </div>
+  )
+}
+
+function CoinVisualWithCalculation() {
+  return (
+    <div className="relative">
+      <div className="absolute -inset-1.5 bg-gradient-to-r from-primary-container to-accent-soft rounded-xl blur-lg opacity-30" />
+      <div className="relative bg-surface rounded-xl p-6 border border-outline-variant shadow-sm flex flex-col gap-6">
+        {/* Visual Placeholder */}
+        <div className="relative w-full h-64 rounded-lg overflow-hidden bg-surface-container flex items-center justify-center">
+          <CoinCanvas />
+          <div className="absolute inset-0 bg-gradient-to-t from-ink/40 via-transparent to-transparent flex items-end p-4">
+            <span className="text-white text-label-sm font-medium bg-ink/60 px-3 py-1 rounded-md backdrop-blur-sm">Live Portfolio Visualizer</span>
+          </div>
+        </div>
+        {/* Live Calculation Preview Card */}
+        <div className="bg-elevated p-4 rounded-lg border border-outline-variant flex flex-col gap-3">
+          <div className="flex justify-between items-center text-body-sm text-ink-muted">
+            <span>Automated Monthly SIP</span>
+            <span className="font-financial-mono text-ink">₹25,000 / mo</span>
+          </div>
+          <div className="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+            <div className="bg-primary-container h-full rounded-full w-3/4" />
+          </div>
+          <div className="flex justify-between items-center pt-2 border-t border-outline-variant/50">
+            <span className="text-label-sm text-ink font-semibold">Projected 3-Yr Corpus</span>
+            <span className="font-financial-mono text-success font-semibold text-lg">₹10,48,200</span>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -93,26 +154,30 @@ export default function Landing() {
       {/* Hero - editorial split. No entrance animation: this is the LCP block. */}
       <div>
         <section aria-labelledby="hero-heading" className="py-12 lg:py-20 relative">
-          <div className="grid gap-12 lg:gap-16 lg:grid-cols-2 items-center">
-            <div className="text-center lg:text-left">
+          <div className="grid gap-12 lg:gap-16 lg:grid-cols-12 items-center">
+            {/* Left Side: Editorial Content */}
+            <div className="md:col-span-7 flex flex-col items-start lg:items-start space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-primary text-label-sm font-label-sm">
+                <span className="material-symbols-outlined text-base" data-weight="fill">arrow_back_ios_new</span>
+                Sampada Household Finance AI
+              </div>
               <h1 id="hero-heading" className="font-display text-4xl lg:text-6xl lg:leading-[1.05] font-bold tracking-tight mb-6">
-                Zero is better than <em className="font-serif italic text-accent">negative</em>.
+                Zero is better than <em className="font-serif italic text-primary-container">negative</em>.
               </h1>
               <p className="text-lg lg:text-xl text-muted max-w-xl mx-auto lg:mx-0 mb-8 leading-relaxed">
-                Debt payoff, AI-guided SIPs, and portfolio rebalancing in one self-hosted app, built to clear what you owe before it grows what you keep.
+                Take control of your household wealth with intelligent debt payoff accelerators and precision AI-guided SIPs designed to compound your savings securely over time.
               </p>
-              <div className="flex gap-4 justify-center lg:justify-start flex-wrap">
+              {/* Dual CTA Buttons */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full pt-4">
                 <PrimaryCTA href="/register">Get started free</PrimaryCTA>
-                <Link to="/dashboard" className="no-underline">
-                  <Button variant="secondary" size="lg">See how it works</Button>
-                </Link>
+                <SecondaryCTA href="/dashboard">See how it works</SecondaryCTA>
               </div>
-              <p className="text-xs text-faint mt-6 tracking-wide">Open source · Apache 2.0 · Free forever</p>
+              {/* Live Metrics Preview */}
+              <LiveMetricsPreview />
             </div>
-            <div className="w-full max-w-[560px] mx-auto">
-              <div className="w-full max-w-[560px] mx-auto min-w-[300px]" style={{ aspectRatio: '1 / 1' }}>
-                <CoinCanvas />
-              </div>
+            {/* Right Side: 3D Coin Canvas Visual & Live Calculation Preview */}
+            <div className="md:col-span-5 relative">
+              <CoinVisualWithCalculation />
             </div>
           </div>
         </section>

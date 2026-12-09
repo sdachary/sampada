@@ -1410,3 +1410,80 @@ textarea:focus-visible,
     clip-path: none;
   }
 }
+
+/* ============================================================
+   STITCH REFINEMENT STYLES
+   Spring physics, 3D coin badge, toast spring entrance
+============================================================ */
+
+/* 3D Interactive Coral Coin Badge */
+.sf-coin-badge {
+  background: radial-gradient(circle at 30% 25%, #f59484 0%, #ed6f5c 52%, #c94e3c 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.45),
+    inset 0 -3px 5px rgba(97, 7, 2, 0.35),
+    0 4px 10px -2px rgba(165, 58, 44, 0.35);
+  transform-style: preserve-3d;
+  transition: transform 0.14s ease-out;
+  will-change: transform;
+}
+.sf-coin-pupil {
+  transition: transform 0.08s ease-out;
+  will-change: transform;
+}
+@keyframes coinHappyBounce {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.14) translateY(-3px); }
+  65% { transform: scale(0.96) translateY(1px); }
+}
+.coin-happy-bounce {
+  animation: coinHappyBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Toast Spring Entrance */
+@keyframes toastSpringIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 24px) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(-50%, -4px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+.toast-spring-in {
+  animation: toastSpringIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* Spring Modal Open */
+@keyframes springModalOpen {
+  0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+  70% { transform: scale(1.01) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.animate-spring-modal {
+  animation: springModalOpen 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Reduced motion overrides */
+@media (prefers-reduced-motion: reduce) {
+  .sf-coin-badge,
+  .sf-coin-pupil {
+    transition: none !important;
+    transform: none !important;
+  }
+  .toast-spring-in {
+    animation: none !important;
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .animate-spring-modal {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}
