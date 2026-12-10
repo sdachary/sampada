@@ -109,9 +109,9 @@
 
 ### Next (uncommitted backlog, no locked date)
 - **PWA polish** — full offline support beyond the read-only indicator (shipped v2.5), true offline queueing
-- **Biometric auth** — platform biometrics on supported devices
+- **Passkey UX polish** — WebAuthn passkeys are live; platform-biometric prompts are not yet wired
 
-> **Push notifications were considered and declined (Won't Do, 2026-09-12).** Email reminders already cover EMI/due-date notifications; the feature is not in the roadmap. The `push_subscriptions` routes/VAPID remain in code but are not planned — do not resurrect without a product requirement.
+> **Web push notifications are shipped** (2026-12): `push_subscriptions` routes, VAPID sender, SIP/EMI reminder delivery and a Settings toggle. The old "Won't Do" note (2026-09-12) is obsolete.
 
 ## 🧠 Philosophy
 

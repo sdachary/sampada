@@ -28,22 +28,21 @@ Negative   →    Zero    →   Positive
 (in debt)      (free)       (wealthy)
 ```
 
-The app never blocks you from doing whatever you want with your money — but debt-freedom progress is always front and center on the dashboard, and investment features only carry more weight in the AI's suggestions once debt is under control.
+The app never blocks you from doing whatever you want with your money — but debt-freedom progress is always front and center on the dashboard, and the journey view keeps debt payoff, net worth and your monthly investment goal on one timeline.
 
 ### Core capabilities
 
 - 💳 **Debt payoff tracker** — loans, EMIs, avalanche/snowball strategies, month-by-month payoff simulation
-- 📈 **Dividend SIP planner** — AI suggests stocks based on your income target and timeline
+- 📈 **Dividend SIP planner** — track monthly contributions with a 4% annual-income projection and a SIP calendar (stock picking is not implemented)
 - 🔄 **Portfolio rebalancing (v2)** — buy-only contribution engine: position/sector caps, min-order guard rails, a reason chip on every suggestion, CSV import, holdings drawer, and one-click compare with v1
 - 💰 **Net-worth overview** — net worth, total debt and investments with recent snapshots on the dashboard
 - 🗂️ **Budgets** — monthly per-category limits with usage tracking and on-track status
-- 🔔 **Recurring expense reminders** — EMI/subscription calendar, never miss a due date; recurring expenses auto-log their transaction on the due date
-- ⚡ **Quick-log** — floating action button + bottom sheet to record an expense in seconds
+- 🔔 **Recurring expense reminders** — EMI/subscription calendar, never miss a due date; recurring expenses auto-log their transaction on the due date, and reminders go out by email and web push
+- ⚡ **Quick-log** — floating action button + bottom sheet to record an expense in seconds; type `₹500 groceries` and the amount and income/expense type are detected locally, with your own description→category rules filling the category
 - 📴 **Offline read-only mode** — cached data stays visible; edits are disabled until you reconnect
-- 🤖 **Free AI, by default** — works with free models via OpenRouter, or fully local via Ollama (BYOK — bring your own key)
+- 🤖 **AI assistant (BYOK, opt-in)** — off until you add your own key; OpenAI, Gemini, Grok or OpenRouter presets, or any OpenAI-compatible endpoint (including a local one)
 - 🌍 **Multi-currency** — 32 currencies, auto exchange rates, international exchanges (NYSE, NASDAQ, LSE, TSE, ASX, and more)
 - 🇮🇳 **Built for Indian markets** — native NSE/BSE support, EMIs, SIPs, ₹ throughout
-- 💬 **Natural-language transactions** — *"I spent ₹500 on groceries"* auto-creates a categorized transaction
 - 🔍 **Anomaly detection** — flags unusual spending and budget breaches automatically
 - 📊 **Reporting & export** — CSV/JSON export, annual report with a tax estimate, goal-progress charts
 - 👨‍👩‍👧‍👦 **Household sharing** — multi-user households with role-based access and a shared family dashboard
@@ -57,24 +56,25 @@ The app never blocks you from doing whatever you want with your money — but de
 
 | Version | Milestone |
 |---|---|
-| v0.1 | One-line installer, Docker setup, AI connector |
+| v0.1 | First release — web app foundation (the Rails stack, since replaced by the Hono Worker) |
 | v0.2 | Debt Payoff Module (avalanche/snowball, EMI calendar) |
-| v0.3 | Dividend SIP Planner (AI stock suggestions, NSE/BSE screener) |
+| v0.3 | Dividend SIP Planner (monthly contribution + income projection) |
 | v0.4 | Portfolio Rebalancing (Modern Portfolio Theory) |
 | v0.5 | Recurring Expense Tracker (calendar + notifications) |
 | v1.0 | Security audit & standalone architecture |
-| Phase 6 | Architecture refinement — routes cleanup (442→57 lines), dead code removal |
+| Phase 5 | Legacy Rails-era optimization — superseded by the Worker cutover (2026-11) |
+| Phase 6 | Route registry cleanup — one `worker/src/index.ts` mounts every `/api/v1/*` router |
+| Worker cutover | Rails app deleted; the full `/api/v1/*` surface runs on the Hono Worker + D1, with the auth routes now on the native Rust worker |
 | v2.0 | Multi-Currency & International Markets (32 currencies, live exchange rates) |
-| v2.1 | Advanced AI — NL budgets, auto-categorization, cash flow forecasting, anomaly detection |
+| v2.1 | Advanced AI — chat assistant, cash flow forecasting, anomaly detection; user-defined category rules |
 | v2.2 | Reporting & Export — CSV/JSON, annual reports, goal charts |
 | v2.3 | Collaboration & Sharing — households, member roles, family dashboard |
-| v2.4 | Onboarding tour, Insurance tracker, trip settlement math, Recharts, spec suite 311 green |
+| v2.4 | Onboarding tour, Insurance tracker, trip settlement math, Recharts |
 | v2.5 | Quick-log expense entry, offline read-only indicator |
 | v2.6 | Recurring auto-log on due date, net-worth overview, budget health strip, UI dedup + CSS sweep |
-| UI modernization | Design tokens, self-hosted fonts, motion foundation, primitive components + dev styleguide, responsive app shell, themed charts, 3D hero, CI quality gates (#27) |
+| UI modernization | Design tokens, self-hosted fonts, motion foundation, primitive components + dev styleguide, responsive app shell, themed charts, lazy Canvas-2D coin hero, CI quality gates (#27) |
 | Rebalance v2 | Buy-only contribution engine with guard rails, reason chips, CSV import, holdings drawer, sector caps, V1 compare (#27) |
 | Reliability | Landing white-page crash fixed (static icon map); mount smoke test hard-gated in CI (#28–#30) |
-| Phase 5 | Optimization — modular AI namespace, standardized API responses, 100% schema sync |
 
 </details>
 
@@ -89,17 +89,17 @@ The app never blocks you from doing whatever you want with your money — but de
 | Multi-currency | ✅ 32 currencies | ❌ | ❌ | ❌ | ❌ |
 | International exchanges | ✅ NYSE/NASDAQ/LSE/TSE | ❌ | ❌ | ❌ | ❌ |
 | Indian markets (NSE/BSE) | ✅ Built-in | ❌ | ❌ | ❌ | ❌ |
-| NL transaction creation | ✅ *"I spent ₹500"* | ❌ | ❌ | ❌ | ❌ |
+| NL quick-log entry | ✅ type *"₹500 groceries"* | ❌ | ❌ | ❌ | ❌ |
 | Anomaly detection | ✅ 3-sigma algorithm | ❌ | ❌ | ❌ | ❌ |
 | Cash flow forecasting | ✅ 12-month projection | ❌ | ❌ | ✅ | ❌ |
 | Household sharing | ✅ Multi-user | ❌ | ❌ | ❌ | ✅ |
-| Free AI options (BYOK) | ✅ OpenRouter/Ollama | ❌ | ❌ | ❌ | ❌ |
-| Local AI (Ollama) | ✅ | ❌ | ❌ | ❌ | ❌ |
+| BYOK AI (opt-in) | ✅ OpenAI/Gemini/Grok/OpenRouter + custom endpoint | ❌ | ❌ | ❌ | ❌ |
+| Custom OpenAI-compatible endpoint | ✅ e.g. local Ollama via `ai_uri` | ❌ | ❌ | ❌ | ❌ |
 | Open source (Apache 2.0) | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Portfolio rebalancing | ✅ | Limited | Basic | ✅ | ❌ |
 | SIP planning | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Reporting & export | ✅ CSV/JSON/annual | ✅ | ❌ | ✅ | ✅ |
-| DPDP/GDPR compliance | ✅ Built-in | ❌ | ❌ | ❌ | ❌ |
+| DPDP compliance | ✅ Built-in (GDPR described in the privacy policy) | ❌ | ❌ | ❌ | ❌ |
 
 <sub>† Mint shut down March 2024</sub>
 
@@ -107,7 +107,7 @@ The app never blocks you from doing whatever you want with your money — but de
 
 1. **Philosophy-first** — "debt first, then wealth" isn't a feature, it's the foundation
 2. **Free forever** — hosted SaaS with no subscription, no data mining, no surveillance capitalism
-3. **Free AI from day one** — BYOK (bring your own key) means no AI cost burden on you or us
+3. **AI is opt-in BYOK** — no AI cost for you or us until you add your own key
 4. **Multi-currency from day one** — 32 currencies, live exchange rates, global market support
 5. **Built for India** — NSE/BSE, EMIs, SIPs, ₹ currency, not bolted on as an afterthought
 6. **Privacy-first** — DPDP compliant, granular consent, full data portability, erasure on request
@@ -119,9 +119,9 @@ The app never blocks you from doing whatever you want with your money — but de
 
 **Phase 1 — Debt Freedom.** List all loans and EMIs. Sampada suggests a payoff order — avalanche (highest interest first) or snowball (smallest balance first) — tracks monthly progress, and projects your debt-free date.
 
-**Phase 2 — Foundation Building.** Once debt is healthy, SIP suggestions activate. Set a monthly contribution — even ₹500 works — and the AI picks 2–3 dividend stocks aligned with your timeline and goals.
+**Phase 2 — Foundation Building.** Track SIPs with a monthly contribution amount and a fixed 4% annual-income projection. Journey milestones show progress toward debt-free, ₹1 lakh net worth and your monthly SIP goal.
 
-**Phase 3 — Income Target.** Define the goal: *"₹25,000/month passive income by 2030."* Sampada reverse-engineers the path — SIP amount, stock picks, rebalance cadence — and checks in every month.
+**Phase 3 — Income Target.** Set a monthly SIP goal and receive SIP/EMI reminders. Portfolio rebalancing stays buy-only, with position/sector caps and a reason for every suggestion.
 
 ---
 
@@ -137,33 +137,40 @@ The API runs on two Cloudflare Workers: the TypeScript worker serves the app rou
 ```bash
 # Worker (terminal 1)
 cd worker
-npm install
+npm ci
 npx wrangler dev                       # http://localhost:8787
-curl http://localhost:8787/up          # => {"status":"ok","service":"sampada-api"}
+curl http://localhost:8787/up          # => {"status":"ok","service":"sampada-api","rust":[...]}
 
 # Frontend (terminal 2)
 cd frontend
-npm install
+npm ci
 npm run dev                            # http://localhost:5173, proxies /api/worker → :8787
 ```
 
-See `.env.example` and `docs/deployment/DEPLOYMENT.md` for configuration and deploy.
+The Rust auth worker has its own config and is deployed separately from `worker/`:
+
+```bash
+cd worker/rust/sampada-worker-rs
+cargo build --release --lib --target wasm32-unknown-unknown
+wasm-bindgen --target bundler --out-dir build target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm
+npx wrangler dev                       # its own wrangler.toml / D1 binding
+```
+
+That build needs the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.130 (the version pinned in `Cargo.lock`). See `.env.example` and `docs/deployment/DEPLOYMENT.md` for configuration and deploy.
 
 ---
 
 ## AI Assistant — Bring Your Own Key
 
-Sampada works with any OpenAI-compatible endpoint, and the free options work great out of the box.
+AI is **off by default**. Pick a provider and add your own key under **Settings → AI Assistant**.
 
-| Provider | Cost | Notes |
+| Provider | Default model | Notes |
 |---|---|---|
-| **OpenRouter** | Free tier | Llama 3.1 70B, Gemma 2, Mistral — all free |
-| **Ollama** | Free (local) | Runs on your own machine, no data leaves |
-| **Anthropic** | Paid | Claude — best quality |
-| **OpenAI** | Paid | GPT-4o mini — good balance |
-| **Custom** | Varies | Any OpenAI-compatible endpoint |
-
-Configure under **Settings → AI Assistant** in the app.
+| **OpenAI** | `gpt-4o-mini` | Paid |
+| **Gemini** | `gemini-1.5-flash` | Paid / provider free tier |
+| **Grok** | `grok-beta` | Paid |
+| **OpenRouter** | `openai/gpt-4o-mini` | Change the model to pick another provider's model |
+| **Custom endpoint** | You choose | Set `ai_uri` + `ai_model` to any OpenAI-compatible endpoint, including a local Ollama server |
 
 ---
 
@@ -173,20 +180,20 @@ Sampada is a **Cloudflare Workers API** (Hono/TypeScript + a native Rust auth wo
 
 | Layer | Stack |
 |---|---|
-| **Frontend** | React 19, Vite 8, React Router 7, hand-rolled CSS design tokens (no framework), motion (LazyMotion) animations, Recharts 3, lucide-react, lazy Three.js/R3F hero |
+| **Frontend** | React 19, Vite 8, React Router 7, Tailwind CSS 4 + design tokens, motion (LazyMotion) animations, Recharts 3, lucide-react, lazy Canvas-2D coin hero (no WebGL chunk) |
 | **API** | Cloudflare Worker `sampada-api-production` (Hono 4 + TypeScript) for app routes; native Rust worker `sampada-api-rust` (`worker` crate, `worker::Router`) for `/api/v1/auth/*` on `sampada.vayalabs.in` and at `https://sampada-api-rust.sdachary-582.workers.dev` |
 | **Rust auth port** | `worker/rust/sampada-worker-rs` — WebAuthn registration/authentication, sessions, magic link, OTP, Resend email and Turnstile; D1 via `sqlx-d1`; deployed with its own `wrangler.toml` |
 | **Database** | Cloudflare D1 (SQLite), migrations in `worker/migrations/` |
 | **File storage** | Cloudflare R2 (`sampada-storage`) for backups / documents |
-| **Background jobs** | Worker Cron Triggers (market data, FX sync, snapshots, deletion checks) |
-| **Auth** | Passkeys primary + magic-link/OTP recovery; D1 sessions, Resend delivery and Turnstile abuse control, all served by the Rust worker |
-| **AI** | Pluggable OpenAI-compatible providers (Ollama, OpenRouter, etc.), BYOK |
+| **Background jobs** | Worker Cron Triggers — deletion checks (every 30 min), price refresh, FX sync (6-hourly), market data import, backups, net-worth snapshots, reminders, security checks |
+| **Auth** | Passkeys primary + magic-link/OTP recovery; D1 sessions, Resend delivery and Turnstile abuse control. The TypeScript worker still mounts `/api/v1/auth`, but Cloudflare routes `sampada.vayalabs.in/api/v1/auth/*` to the Rust worker. |
+| **AI** | BYOK chat assistant — OpenAI / Gemini / Grok / OpenRouter presets or any OpenAI-compatible endpoint; off by default |
 | **Multi-currency** | Exchange rates from Yahoo Finance, cached in D1, refreshed every 6 hours |
 | **Export** | CSV and JSON export across all financial modules |
 | **Households** | Multi-user sharing with role-based access control |
 | **DPDP Compliance** | Granular consent, full data export, erasure workflow, grievance redressal |
 | **Testing** | Worker: Vitest + `tsc --noEmit`; frontend: oxlint, node --test, Playwright |
-| **CI gates** | gitleaks; size-limit, Lighthouse CI, mount smoke test (hard gate), axe + visual smoke (warn only) |
+| **CI gates** | gitleaks, worker type-check + Vitest, Rust leaf-port parity/cargo gates; frontend size-limit, Lighthouse CI, mount smoke test (hard gate), axe + visual smoke (warn only) |
 | **Deployment** | Workers via `wrangler deploy` (TypeScript in `worker/`, Rust in `worker/rust/sampada-worker-rs/`); SPA via Cloudflare Pages (`sampada.vayalabs.in`) |
 
 ---
@@ -196,25 +203,27 @@ Sampada is a **Cloudflare Workers API** (Hono/TypeScript + a native Rust auth wo
 ```
 sampada/
 ├── .github/                    # CI/CD workflows
-├── worker/                     # Cloudflare Worker — the only API
+├── worker/                     # Cloudflare Workers — TS app routes + Rust auth
 │   ├── src/
 │   │   ├── index.ts            # route registry (mounts every /api/v1/* router)
 │   │   ├── auth.ts             # originGuard, requireAuth, session cookie, passkeys
 │   │   ├── api/                # one router per resource (debts, goals, dpdp, …)
-│   │   ├── jobs/               # cron jobs (comms/deletions, FX, snapshots)
+│   │   ├── jobs/               # cron dispatch: backup, comms, data (FX/rates), maintenance, queue
 │   │   └── email.ts            # Resend REST wrapper
-│   ├── migrations/             # D1 SQL migrations (0001–0007)
-│   ├── rust/                   # Native Rust ports (otp/session/crypto + the auth worker)
+│   ├── migrations/             # D1 SQL migrations (0001–0012)
+│   ├── rust/                   # Native Rust ports + the auth Worker
+│   │   ├── otp-string-rs/ session-string-rs/ decrypt-string-rs/ encrypt-string-rs/
 │   │   └── sampada-worker-rs/  # Rust auth worker: src/, build/, wrangler.toml
+│   ├── scripts/                # build-rust-web.sh, check-rust-parity.mjs (used by CI)
 │   ├── wrangler.toml           # bindings, vars, cron triggers
-│   └── vitest tests
+│   └── vitest tests            # colocated: worker/src/**/*.test.ts
 ├── frontend/                   # React 19 + Vite SPA (Cloudflare Pages)
 │   ├── src/
 │   │   ├── pages/              # Route pages (Dashboard, Debts, Portfolio, …)
 │   │   ├── components/         # Shared UI components
 │   │   │   └── ui/             # Design primitives (Button, Card, Stat, …)
 │   │   ├── lib/                # api.js, chartTheme, motion-primitives, amounts
-│   │   ├── landing/hero3d/     # 3D hero (landing page only)
+│   │   ├── landing/hero3d/     # Canvas-2D coin hero (landing page only, no WebGL)
 │   │   └── App.jsx             # Router + page transitions
 │   ├── public/                 # Static assets, SW, legal pages, _headers
 │   ├── functions/              # Cloudflare Pages Functions (/api/worker proxy)
@@ -224,12 +233,13 @@ sampada/
 │   ├── wrangler.toml
 │   └── lighthouserc.json
 ├── docs/                       # All documentation
-│   ├── architecture/           # System design, ADRs, master specs
+│   ├── architecture/           # ARCHITECTURE.md, system design, ADRs, master specs
+│   ├── api/                    # API/provider configuration docs
 │   ├── deployment/             # Deployment guides, runbooks
-│   ├── design/                 # Design system, UI specs, UAT tracker
-│   ├── legal/                  # Privacy, DPDP, terms, security
-│   ├── operations/             # Backup, performance, ops runbooks
-│   ├── ARCHITECTURE.md         # High-level architecture overview
+│   ├── design/                 # Design system + UI specs (the UAT tracker is under operations/)
+│   ├── legal/                  # Privacy + DPDP docs (privacy.html/terms.html live in frontend/public/)
+│   ├── operations/             # Backup, performance, ops runbooks, SAMPADA_UAT_TRACKER.md
+│   ├── specs/                  # Product/technical specs
 │   ├── CHANGELOG.md            # Version history
 │   ├── CONTEXT.md              # AI agent context
 │   └── roadmap-updated.md      # Product roadmap
@@ -249,12 +259,12 @@ Full plan: [`docs/roadmap-updated.md`](docs/roadmap-updated.md). Everything alre
 
 **Upcoming (no locked date):**
 
-- ✅ **PWA polish** — offline caching + offline mutation queue with idempotent replay (shipped, #54/#55)
-- 🔜 **Biometric auth** — platform biometrics on supported devices
+- 🔜 **Passkey UX polish** — WebAuthn passkeys are live; platform-biometric prompts are not yet wired
 
-**Won't do:**
+**Recently shipped:**
 
-- ❌ **Push notifications** (2026-09-12) — email reminders already cover EMI/due-date notifications; not in the roadmap
+- ✅ **Web push notifications** — VAPID subscribe/send, SIP/EMI reminder jobs and a Settings toggle (the earlier "won't do" note is obsolete)
+- ✅ **PWA polish** — offline caching + offline mutation queue with idempotent replay (#54/#55)
 
 ---
 
@@ -265,7 +275,7 @@ Full plan: [`docs/roadmap-updated.md`](docs/roadmap-updated.md). Everything alre
 3. **No vendor lock-in** — fork it, modify it, host it forever
 4. **Community-driven** — features serve users, not shareholders
 5. **Apache 2.0 licensed** — permissive open-source license, free to use and modify
-6. **Free AI options** — unlike commercial apps, no forced subscription for AI features
+6. **BYOK AI, no forced subscription** — the AI assistant is off by default and runs on your own key; no hosted plan gates it
 7. **Contribute back** — add exchange support, improve debt algorithms, share with everyone
 
 ---
