@@ -457,18 +457,23 @@ async fn verify_passkey_auth(
 // Handlers
 // ============================================================================
 
+/// DPDP: an attestation must exist before any account data is written or read.
+fn adult_attested(body: &RegisterBeginBody) -> bool {
+    body.adult_attested.unwrap_or(false)
+}
+
 /// POST /api/v1/auth/register/begin
 pub async fn register_begin(mut req: Request, ctx: RouteContext<AppState>) -> AppResult<Response> {
     let state = &ctx.data;
     let body: RegisterBeginBody = req.json().await?;
-    let email = body.email
+    let email = body.email.clone()
         .ok_or_else(|| AppError::BadRequest("valid email required".to_string()))?
         .trim().to_lowercase();
 
     if !email.contains('@') {
         return Err(AppError::BadRequest("valid email required".to_string()));
     }
-    if !body.adult_attested.unwrap_or(false) {
+    if !adult_attested(&body) {
         return Err(AppError::BadRequest("18+ attestation required".to_string()));
     }
 
@@ -1022,3 +1027,24 @@ pub async fn passkey_auth_verify(mut req: Request, ctx: RouteContext<AppState>) 
     set_session_cookie(response.headers(), &token, origin.as_deref())?;
     Ok(response)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The 18+ gate is a DPDP control: no account data is written or read
+    /// before the attestation exists.
+    #[test]
+    fn registration_needs_an_adult_attestation() {
+        let base = |attested: Option<bool>| RegisterBeginBody {
+            email: Some("a@b.com".to_string()),
+            first_name: None,
+            last_name: None,
+            adult_attested: attested,
+        };
+        assert!(!adult_attested(&base(None)));
+        assert!(!adult_attested(&base(Some(false))));
+        assert!(adult_attested(&base(Some(true))));
+    }
+}
+

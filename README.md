@@ -186,7 +186,7 @@ Sampada is a **Cloudflare Workers API** (Hono/TypeScript + a native Rust auth wo
 | **Database** | Cloudflare D1 (SQLite), migrations in `worker/migrations/` |
 | **File storage** | Cloudflare R2 (`sampada-storage`) for backups / documents |
 | **Background jobs** | Worker Cron Triggers — deletion checks (every 30 min), price refresh, FX sync (6-hourly), market data import, backups, net-worth snapshots, reminders, security checks |
-| **Auth** | Passkeys primary + magic-link/OTP recovery; D1 sessions, Resend delivery and Turnstile abuse control. The TypeScript worker still mounts `/api/v1/auth`, but Cloudflare routes `sampada.vayalabs.in/api/v1/auth/*` to the Rust worker. |
+| **Auth** | Passkeys primary + magic-link/OTP recovery; D1 sessions, Resend delivery and Turnstile abuse control — all on the Rust worker. The TypeScript worker no longer serves auth: it only reads the `sampada_session` cookie the Rust worker issues. |
 | **AI** | BYOK chat assistant — OpenAI / Gemini / Grok / OpenRouter presets or any OpenAI-compatible endpoint; off by default |
 | **Multi-currency** | Exchange rates from Yahoo Finance, cached in D1, refreshed every 6 hours |
 | **Export** | CSV and JSON export across all financial modules |
@@ -206,7 +206,7 @@ sampada/
 ├── worker/                     # Cloudflare Workers — TS app routes + Rust auth
 │   ├── src/
 │   │   ├── index.ts            # route registry (mounts every /api/v1/* router)
-│   │   ├── auth.ts             # originGuard, requireAuth, session cookie, passkeys
+│   │   ├── auth.ts             # originGuard, requireAuth, session reader (auth routes are Rust)
 │   │   ├── api/                # one router per resource (debts, goals, dpdp, …)
 │   │   ├── jobs/               # cron dispatch: backup, comms, data (FX/rates), maintenance, queue
 │   │   └── email.ts            # Resend REST wrapper
