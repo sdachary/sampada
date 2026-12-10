@@ -1,0 +1,53 @@
+[package]
+name = "sampada-worker-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Sampada Cloudflare Worker — native worker::Router"
+license = "Apache-2.0"
+resolver = "2"
+
+[dependencies]
+# Native Cloudflare Workers router — no tokio, no hyper, no tower
+worker = { version = "0.9", features = ["http", "d1"] }
+# SQLx with D1 — no runtime-tokio
+sqlx = { version = "0.8", features = ["chrono", "uuid", "json", "macros"] }
+sqlx-d1 = "0.5"
+# WebAuthn — pure Rust, no tokio
+webauthn-rs = { version = "0.6", features = ["danger-allow-state-serialisation", "danger-credential-internals"] }
+webauthn-rs-core = "0.6"
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+uuid = { version = "1.0", features = ["serde", "v4", "js"] }
+# Crypto
+sha2 = "0.10"
+rand = { version = "0.9", features = ["std"] }
+getrandom = { version = "0.4", features = ["wasm_js"] }
+# rand 0.10 pulls getrandom 0.3; enable its wasm backend too (features unify).
+getrandom_0_3 = { package = "getrandom", version = "0.3", features = ["wasm_js"] }
+# Outbound fetch glue (versions pinned by the lock file / wasm-bindgen CLI).
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
+# Time
+chrono = { version = "0.4", features = ["serde"] }
+# Config
+figment = { version = "0.10", features = ["toml", "env"] }
+# Utilities
+anyhow = "1.0"
+thiserror = "1.0"
+# Local crates (the leaf ports)
+otp-string-rs = { path = "../otp-string-rs" }
+session-string-rs = { path = "../session-string-rs" }
+decrypt-string-rs = { path = "../decrypt-string-rs" }
+encrypt-string-rs = { path = "../encrypt-string-rs" }
+
+[profile.release]
+lto = true
+opt-level = "z"
+panic = "abort"
+codegen-units = 1
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[workspace]
