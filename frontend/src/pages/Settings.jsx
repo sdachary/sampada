@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../lib/useAuth'
-import { api } from '../lib/api'
+import { api, workerAuth } from '../lib/api'
 import { useNavigate } from 'react-router-dom'
 import { registerServiceWorker, subscribeToPush, unsubscribeFromPush, isPushSupported, isPushSubscribed } from '../lib/push'
 import { Card, Button, Input, Select, InputField, Badge, PageHeader, ToastHost, toast } from '../components/ui'
@@ -47,7 +47,7 @@ export default function Settings() {
 
   const fetchPasskeys = async () => {
     try {
-      const { credentials } = await api.request('/api/v1/auth/passkeys')
+      const { credentials } = await workerAuth.listPasskeys()
       setPasskeys(credentials)
     } catch (e) {
       if (e.status !== 501) console.error('Failed to fetch passkeys:', e)
@@ -122,7 +122,7 @@ export default function Settings() {
 
   const handleSave = async () => {
     try {
-      await api.request('/api/v1/auth/profile', { method: 'PATCH', body: JSON.stringify(form) })
+      await workerAuth.updateProfile(form)
       toast('Profile updated')
       setEditing(false)
     } catch (e) { toast(e.message) }
@@ -173,7 +173,7 @@ export default function Settings() {
     if (!passkeySupported) return
     setAddingPasskey(true)
     try {
-      const { options } = await api.request('/api/v1/auth/passkeys/register/options')
+      const { options } = await workerAuth.passkeyRegisterOptions()
       const publicKey = jsonToCredentialOptions(options)
       const credential = await navigator.credentials.create({ publicKey })
       if (!credential) {
@@ -182,10 +182,7 @@ export default function Settings() {
       }
       const credentialJSON = credentialToJSON(credential)
       const label = newPasskeyLabel || 'This device'
-      await api.request('/api/v1/auth/passkeys/register', {
-        method: 'POST',
-        body: JSON.stringify({ credential: credentialJSON, label })
-      })
+      await workerAuth.registerPasskey(credentialJSON, label)
       setNewPasskeyLabel('')
       setAddingPasskey(false)
       toast('Passkey added')
@@ -202,7 +199,7 @@ export default function Settings() {
 
   const deletePasskey = async (id) => {
     try {
-      await api.request(`/api/v1/auth/passkeys/${id}`, { method: 'DELETE' })
+      await workerAuth.deletePasskey(id)
       toast('Passkey removed')
       fetchPasskeys()
     } catch (e) { toast(e.message) }

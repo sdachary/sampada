@@ -19,7 +19,9 @@ async function request(path, options = {}) {
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    const err = new Error(body.error || body.message || res.statusText)
+    // The Rust worker sends {error: <code>, message: <text>}; the TypeScript
+    // worker sends {error: <text>}. Prefer the human message either way.
+    const err = new Error(body.message || body.error || res.statusText)
     err.status = res.status
     throw err
   }
@@ -32,9 +34,15 @@ async function requestRaw(path, options = {}) {
   return res
 }
 
-// Worker auth client — same-origin via the /api/worker proxy branch.
-// 15s timeout, {error} parsing, err.status preserved for callers.
-const WORKER_AUTH_URL = API ? `${API}/api/v1/auth` : '/api/worker/api/v1/auth'
+// Worker auth client.
+//
+// Production: the native Rust worker owns /api/v1/auth/* on the custom
+// domain (sampada.vayalabs.in/api/v1/auth/*), same-origin with the SPA.
+// Local dev: there is no Rust worker running, so the Vite proxy still sends
+// /api/worker/api/v1/auth/* to the TypeScript worker on :8787.
+const WORKER_AUTH_URL = import.meta.env.PROD
+  ? '/api/v1/auth'
+  : (API ? `${API}/api/v1/auth` : '/api/worker/api/v1/auth')
 
 async function workerRequest(path, options = {}) {
   const controller = new AbortController()
@@ -42,13 +50,13 @@ async function workerRequest(path, options = {}) {
   try {
     const res = await fetch(`${WORKER_AUTH_URL}${path}`, {
       headers: { 'Content-Type': 'application/json', ...options.headers },
-      credentials: 'include', // sampada_session cookie via the same-origin proxy
+      credentials: 'include', // sampada_session cookie
       ...options,
       signal: controller.signal,
     })
     if (!res.ok) {
       const error = await res.json().catch(() => ({}))
-      throw new Error(error.error || error.message || res.statusText)
+      throw new Error(error.message || error.error || res.statusText)
     }
     return res.status === 204 ? null : res.json()
   } finally {
@@ -100,6 +108,23 @@ export const workerAuth = {
   }),
 
   logout: () => workerRequest('/logout', { method: 'POST', body: '{}' }),
+
+  // Passkeys and profile live on the auth worker, not the app API.
+  listPasskeys: () => workerRequest('/passkeys'),
+
+  deletePasskey: (id) => workerRequest(`/passkeys/${id}`, { method: 'DELETE' }),
+
+  passkeyRegisterOptions: () => workerRequest('/passkeys/register/options'),
+
+  registerPasskey: (credential, label) => workerRequest('/passkeys/register', {
+    method: 'POST',
+    body: JSON.stringify({ credential, label }),
+  }),
+
+  updateProfile: (form) => workerRequest('/profile', {
+    method: 'PATCH',
+    body: JSON.stringify(form),
+  }),
 }
 
 export const api = {

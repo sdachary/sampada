@@ -340,7 +340,10 @@ struct SignCountRow {
 }
 
 fn passkey_webauthn_id(passkey: &Passkey) -> String {
-    String::from_utf8_lossy(passkey.cred_id()).into_owned()
+    // Hex, not `from_utf8_lossy`: a credential ID is random bytes, and the
+    // lossy conversion replaces every invalid sequence with U+FFFD, so two
+    // different IDs can collapse to the same string.
+    crate::crypto::hex_encode(passkey.cred_id())
 }
 
 async fn load_passkeys(db: &crate::db::DbPool, user_id: &str) -> AppResult<Vec<Passkey>> {
@@ -350,9 +353,16 @@ async fn load_passkeys(db: &crate::db::DbPool, user_id: &str) -> AppResult<Vec<P
     .bind(user_id)
     .fetch_all(db)
     .await?;
-    rows.into_iter()
-        .map(|r| serde_json::from_str::<Passkey>(&r.public_key).map_err(|e| AppError::WebAuthn(e.to_string())))
-        .collect()
+    // A row that does not parse is skipped, not fatal: the TypeScript worker
+    // stored a different shape in the same column, and one unreadable row
+    // must not lock the user out of every other passkey.
+    Ok(rows.into_iter().filter_map(|r| match serde_json::from_str::<Passkey>(&r.public_key) {
+        Ok(p) => Some(p),
+        Err(e) => {
+            worker::console_error!("passkey row skipped ({}): {}", r.public_key, e);
+            None
+        }
+    }).collect())
 }
 
 async fn store_passkey(db: &crate::db::DbPool, user_id: &str, passkey: &Passkey, label: &str) -> AppResult<()> {
@@ -488,7 +498,10 @@ pub async fn register_begin(mut req: Request, ctx: RouteContext<AppState>) -> Ap
     let state_json = serde_json::to_string(&reg_state).map_err(|e| AppError::WebAuthn(e.to_string()))?;
     create_challenge(&state.db, "register", Some(&user_id), &state_json).await?;
 
-    Ok(Response::from_json(&ccr)?)
+    // The flat `PublicKeyCredentialCreationOptions`, not webauthn-rs's
+    // `{ publicKey: ... }` wrapper: this is the shape the SPA and the
+    // TypeScript worker have always exchanged.
+    Ok(Response::from_json(&ccr.public_key)?)
 }
 
 /// POST /api/v1/auth/register/finish
@@ -509,7 +522,7 @@ pub async fn register_finish(mut req: Request, ctx: RouteContext<AppState>) -> A
     finish_registration(state, &credential, "register", &user.id, "This device").await?;
 
     let token = issue_session(&state.db, &user.id).await?;
-    let mut response = Response::from_json(&AuthResponse {
+    let mut response = Response::builder().with_status(201).from_json(&AuthResponse {
         user: Some(map_user_row(user_by_id(&state.db, &user.id).await?)),
     })?;
     set_session_cookie(response.headers(), &token, origin.as_deref())?;
@@ -527,13 +540,28 @@ pub async fn login_begin(mut req: Request, ctx: RouteContext<AppState>) -> AppRe
         return Err(AppError::BadRequest("valid email required".to_string()));
     }
 
-    // Always issue a challenge for an empty allow-list: no user enumeration.
+    // The user's own passkeys scope the allow-list, like the TypeScript
+    // worker: without it the browser offers every discoverable credential on
+    // the device, including another account's.
+    let user = sqlx::query_as::<_, UserRow>("SELECT id FROM users WHERE LOWER(email) = ?")
+        .bind(&email).fetch_optional(&state.db).await?;
+    let passkeys = match &user {
+        Some(u) => load_passkeys(&state.db, &u.id).await?,
+        None => Vec::new(),
+    };
+
     let (rcr, auth_state) = state.webauthn.webauthn()
-        .start_passkey_authentication(&[])
+        .start_passkey_authentication(&passkeys)
         .map_err(|e| AppError::WebAuthn(e.to_string()))?;
     let state_json = serde_json::to_string(&auth_state).map_err(|e| AppError::WebAuthn(e.to_string()))?;
-    create_challenge(&state.db, "login", None, &state_json).await?;
-    Ok(Response::from_json(&rcr)?)
+    // Keyed by user, so a challenge can only be finished by the account it
+    // was issued for.
+    create_challenge(&state.db, "login", user.as_ref().map(|u| u.id.as_str()), &state_json).await?;
+
+    // The flat `PublicKeyCredentialRequestOptions`, not webauthn-rs's
+    // `{ publicKey: ... }` wrapper: this is the shape the SPA and the
+    // TypeScript worker have always exchanged.
+    Ok(Response::from_json(&rcr.public_key)?)
 }
 
 /// POST /api/v1/auth/login/finish
@@ -554,7 +582,7 @@ pub async fn login_finish(mut req: Request, ctx: RouteContext<AppState>) -> AppR
         None
     }.ok_or_else(|| AppError::Unauthorized("invalid credentials".to_string()))?;
 
-    verify_passkey_auth(state, &credential, "login", None, &user_id).await?;
+    verify_passkey_auth(state, &credential, "login", Some(&user_id), &user_id).await?;
 
     let token = issue_session(&state.db, &user_id).await?;
     let user = user_by_id(&state.db, &user_id).await?;
@@ -609,7 +637,7 @@ pub async fn magic_link_request(mut req: Request, ctx: RouteContext<AppState>) -
     }
 
     query("DELETE FROM magic_links WHERE expires_at < ?").bind(Utc::now().to_rfc3339()).execute(&state.db).await?;
-    Ok(Response::from_json(&SuccessResponse::<()> { success: true, data: None, message: None })?)
+    Ok(Response::from_json(&serde_json::json!({ "ok": true }))?)
 }
 
 /// POST /api/v1/auth/magic-link/verify
@@ -643,9 +671,11 @@ pub async fn magic_link_verify(mut req: Request, ctx: RouteContext<AppState>) ->
     let has_passkey = sqlx::query_as::<_, CredentialRow>("SELECT webauthn_id FROM webauthn_credentials WHERE user_id = ? LIMIT 1")
         .bind(&row.user_id).fetch_optional(&state.db).await?.is_some();
 
-    let mut response = Response::from_json(&AuthResponse { user: Some(map_user_row(user)) })?;
+    let mut response = Response::from_json(&serde_json::json!({
+        "user": map_user_row(user),
+        "needsPasskey": !has_passkey,
+    }))?;
     set_session_cookie(response.headers(), &session_token, origin.as_deref())?;
-    response.headers().set("X-Needs-Passkey", &(!has_passkey).to_string())?;
     Ok(response)
 }
 
@@ -916,7 +946,7 @@ pub async fn passkey_register_options(mut req: Request, ctx: RouteContext<AppSta
         .map_err(|e| AppError::WebAuthn(e.to_string()))?;
     let state_json = serde_json::to_string(&reg_state).map_err(|e| AppError::WebAuthn(e.to_string()))?;
     create_challenge(&state.db, "passkey_register", Some(&user.id), &state_json).await?;
-    Ok(Response::from_json(&serde_json::json!({ "options": ccr }))?)
+    Ok(Response::from_json(&serde_json::json!({ "options": ccr.public_key }))?)
 }
 
 /// POST /api/v1/auth/passkeys/register
@@ -934,16 +964,13 @@ pub async fn passkey_register(mut req: Request, ctx: RouteContext<AppState>) -> 
         body.label.as_deref().unwrap_or("This device"),
     ).await?;
 
-    Ok(Response::from_json(&SuccessResponse {
-        success: true,
-        data: Some(serde_json::json!({
-            "credential": {
-                "id": String::from_utf8_lossy(passkey.cred_id()),
-                "label": body.label.unwrap_or_else(|| "This device".to_string()),
-            }
-        })),
-        message: Some("Passkey registered successfully".to_string()),
-    })?)
+    Ok(Response::from_json(&serde_json::json!({
+        "credential": {
+            "id": passkey_webauthn_id(&passkey),
+            "label": body.label.unwrap_or_else(|| "This device".to_string()),
+        },
+        "message": "Passkey registered successfully",
+    }))?)
 }
 
 /// GET /api/v1/auth/passkeys/auth/options
@@ -967,7 +994,7 @@ pub async fn passkey_auth_options(mut req: Request, ctx: RouteContext<AppState>)
         .map_err(|e| AppError::WebAuthn(e.to_string()))?;
     let state_json = serde_json::to_string(&auth_state).map_err(|e| AppError::WebAuthn(e.to_string()))?;
     create_challenge(&state.db, "passkey_auth", Some(&user_id), &state_json).await?;
-    Ok(Response::from_json(&serde_json::json!({ "options": rcr }))?)
+    Ok(Response::from_json(&serde_json::json!({ "options": rcr.public_key }))?)
 }
 
 /// POST /api/v1/auth/passkeys/auth/verify
