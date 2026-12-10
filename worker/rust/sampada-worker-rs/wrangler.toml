@@ -1,0 +1,22 @@
+# Rust port of the Sampada worker. Deployed as a separate worker so the
+# TypeScript production worker (and its scheduled jobs) stay untouched.
+name = "sampada-api-rust"
+main = "build/shim.mjs"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+routes = [
+  { pattern = "sampada.vayalabs.in/api/v1/auth/*", zone_name = "vayalabs.in" }
+]
+account_id = "58282ee997b7a801c27e7d0276f9ae8e"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sampada-db"
+database_id = "d37831a5-f712-49d6-861f-83a0bdfa7ac4"
+
+[vars]
+ENVIRONMENT = "production"
+RP_ID = "vayalabs.in"
+RP_NAME = "Sampada"
+ALLOWED_ORIGINS = "https://sampada.vayalabs.in"

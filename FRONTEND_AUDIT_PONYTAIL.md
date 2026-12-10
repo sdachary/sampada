@@ -64,7 +64,7 @@ Two symptoms, two separate root causes. Neither is "the codebase is too big".
 5. Fonts: 118 KB of woff2 preloaded; the "preloaded but not used" warnings were a side effect of the 12 s FCP, not a bad preload tag.
 
 **Lazy fixes**
-- Delete the 3D hero from the landing page and keep the static SVG poster (`HeroPoster.jsx`) — removes 921 KB, the WebGL warning, the `THREE.Clock` deprecation and the infinite rAF loop in one diff. **Ask first: is the 3D coin a product requirement?** If yes: drop `dpr` to `[1,2]`, pause the frameloop when the hero is offscreen, shrink the face texture to 512, and gate on `window.load` not idle.
+- The 3D hero on the public landing page stays (owner decision) — do not remove it or swap in the static SVG poster. Optimize in place when budget allows: drop `dpr` to `[1,2]`, pause the frameloop when the hero is offscreen, shrink the face texture to 512, and gate on `window.load` not idle.
 - `registerServiceWorker()` inside `window.load`/idle; precache only the shell, let hashed assets cache on use.
 - Remove `motion/react`: `Reveal` is already 90% an IntersectionObserver + a 500 ms timer; the CSS handles the rest.
 - Skip `me()` on public routes (or call it only once before entering `/dashboard/*`).

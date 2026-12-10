@@ -132,7 +132,7 @@ Sign up at [https://sampada.vayalabs.in](https://sampada.vayalabs.in) — no ins
 
 ### For Developers
 
-The API is a Cloudflare Worker; the frontend is a Vite SPA on Cloudflare Pages.
+The API runs on two Cloudflare Workers: the TypeScript worker serves the app routes, and a native Rust worker serves `/api/v1/auth/*`. The frontend is a Vite SPA on Cloudflare Pages.
 
 ```bash
 # Worker (terminal 1)
@@ -169,16 +169,17 @@ Configure under **Settings → AI Assistant** in the app.
 
 ## Architecture
 
-Sampada is a **Cloudflare Worker API** (Hono + D1 + R2) + **React 19/Vite SPA frontend**, deployed as a hosted SaaS at the edge. There is no VM, Postgres, Redis, or shared auth service.
+Sampada is a **Cloudflare Workers API** (Hono/TypeScript + a native Rust auth worker, D1 + R2) + **React 19/Vite SPA frontend**, deployed as a hosted SaaS at the edge. There is no VM, Postgres, Redis, or shared auth service.
 
 | Layer | Stack |
 |---|---|
 | **Frontend** | React 19, Vite 8, React Router 7, hand-rolled CSS design tokens (no framework), motion (LazyMotion) animations, Recharts 3, lucide-react, lazy Three.js/R3F hero |
-| **API** | Cloudflare Worker (`sampada-api-production`), Hono 4 + TypeScript, same-origin proxy via Pages Function |
+| **API** | Cloudflare Worker `sampada-api-production` (Hono 4 + TypeScript) for app routes; native Rust worker `sampada-api-rust` (`worker` crate, `worker::Router`) for `/api/v1/auth/*` on `sampada.vayalabs.in` and at `https://sampada-api-rust.sdachary-582.workers.dev` |
+| **Rust auth port** | `worker/rust/sampada-worker-rs` — WebAuthn registration/authentication, sessions, magic link, OTP, Resend email and Turnstile; D1 via `sqlx-d1`; deployed with its own `wrangler.toml` |
 | **Database** | Cloudflare D1 (SQLite), migrations in `worker/migrations/` |
 | **File storage** | Cloudflare R2 (`sampada-storage`) for backups / documents |
 | **Background jobs** | Worker Cron Triggers (market data, FX sync, snapshots, deletion checks) |
-| **Auth** | Passkeys primary + magic-link recovery (Resend); D1 sessions, Turnstile abuse control |
+| **Auth** | Passkeys primary + magic-link/OTP recovery; D1 sessions, Resend delivery and Turnstile abuse control, all served by the Rust worker |
 | **AI** | Pluggable OpenAI-compatible providers (Ollama, OpenRouter, etc.), BYOK |
 | **Multi-currency** | Exchange rates from Yahoo Finance, cached in D1, refreshed every 6 hours |
 | **Export** | CSV and JSON export across all financial modules |
@@ -186,7 +187,7 @@ Sampada is a **Cloudflare Worker API** (Hono + D1 + R2) + **React 19/Vite SPA fr
 | **DPDP Compliance** | Granular consent, full data export, erasure workflow, grievance redressal |
 | **Testing** | Worker: Vitest + `tsc --noEmit`; frontend: oxlint, node --test, Playwright |
 | **CI gates** | gitleaks; size-limit, Lighthouse CI, mount smoke test (hard gate), axe + visual smoke (warn only) |
-| **Deployment** | Worker via `wrangler deploy`; SPA via Cloudflare Pages (`sampada.vayalabs.in`) |
+| **Deployment** | Workers via `wrangler deploy` (TypeScript in `worker/`, Rust in `worker/rust/sampada-worker-rs/`); SPA via Cloudflare Pages (`sampada.vayalabs.in`) |
 
 ---
 
@@ -203,6 +204,8 @@ sampada/
 │   │   ├── jobs/               # cron jobs (comms/deletions, FX, snapshots)
 │   │   └── email.ts            # Resend REST wrapper
 │   ├── migrations/             # D1 SQL migrations (0001–0007)
+│   ├── rust/                   # Native Rust ports (otp/session/crypto + the auth worker)
+│   │   └── sampada-worker-rs/  # Rust auth worker: src/, build/, wrangler.toml
 │   ├── wrangler.toml           # bindings, vars, cron triggers
 │   └── vitest tests
 ├── frontend/                   # React 19 + Vite SPA (Cloudflare Pages)
