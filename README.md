@@ -167,8 +167,15 @@ cd worker && npm run db:migrate:local
 configured); in production it fails closed.
 
 The Rust auth worker has its own config and is deployed separately from `worker/`.
-
 That build needs the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.130 (the version pinned in `Cargo.lock`). See `.env.example` and `docs/deployment/DEPLOYMENT.md` for configuration and deploy.
+
+Most of the work happens in the cloud, so the laptop does not need to carry
+local dev data or build caches. Clear them whenever:
+
+```bash
+./scripts/clean-local.sh          # local D1/state, cargo target (~5 GB), build output
+./scripts/clean-local.sh --all    # also drop node_modules (npm ci to restore)
+```
 
 ---
 
