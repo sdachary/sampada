@@ -20,3 +20,11 @@ ENVIRONMENT = "production"
 RP_ID = "vayalabs.in"
 RP_NAME = "Sampada"
 ALLOWED_ORIGINS = "https://sampada.vayalabs.in"
+
+# Local dev: the TypeScript worker owns :8787, so the Rust worker takes
+# :8788. The Vite dev server proxies /api/v1/auth here (frontend/vite.config.js).
+# Run it with --persist-to ../../.wrangler/state so both workers share one
+# local D1 - the session the Rust worker writes is the session the TypeScript
+# worker reads.
+[dev]
+port = 8788

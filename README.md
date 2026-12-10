@@ -135,26 +135,38 @@ Sign up at [https://sampada.vayalabs.in](https://sampada.vayalabs.in) — no ins
 The API runs on two Cloudflare Workers: the TypeScript worker serves the app routes, and a native Rust worker serves `/api/v1/auth/*`. The frontend is a Vite SPA on Cloudflare Pages.
 
 ```bash
-# Worker (terminal 1)
+# Worker — the app API (terminal 1)
 cd worker
 npm ci
 npx wrangler dev                       # http://localhost:8787
 curl http://localhost:8787/up          # => {"status":"ok","service":"sampada-api","rust":[...]}
 
-# Frontend (terminal 2)
-cd frontend
-npm ci
-npm run dev                            # http://localhost:5173, proxies /api/worker → :8787
-```
-
-The Rust auth worker has its own config and is deployed separately from `worker/`:
-
-```bash
+# Rust auth worker (terminal 2) — its own wrangler.toml, its own port
 cd worker/rust/sampada-worker-rs
 cargo build --release --lib --target wasm32-unknown-unknown
 wasm-bindgen --target bundler --out-dir build target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm
-npx wrangler dev                       # its own wrangler.toml / D1 binding
+npx wrangler dev --persist-to ../../.wrangler/state --var ENVIRONMENT:development
+# => http://localhost:8788
+
+# Frontend (terminal 3)
+cd frontend
+npm ci
+npm run dev    # http://localhost:5173 — /api/worker → :8787, /api/v1/auth → :8788
 ```
+
+The two workers share **one local D1**: `--persist-to ../../.wrangler/state` points
+the Rust worker at the same `.wrangler/state` directory the TypeScript worker
+uses, so the session the Rust worker writes is the session the TypeScript
+worker reads. Apply the schema once, from the worker directory:
+
+```bash
+cd worker && npm run db:migrate:local
+```
+
+`ENVIRONMENT=development` in dev makes the Turnstile check open (no secret
+configured); in production it fails closed.
+
+The Rust auth worker has its own config and is deployed separately from `worker/`.
 
 That build needs the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.130 (the version pinned in `Cargo.lock`). See `.env.example` and `docs/deployment/DEPLOYMENT.md` for configuration and deploy.
 

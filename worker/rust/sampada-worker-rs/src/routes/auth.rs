@@ -884,7 +884,7 @@ pub async fn logout(mut req: Request, ctx: RouteContext<AppState>) -> AppResult<
     let state = &ctx.data;
     let user = get_auth_user(&req, state).await?;
 
-    if let Some(token) = crate::extractors::cookie_value(req.headers(), "session") {
+    if let Some(token) = crate::extractors::session_token(req.headers()) {
         let token_hash = sha256_hex(&token);
         let now = Utc::now().to_rfc3339();
         query("UPDATE sessions SET revoked_at = ?, updated_at = ? WHERE token = ? AND revoked_at IS NULL")

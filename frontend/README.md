@@ -39,14 +39,23 @@ frontend/
 
 ```bash
 npm install      # use the installed Vite version; no lockfile churn
-# in a second terminal, run the Worker locally: cd ../worker && npx wrangler dev
-npm run dev      # http://localhost:5173, API proxied to the local Worker on :8787
+# terminal 2 — the app API worker: cd ../worker && npx wrangler dev
+# terminal 3 — the auth worker (Rust):
+#   cd ../worker/rust/sampada-worker-rs && cargo build --release --lib --target wasm32-unknown-unknown \
+#     && wasm-bindgen --target bundler --out-dir build target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm \
+#     && npx wrangler dev --persist-to ../../.wrangler/state --var ENVIRONMENT:development
+npm run dev      # http://localhost:5173 — /api/worker → :8787, /api/v1/auth → :8788
 VITE_API_URL=... # set only when not using the local dev proxy; see .env.example
 npm run lint     # oxlint
 npm test         # node --test
 npm run build    # production build to dist/
 npm run size     # size-limit check
 ```
+
+The Vite dev server proxies two paths: `/api/worker/*` to the TypeScript worker
+on `:8787` and `/api/v1/auth/*` to the Rust worker on `:8788` — the same split
+production has (the custom domain routes `/api/v1/auth/*` to the Rust worker,
+Pages proxies `/api/worker/*` to the TypeScript one).
 
 ## CI Gates (run on PR)
 
