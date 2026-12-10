@@ -4,7 +4,7 @@ use sha2::{Sha256, Digest};
 use rand::{Rng, RngCore};
 
 /// Hex-encode a byte slice (avoids pulling in an extra crate for 3 call sites).
-fn hex_encode(bytes: &[u8]) -> String {
+pub fn hex_encode(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len() * 2);
     for b in bytes {
         out.push_str(&format!("{:02x}", b));
@@ -40,17 +40,23 @@ pub fn random_uuid() -> String {
 pub const SESSION_TTL_SECONDS: u64 = 30 * 24 * 60 * 60;
 
 /// Cookie name for the session.
-pub const SESSION_COOKIE_NAME: &str = "session";
+///
+/// Same name as the TypeScript worker (`worker/src/session.ts`): the SPA signs
+/// in here but every other API route still runs on the Hono Worker, and that
+/// worker's `requireAuth` looks the session up under this exact name.
+pub const SESSION_COOKIE_NAME: &str = "sampada_session";
 
 /// Cookie settings for the session cookie.
 pub fn session_cookie_options(origin: Option<&str>) -> (String, String) {
+    // SameSite=Lax, like the TypeScript worker: the SPA and the API are
+    // same-site (sampada.vayalabs.in), and Lax is all a same-site call needs.
     let secure = origin.map(|o| o.starts_with("https://")).unwrap_or(true);
-    let same_site = if secure { "None" } else { "Lax" };
 
     let cookie_name = SESSION_COOKIE_NAME;
     let cookie_attrs = format!(
-        "Secure; HttpOnly; SameSite={}; Path=/; Max-Age={}",
-        same_site, SESSION_TTL_SECONDS
+        "HttpOnly; Path=/; SameSite=Lax; Max-Age={}{}",
+        SESSION_TTL_SECONDS,
+        if secure { "; Secure" } else { "" }
     );
 
     (cookie_name.to_string(), cookie_attrs)
@@ -58,7 +64,7 @@ pub fn session_cookie_options(origin: Option<&str>) -> (String, String) {
 
 /// Clear session cookie (for logout).
 pub fn clear_session_cookie() -> (String, String) {
-    (SESSION_COOKIE_NAME.to_string(), "Secure; HttpOnly; SameSite=None; Path=/; Max-Age=0".to_string())
+    (SESSION_COOKIE_NAME.to_string(), "HttpOnly; Path=/; SameSite=Lax; Max-Age=0; Secure".to_string())
 }
 
 /// Generate a random OTP code (6 digits).
@@ -76,4 +82,34 @@ pub fn otp_expired(expires_at: &str) -> bool {
     chrono::DateTime::parse_from_rfc3339(expires_at)
         .map(|dt| dt.timestamp() <= chrono::Utc::now().timestamp())
         .unwrap_or(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The session cookie is the contract between this worker and the
+    /// TypeScript worker that still serves every other API route: same name,
+    /// same flags, or the app routes reject a session this worker issued.
+    #[test]
+    fn session_cookie_matches_the_typescript_worker() {
+        let (name, attrs) = session_cookie_options(Some("https://sampada.vayalabs.in"));
+        assert_eq!(name, "sampada_session");
+        assert!(attrs.contains("HttpOnly"), "{}", attrs);
+        assert!(attrs.contains("Path=/"), "{}", attrs);
+        assert!(attrs.contains("SameSite=Lax"), "{}", attrs);
+        assert!(attrs.contains("Secure"), "{}", attrs);
+
+        let (clear_name, clear_attrs) = clear_session_cookie();
+        assert_eq!(clear_name, "sampada_session");
+        assert!(clear_attrs.contains("Max-Age=0"), "{}", clear_attrs);
+    }
+
+    /// A credential ID is random bytes: it must round-trip through the
+    /// `webauthn_id` column without the lossy UTF-8 replacement.
+    #[test]
+    fn hex_encoding_is_lossless() {
+        let bytes = [0x00, 0xff, 0xfe, 0x80, 0x41];
+        assert_eq!(hex_encode(&bytes), "00fffe8041");
+    }
 }
