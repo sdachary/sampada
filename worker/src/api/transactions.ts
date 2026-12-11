@@ -22,7 +22,7 @@ type IndexableTxn = {
 
 /** Embed description + merchant + category name and store the vector. Embedding
  *  failures never fail the write — search simply has fewer rows to rank. */
-async function indexTransactions(c: Ctx, userId: string, rows: IndexableTxn[]): Promise<void> {
+export async function indexTransactions(c: Ctx, userId: string, rows: IndexableTxn[]): Promise<void> {
   if (rows.length === 0) return;
   try {
     const texts = await Promise.all(rows.map(async (r) => {
@@ -43,7 +43,7 @@ async function indexTransactions(c: Ctx, userId: string, rows: IndexableTxn[]): 
 
 /** Keep embedding off the write's critical path; the Worker may end after the
  *  response, so hand long work to the platform when it offers an execution ctx. */
-function scheduleIndex(c: Ctx, work: Promise<void>): void {
+export function scheduleIndex(c: Ctx, work: Promise<void>): void {
   if (c.executionCtx && typeof c.executionCtx.waitUntil === 'function') c.executionCtx.waitUntil(work);
   else void work.catch(() => {});
 }
@@ -56,7 +56,7 @@ type TxnRow = {
 };
 
 // Rails `transaction_json` shape.
-function transactionJson(t: TxnRow) {
+export function transactionJson(t: TxnRow) {
   const cc = t.currency_code || 'INR';
   return {
     id: t.id,
@@ -80,7 +80,7 @@ function transactionJson(t: TxnRow) {
 /** An account reference must name one of the caller's own live accounts.
  *  Absent means "this transaction belongs to no account" — the balance of no
  *  account changes, and the ledger stays truthful. */
-async function resolveAccount(
+export async function resolveAccount(
   c: Ctx, userId: string, accountId: unknown,
 ): Promise<{ id: string | null; errors: string[] }> {
   if (accountId === undefined || accountId === null || accountId === '') return { id: null, errors: [] };
@@ -93,7 +93,7 @@ async function resolveAccount(
 }
 
 // ActiveRecord date cast: unparseable strings cast to nil → presence error.
-function castDate(v: unknown): string | null {
+export function castDate(v: unknown): string | null {
   if (v === undefined || v === null) return null;
   const s = String(v);
   return s.trim() === '' || Number.isNaN(Date.parse(s)) ? null : s;
@@ -103,7 +103,7 @@ function castDate(v: unknown): string | null {
  *  presence(description, amount, transaction_date) → numericality(amount
  *  other_than 0) → inclusion(transaction_type) → inclusion(currency_code,
  *  allow_nil). Returns full_messages. */
-function validateTxn(v: {
+export function validateTxn(v: {
   description: string | null; amount: number | null; transaction_date: string | null;
   transaction_type: string | null; currency_code: string | null;
 }): string[] {
@@ -295,7 +295,7 @@ async function updateTransaction(c: Ctx) {
   return success(c, transactionJson(t!));
 }
 
-function castBooleanLike(v: unknown): boolean {
+export function castBooleanLike(v: unknown): boolean {
   return v === true || v === 'true' || v === 1 || v === '1';
 }
 
@@ -462,7 +462,7 @@ router.get('/monthly_totals', async (c) => {
 });
 
 // Ruby String#to_i: leading integer prefix, everything else → 0.
-function rubyToI(s: string): number {
+export function rubyToI(s: string): number {
   const m = /^\s*[-+]?\d+/.exec(s);
   return m ? parseInt(m[0], 10) : 0;
 }
