@@ -48,11 +48,11 @@ export function scheduleIndex(c: Ctx, work: Promise<void>): void {
   else void work.catch(() => {});
 }
 
-type TxnRow = {
+export type TxnRow = {
   id: string; description: string; amount: number | null; transaction_type: string | null;
   transaction_date: string; currency_code: string | null; budget_category_id: string | null;
   merchant: string | null; notes: string | null; recurring: number | null; created_at: string;
-  account_id: string | null; transfer_account_id: string | null;
+  account_id: string | null; transfer_account_id: string | null; user_id: string | null;
 };
 
 // Rails `transaction_json` shape.
