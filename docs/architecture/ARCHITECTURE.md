@@ -45,7 +45,7 @@ on every app route.
 |-------|-----------|
 | App API | Cloudflare Worker, Hono 4, TypeScript (`worker/`) |
 | Auth API | Cloudflare Worker, Rust (`worker/rust/sampada-worker-rs`), `worker` crate, `webauthn-rs` |
-| Database | Cloudflare D1 (SQLite), migrations `0001`–`0012` |
+| Database | Cloudflare D1 (SQLite), migrations `0001`–`0013` |
 | File storage | Cloudflare R2 (`sampada-storage`) |
 | Auth | Passkeys (`webauthn-rs`) primary + magic-link/OTP recovery (Resend); D1 sessions |
 | Edge abuse control | Pages Function honeypot + Turnstile on the magic-link and OTP requests |
@@ -62,18 +62,19 @@ sampada/
 ├── worker/                   # Hono Worker — the app API
 │   ├── src/
 │   │   ├── index.ts          # route registry (mounts every app /api/v1/* router)
-│   │   ├── auth.ts           # originGuard, requireAuth, session reader (auth routes are Rust)
+│   │   ├── auth.ts           # originGuard, requireAuth, rateLimit, session reader (auth routes are Rust)
 │   │   ├── api/              # one router per resource (debts, goals, dpdp, ...)
 │   │   ├── jobs/             # cron jobs (comms/deletions, FX, snapshots)
 │   │   └── email.ts          # Resend REST wrapper
-│   ├── migrations/           # D1 SQL migrations (0001–0012)
+│   ├── migrations/           # D1 SQL migrations (0001–0013)
 │   ├── wrangler.toml         # sampada-api-production, D1/R2 bindings, vars, crons
 │   ├── rust/                 # the Rust crates
 │   │   ├── sampada-worker-rs/    # the auth worker (worker::Router)
 │   │   ├── otp-string-rs/        # leaf crates gated into the Hono worker
 │   │   ├── session-string-rs/
 │   │   ├── decrypt-string-rs/
-│   │   └── encrypt-string-rs/
+│   │   ├── encrypt-string-rs/
+│   │   └── vendor/               # patched crates (webauthn-rs-core: the wasm clock fix)
 │   └── vitest tests
 ├── frontend/                 # React 19 SPA (Vite)
 │   ├── src/                  # pages/ components/ lib/ styles/
@@ -86,7 +87,7 @@ sampada/
 
 ## Data Model
 
-D1 schema is defined in `worker/migrations/0001_initial.sql` (`0002`–`0012` add
+D1 schema is defined in `worker/migrations/0001_initial.sql` (`0002`–`0013` add
 indexes and later features).
 
 - **Core financial**: users, debts, payoff plans, portfolios, holdings, investments,
@@ -123,7 +124,15 @@ indexes and later features).
   are the primary sign-in. Magic-link and OTP recovery verify Turnstile, store a
   hashed single-use token with ~10 min TTL, and send via Resend.
 - The Rust worker owns the auth routes; `worker/src/auth.ts` keeps the origin
-  guard and the session reader that every app router runs (`requireAuth`).
+  guard, the session reader that every app router runs (`requireAuth`) and the
+  rate limiter.
+- `webauthn-rs-core` is vendored at `worker/rust/vendor/webauthn-rs-core` and
+  patched with `[patch.crates-io]`: it reads the clock with
+  `std::time::SystemTime::now()`, which **panics on `wasm32-unknown-unknown`**
+  (no OS clock) and made `POST /api/v1/auth/register/finish` a 500. The patch
+  uses `crypto_glue::time::now()` (JavaScript `Date.now()` on wasm), which is
+  upstream's own fix (kanidm/webauthn-rs PR #607) — unreleased, so the crate
+  is vendored until it ships. Drop the patch and the directory when it does.
 - The two workers are one system: a session issued by the Rust worker is readable
   by the Hono worker, and the cookie name is a shared constant.
 - Secrets (`TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `D1_PROBE_TOKEN`) are Worker
