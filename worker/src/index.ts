@@ -4,7 +4,6 @@
 // ES module imports are evaluated in the order they are written.
 import './rust/workers';
 import { Hono } from 'hono';
-import { auth } from './auth';
 import type { SafeUser } from './session';
 import { HALF_HOUR_CRON, DAILY_CRON, handleScheduled } from './jobs/dispatch';
 import { drainDue } from './jobs/queue';
@@ -85,13 +84,14 @@ app.get('/up', (c) => {
   return c.json({ status: 'ok', service: 'sampada-api', rust: loaded });
 });
 
-app.route('/api/v1/auth', auth);
+// The auth routes are not here: they live in the native Rust worker
+// (`sampada-api-rust`), routed at `sampada.vayalabs.in/api/v1/auth/*`. This
+// worker reads the session cookie that worker issues.
 // Idempotency-Key replay — only POST /api/v1/* routes. The method check inside
-// the middleware keeps the auth router's unauthenticated begin/finish (and
-// every GET) out of the conflict path.
+// the middleware keeps every GET out of the conflict path.
 app.use('/api/v1/*', idempotencyReplay);
 // Data routers — requireAuth + originGuard live inside each router (a global
-// /api/v1/* gate would also cover auth's unauthenticated begin/finish).
+// /api/v1/* gate would also cover the unauthenticated endpoints).
 app.route('/api/v1/probe', probe);
 app.route('/api/v1/dashboard', dashboard);
 app.route('/api/v1/budgets', budgets);

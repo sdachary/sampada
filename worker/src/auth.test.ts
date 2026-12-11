@@ -3,6 +3,13 @@ import { app } from './index';
 import { clearSessionCookieHeader, randomToken, readSessionToken, sessionCookieFlags, sha256Hex } from './session';
 import { generateOtpCode, otpExpired, otpHash } from './otp';
 
+// The auth *routes* moved to the Rust worker (sampada-api-rust). What is
+// tested here is what this worker still owns: the session primitives it
+// reads the cookie with, and the guards on the routes it still serves.
+// The Rust side carries the coverage for the WebAuthn ceremonies, the 18+
+// attestation gate, the origin guard and the Turnstile fail-closed rule
+// (worker/rust/sampada-worker-rs/src/{middleware.rs,routes/auth.rs}).
+
 describe('session primitives', () => {
   it('hashes deterministically and never equals the raw token', async () => {
     expect(await sha256Hex('sampada')).toBe(await sha256Hex('sampada'));
@@ -66,46 +73,15 @@ describe('email OTP primitives', () => {
   });
 });
 
-describe('auth routes', () => {
-  it('GET /api/v1/auth/verify returns 401 {valid:false} without a cookie (no DB needed)', async () => {
-    const res = await app.request('/api/v1/auth/verify');
-    expect(res.status).toBe(401);
-    expect(await res.json()).toEqual({ valid: false });
-  });
-
-  it('rejects cross-origin POSTs with a 403 (origin guard)', async () => {
-    const res = await app.request('/api/v1/auth/login/begin', {
-      method: 'POST',
-      headers: { Origin: 'https://evil.example.com', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'x@y.com' }),
-    });
-    expect(res.status).toBe(403);
-  });
-
+describe('worker routes', () => {
   it('GET /up still answers 200', async () => {
     const res = await app.request('/up');
     expect(res.status).toBe(200);
   });
-});
 
-describe('DPDP 18+ attestation gate', () => {
-  it('rejects register/begin without adultAttested before any DB access', async () => {
-    const res = await app.request('/api/v1/auth/register/begin', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'a@b.com' }),
-    });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: '18+ attestation required' });
-  });
-
-  it('origin guard still runs before the attestation gate', async () => {
-    const res = await app.request('/api/v1/auth/register/begin', {
-      method: 'POST',
-      headers: { Origin: 'https://evil.example.com', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'a@b.com', adultAttested: true }),
-    });
-    expect(res.status).toBe(403);
+  it('the auth routes are gone — they live in the Rust worker', async () => {
+    const res = await app.request('/api/v1/auth/verify');
+    expect(res.status).toBe(404);
   });
 });
 
@@ -123,38 +99,6 @@ describe('legal pages', () => {
     const res = await app.request('/terms');
     expect(res.status).toBe(200);
     expect(await res.text()).toContain('Terms of Service');
-  });
-});
-
-describe('A8 magic-link guards', () => {
-  it('fails closed in production when Turnstile is not configured', async () => {
-    const req = new Request('http://localhost/api/v1/auth/magic-link/request', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'a@b.com' }),
-    });
-    const res = await app.fetch(req, { ENVIRONMENT: 'production' } as never);
-    expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ error: 'bot check failed' });
-  });
-
-  it('rejects a verify call with no token before touching D1', async () => {
-    const res = await app.request('/api/v1/auth/magic-link/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-    });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: 'token required' });
-  });
-
-  it('origin guard covers the new request route', async () => {
-    const res = await app.request('/api/v1/auth/magic-link/request', {
-      method: 'POST',
-      headers: { Origin: 'https://evil.example.com', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'a@b.com' }),
-    });
-    expect(res.status).toBe(403);
   });
 });
 

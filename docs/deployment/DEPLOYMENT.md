@@ -62,7 +62,9 @@ Migrations are forward-only; apply with `npm run db:migrate:remote`.
 The auth routes are served by a native `worker::Router` Worker built from
 `worker/rust/sampada-worker-rs`. It is a separate deployment so the TypeScript
 Worker and its cron jobs stay untouched; Cloudflare routes
-`sampada.vayalabs.in/api/v1/auth/*` to it.
+`sampada.vayalabs.in/api/v1/auth/*` to it, and the SPA calls that path directly
+(same-origin, no Pages proxy). The TypeScript Worker serves no auth route at
+all — it only reads the `sampada_session` cookie this Worker issues.
 
 ```bash
 cd worker/rust/sampada-worker-rs
@@ -125,6 +127,10 @@ curl -s -o /dev/null -w '%{http_code}\n' https://sampada-api-rust.sdachary-582.w
 # The Rust Worker owns the auth route on the custom domain
 curl -s -o /dev/null -w '%{http_code}\n' https://sampada.vayalabs.in/api/v1/auth/me
 # => 401
+
+# The TypeScript Worker serves no auth route any more
+curl -s -o /dev/null -w '%{http_code}\n' https://sampada.vayalabs.in/api/worker/api/v1/auth/verify
+# => 404
 
 # Frontend + headers
 curl -s -o /dev/null -w '%{http_code}\n' https://sampada.vayalabs.in/login       # => 200

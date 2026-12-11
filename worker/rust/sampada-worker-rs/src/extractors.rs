@@ -44,18 +44,36 @@ struct SessionUserRow {
     revoked_at: Option<String>,
 }
 
-/// Read a cookie value from the `Cookie` header.
-pub fn cookie_value(headers: &Headers, name: &str) -> Option<String> {
-    let raw = headers.get("cookie").ok().flatten()?;
+/// Read a cookie value out of a raw `Cookie` header.
+///
+/// Takes the header as a string, not `Headers`: `worker::Headers` is a
+/// wasm-bindgen type, so it cannot be built in a host test.
+pub fn cookie_value(raw: Option<&str>, name: &str) -> Option<String> {
+    let raw = raw?;
     let prefix = format!("{}=", name);
     raw.split(';')
         .map(str::trim)
         .find_map(|c| c.strip_prefix(&prefix).map(str::to_string))
 }
 
+/// The session token in a raw `Cookie` header.
+///
+/// The cookie name is the shared constant, not a literal: this worker issues
+/// `sampada_session` (see `crypto::SESSION_COOKIE_NAME`) and the TypeScript
+/// worker reads the same name, so a hardcoded name here is how the reader and
+/// the issuer drift apart.
+pub fn session_token_from(raw: Option<&str>) -> Option<String> {
+    cookie_value(raw, crate::crypto::SESSION_COOKIE_NAME)
+}
+
+/// The session token from the request's `Cookie` header.
+pub fn session_token(headers: &Headers) -> Option<String> {
+    session_token_from(headers.get("cookie").ok().flatten().as_deref())
+}
+
 /// Resolve the authenticated user from the session cookie.
 pub async fn get_auth_user(req: &Request, app_state: &AppState) -> AppResult<AuthUser> {
-    let token = cookie_value(req.headers(), "session")
+    let token = session_token(req.headers())
         .ok_or_else(|| crate::error::AppError::Unauthorized("No session cookie".to_string()))?;
     let token_hash = crate::crypto::sha256_hex_sync(&token);
 
@@ -115,4 +133,31 @@ pub struct OriginHeader(pub Option<String>);
 
 pub fn get_origin_header(req: &Request) -> OriginHeader {
     OriginHeader(req.headers().get("origin").ok().flatten())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The reader must use the name the issuer writes. The Rust worker used to
+    /// issue `sampada_session` but read a cookie called `session`, so every
+    /// signed-in user got a 401 from /api/v1/auth/me.
+    #[test]
+    fn the_session_cookie_is_read_under_the_name_it_is_issued() {
+        assert_eq!(
+            session_token_from(Some("foo=bar; sampada_session=tok123")),
+            Some("tok123".to_string())
+        );
+        assert_eq!(
+            crate::crypto::SESSION_COOKIE_NAME,
+            "sampada_session",
+            "the issuer and the reader must agree"
+        );
+    }
+
+    #[test]
+    fn a_missing_session_cookie_is_none() {
+        assert_eq!(session_token_from(Some("foo=bar")), None);
+        assert_eq!(session_token_from(None), None);
+    }
 }
