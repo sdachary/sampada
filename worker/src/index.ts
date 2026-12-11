@@ -44,6 +44,7 @@ import trips from './api/trips';
 import conversations from './api/conversations';
 import dpdp from './api/dpdp';
 import tax from './api/tax';
+import { backfill, search } from './api/search';
 
 export type Bindings = {
   DB: D1Database;
@@ -59,6 +60,12 @@ export type Bindings = {
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
   DATABASE_BACKUP_ENABLED?: string;
+  // KAN-316: tunnel-first embed with Workers AI fallback (both free tier).
+  AI?: { run: (model: string, inputs: unknown) => Promise<unknown> };
+  EMBED_TUNNEL_URL?: string;
+  EMBED_CLIENT_ID?: string;
+  EMBED_CLIENT_SECRET?: string;
+  EMBED_BACKFILL_TOKEN?: string;
 };
 
 export type AppEnv = {
@@ -94,6 +101,11 @@ app.route('/api/v1/push_subscriptions', push);
 app.route('/api/v1/feature_flags', featureFlags);
 app.route('/api/v1/sectors', sectors);
 app.route('/api/v1/reports', reports);
+// Register search BEFORE the transactions router: its `/:id` would otherwise
+// match `/transactions/search` as a transaction id and return 404.
+app.route('/api/v1/transactions/search', search);
+app.route('/api/transactions/search', search);
+app.route('/api/v1/transactions/embeddings/backfill', backfill);
 app.route('/api/v1/transactions', transactions);
 app.route('/api/v1/accounts', accounts);
 app.route('/api/v1/debts', debts);
