@@ -44,6 +44,15 @@ CREATE TABLE users (
   last_name TEXT,
   created_at TEXT NOT NULL
 );
+CREATE TABLE notifications (
+  id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL,
+  message TEXT NOT NULL,
+  notification_type TEXT NOT NULL,
+  read TEXT,
+  updated_at TEXT NOT NULL,
+  user_id TEXT NOT NULL
+);
 CREATE TABLE debts (
   id TEXT PRIMARY KEY,
   user_id TEXT,
@@ -71,6 +80,18 @@ CREATE TABLE recurring_expenses (
   frequency TEXT,
   active INTEGER DEFAULT 1
 );
+CREATE TABLE transactions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  household_id TEXT,
+  amount NUMERIC(19,4) NOT NULL,
+  currency_code TEXT NOT NULL DEFAULT 'INR'
+);
+CREATE TABLE budgets (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  household_id TEXT
+);
 `;
 
 /** Wraps a node:sqlite StatementSync to provide D1-like .bind() API. */
@@ -78,26 +99,22 @@ class D1Statement {
   constructor(private stmt: StatementSync) {}
 
   bind(...params: unknown[]) {
-    this.boundParams = params;
-    return this;
+    const p = params;
+    return {
+      first: async <T>() => {
+        const row = this.stmt.get(...p) as T | null;
+        return row ?? null;
+      },
+      all: async <T>() => {
+        const rows = this.stmt.all(...p) as T[];
+        return { results: rows };
+      },
+      run: async () => {
+        const result = this.stmt.run(...p);
+        return { changes: result.changes };
+      },
+    };
   }
-
-  async first<T>(): Promise<T | null> {
-    const row = this.stmt.get(...(this.boundParams ?? [])) as T | null;
-    return row ?? null;
-  }
-
-  async all<T>(): Promise<{ results: T[] }> {
-    const rows = this.stmt.all(...(this.boundParams ?? [])) as T[];
-    return { results: rows };
-  }
-
-  async run(): Promise<{ changes: number }> {
-    const result = this.stmt.run(...(this.boundParams ?? []));
-    return { changes: result.changes };
-  }
-
-  private boundParams: unknown[] = [];
 }
 
 /** Wraps a node:sqlite DatabaseSync to provide D1-like .prepare() API. */
@@ -324,8 +341,8 @@ describe('households SQL (node:sqlite)', () => {
   describe('overview', () => {
     it('aggregates household dashboard data', async () => {
       const ctx = makeCtx(db, 'u1');
-      const h = householdRow(db, 'h1')!;
-      const ov = await overview(ctx, h);
+      const h = await householdRow(db, 'h1');
+      const ov = await overview(ctx, h!);
 
       expect(ov.name).toBe('Family');
       expect(ov.member_count).toBe(4);
@@ -355,11 +372,11 @@ describe('households SQL (node:sqlite)', () => {
       const now = '2026-06-15';
       const id = 'h-new';
       await db.prepare(
-        'INSERT INTO households (id, name, currency, description, created_at, updated_at) VALUES (?, ?, ?, NULL, ?, ?)'
-      ).bind(id, 'New House', 'USD', now, now).run();
+        'INSERT INTO households (id, name, currency, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+      ).bind(id, 'New House', 'USD', null, now, now).run();
       await db.prepare(
         'INSERT INTO household_memberships (id, household_id, user_id, role, invite_status, joined_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-      ).bind('m-new', id, 'u3', 'owner', 'accepted', now, now, now, now).run();
+      ).bind('m-new', id, 'u3', 'owner', 'accepted', now, now, now).run();
 
       const h = await householdRow(db, id);
       expect(h).not.toBeNull();
@@ -377,15 +394,17 @@ describe('households SQL (node:sqlite)', () => {
     });
 
     it('DELETE household nullifies dependent tables', async () => {
+      // Delete in correct order to satisfy foreign keys
+      await db.prepare('DELETE FROM investments WHERE portfolio_id IN (SELECT id FROM portfolios WHERE household_id = ?)').bind('h1').run();
       await db.prepare('DELETE FROM debts WHERE household_id = ?').bind('h1').run();
       await db.prepare('DELETE FROM portfolios WHERE household_id = ?').bind('h1').run();
       await db.prepare('DELETE FROM recurring_expenses WHERE household_id = ?').bind('h1').run();
       await db.prepare('DELETE FROM household_memberships WHERE household_id = ?').bind('h1').run();
       await db.prepare('DELETE FROM households WHERE id = ?').bind('h1').run();
 
-      expect(await householdRow(db, 'h1')).toBeUndefined();
-      expect((await db.prepare('SELECT COUNT(*) AS n FROM debts WHERE household_id = ?').bind('h1').get()).n).toBe(0);
-      expect((await db.prepare('SELECT COUNT(*) AS n FROM portfolios WHERE household_id = ?').bind('h1').get()).n).toBe(0);
+      expect(await householdRow(db, 'h1')).toBeNull();
+      expect((await db.prepare('SELECT COUNT(*) AS n FROM debts WHERE household_id = ?').bind('h1').first()).n).toBe(0);
+      expect((await db.prepare('SELECT COUNT(*) AS n FROM portfolios WHERE household_id = ?').bind('h1').first()).n).toBe(0);
     });
   });
 
@@ -407,7 +426,7 @@ describe('households SQL (node:sqlite)', () => {
         'INSERT INTO notifications (id, created_at, message, notification_type, read, updated_at, user_id) VALUES (?, ?, ?, ?, NULL, ?, ?)'
       ).bind('n1', now, "You've been invited to join Family as Admin", 'household_invite', now, 'u5').run();
 
-      const n = await db.prepare('SELECT * FROM notifications WHERE user_id = ? AND notification_type = ?').bind('u5', 'household_invite').get();
+      const n = await db.prepare('SELECT * FROM notifications WHERE user_id = ? AND notification_type = ?').bind('u5', 'household_invite').first();
       expect(n).not.toBeNull();
       expect(n!.message).toContain('Admin');
     });
