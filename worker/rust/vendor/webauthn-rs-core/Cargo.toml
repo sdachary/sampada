@@ -1,0 +1,121 @@
+# Local vendored copy of `webauthn-rs-core` 0.6.3 (crates.io), patched for
+# wasm32. See README.md in this directory for why, and the file headers of
+# `src/core.rs` and `src/interface.rs` for the MPL-2.0 modification notice.
+#
+# The dependency versions below are the ones the published 0.6.3 crate
+# declares, so the rest of the tree resolves exactly as it did before the
+# patch. Only the source of this crate changes.
+
+[package]
+edition = "2021"
+rust-version = "1.89"
+name = "webauthn-rs-core"
+version = "0.6.3"
+authors = [
+    "William Brown <william@blackhats.net.au>",
+    "Michael Farrell <micolous+git@gmail.com>",
+    "James Hodgkinson <james@terminaloutcomes.com>",
+]
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Webauthn Cryptographic Operation Handling"
+homepage = "https://github.com/kanidm/webauthn-rs"
+readme = "README.md"
+keywords = [
+    "webauthn",
+    "authentication",
+]
+categories = [
+    "authentication",
+    "web-programming",
+]
+license = "MPL-2.0"
+repository = "https://github.com/kanidm/webauthn-rs"
+publish = false
+
+[package.metadata.docs.rs]
+rustdoc-args = [
+    "--cfg",
+    "docsrs",
+]
+
+[features]
+default = []
+
+[lib]
+name = "webauthn_rs_core"
+path = "src/lib.rs"
+
+[dependencies.base64]
+version = "0.21"
+
+[dependencies.crypto-glue]
+version = "^0.2.3"
+
+[dependencies.der-parser]
+version = "10.0"
+
+[dependencies.hex]
+version = "0.4.3"
+
+[dependencies.nom]
+version = "7.1"
+
+[dependencies.rand]
+version = "0.10.1"
+
+[dependencies.rand_chacha]
+version = "0.10.0"
+
+[dependencies.serde]
+version = "^1.0.228"
+features = ["derive"]
+
+[dependencies.serde_cbor_2]
+version = "0.13.0"
+
+[dependencies.serde_json]
+version = "^1.0.145"
+
+[dependencies.serde_with]
+version = "3.16.1"
+features = [
+    "base64",
+    "macros",
+]
+
+[dependencies.thiserror]
+version = "^1.0.69"
+
+[dependencies.tracing]
+version = "^0.1.43"
+
+[dependencies.url]
+version = "2"
+features = ["serde"]
+
+[dependencies.uuid]
+version = "^1.19.0"
+features = ["serde"]
+
+[dependencies.webauthn-attestation-ca]
+version = "=0.6.3"
+
+[dependencies.webauthn-rs-proto]
+version = "=0.6.3"
+features = ["origin"]
+
+[dev-dependencies.hex-literal]
+version = "1.1"
+
+[dev-dependencies.tracing-subscriber]
+version = "0.3"
+features = [
+    "env-filter",
+    "std",
+    "fmt",
+]

@@ -476,7 +476,11 @@ async fn verify_passkey_auth(
         .finish_passkey_authentication(credential, &auth_state)
         .map_err(|e| AppError::WebAuthn(e.to_string()))?;
 
-    let webauthn_id = String::from_utf8_lossy(result.cred_id()).into_owned();
+    // Hex, like `passkey_webauthn_id`: the stored `webauthn_id` is the hex of
+    // the credential ID bytes, so the lookup has to encode it the same way.
+    // `from_utf8_lossy` here produced a string that never matched the stored
+    // one, and every passkey sign-in failed with "credential not registered".
+    let webauthn_id = crate::crypto::hex_encode(result.cred_id());
     let stored = sqlx::query_as::<_, SignCountRow>(
         "SELECT sign_count FROM webauthn_credentials WHERE user_id = ? AND webauthn_id = ?"
     )
@@ -1176,6 +1180,27 @@ mod tests {
         assert_eq!(json["lastName"], "L");
         assert_eq!(json["onboarded"], true);
         assert!(json.get("first_name").is_none());
+    }
+
+    /// The stored `webauthn_id` is the hex of the credential ID bytes, and
+    /// the sign-in lookup has to encode it the same way. It did not: the
+    /// lookup used `from_utf8_lossy` on the raw bytes while the store wrote
+    /// hex, so no row ever matched and every passkey sign-in failed with
+    /// "credential not registered for this user".
+    ///
+    /// The bytes here are deliberately not valid UTF-8: that is what a real
+    /// credential ID looks like, and it is exactly the case where the lossy
+    /// conversion differs from the hex encoding.
+    #[test]
+    fn the_credential_id_lookup_uses_the_stored_encoding() {
+        let credential_id = [0xf0u8, 0x9f, 0x92, 0xa9, 0x00, 0x01, 0xfe, 0xff];
+        let stored = crate::crypto::hex_encode(&credential_id);
+        assert_eq!(stored, "f09f92a90001feff");
+
+        // The lossy conversion the lookup used to do: it replaces every
+        // invalid sequence with U+FFFD, so it can never equal the hex.
+        let lossy = String::from_utf8_lossy(&credential_id).into_owned();
+        assert_ne!(lossy, stored);
     }
 }
 
