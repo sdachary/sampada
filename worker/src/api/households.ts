@@ -17,28 +17,28 @@ router.use('*', originGuard, requireAuth);
 
 type Ctx = AppContext;
 
-type HouseholdRow = {
+export type HouseholdRow = {
   id: string; name: string; currency: string; description: string | null; created_at: string;
 };
 
-type MembershipRow = {
+export type MembershipRow = {
   id: string; household_id: string; user_id: string; role: string;
   invite_status: string; joined_at: string | null; created_at: string;
 };
 
-type MembershipUserRow = MembershipRow & {
+export type MembershipUserRow = MembershipRow & {
   first_name: string | null; last_name: string | null; email: string;
 };
 
-const round4 = (x: number): number => Math.round(x * 10000) / 10000;
+export const round4 = (x: number): number => Math.round(x * 10000) / 10000;
 
-const fullName = (u: { first_name: string | null; last_name: string | null }): string =>
+export const fullName = (u: { first_name: string | null; last_name: string | null }): string =>
   [u.first_name, u.last_name].filter((s): s is string => s != null).join(' ');
 
-const HOUSEHOLD_COLS = 'id, name, currency, description, created_at';
-const HOUSEHOLD_COLS_H = `h.${HOUSEHOLD_COLS.split(', ').join(', h.')}`;
+export const HOUSEHOLD_COLS = 'id, name, currency, description, created_at';
+export const HOUSEHOLD_COLS_H = `h.${HOUSEHOLD_COLS.split(', ').join(', h.')}`;
 
-async function findHousehold(c: Ctx, householdId: string, userId: string): Promise<HouseholdRow | null> {
+export async function findHousehold(c: Ctx, householdId: string, userId: string): Promise<HouseholdRow | null> {
   // Rails: current_user.households.find(id) — any membership (pending included).
   return c.env.DB.prepare(
     `SELECT ${HOUSEHOLD_COLS_H}
@@ -47,13 +47,13 @@ async function findHousehold(c: Ctx, householdId: string, userId: string): Promi
   ).bind(householdId, userId).first<HouseholdRow>();
 }
 
-async function findMembership(c: Ctx, householdId: string, userId: string): Promise<MembershipRow | null> {
+export async function findMembership(c: Ctx, householdId: string, userId: string): Promise<MembershipRow | null> {
   return c.env.DB.prepare(
     'SELECT id, household_id, user_id, role, invite_status, joined_at, created_at FROM household_memberships WHERE household_id = ? AND user_id = ? LIMIT 1',
   ).bind(householdId, userId).first<MembershipRow>();
 }
 
-async function householdSummary(c: Ctx, h: HouseholdRow) {
+export async function householdSummary(c: Ctx, h: HouseholdRow) {
   // h.members.count — all memberships, including pending (Rails association).
   const count = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM household_memberships WHERE household_id = ?')
     .bind(h.id).first<{ n: number | null }>();
@@ -63,22 +63,22 @@ async function householdSummary(c: Ctx, h: HouseholdRow) {
   };
 }
 
-/** ExchangeRateService#convert + the dashboard's `|| amount` fallback. */
-async function convert(c: Ctx, amount: number, from: string | null, to: string): Promise<number> {
+/** ExchangeRateService#convert + the dashboard's `|| amount` fallback — exported for tests. */
+export async function convert(c: Ctx, amount: number, from: string | null, to: string): Promise<number> {
   if (!from || from === to) return amount;
   return round4(await convertAmount(c.env, amount, from, to));
 }
 
-/** Portfolio#total_value — shares * current_price, nulls as 0, NOT FX-converted. */
-async function portfolioValue(c: Ctx, portfolioId: string): Promise<number> {
+/** Portfolio#total_value — shares * current_price, nulls as 0, NOT FX-converted — exported for tests. */
+export async function portfolioValue(c: Ctx, portfolioId: string): Promise<number> {
   const row = await c.env.DB.prepare(
     'SELECT COALESCE(SUM(COALESCE(shares, 0) * COALESCE(current_price, 0)), 0) AS total FROM investments WHERE portfolio_id = ?',
   ).bind(portfolioId).first<{ total: number | null }>();
   return num(row?.total);
 }
 
-/** RecurringExpense#monthly_amount — nil for unknown frequencies (treated as 0). */
-function monthlyAmount(amount: number, frequency: string | null): number {
+/** RecurringExpense#monthly_amount — nil for unknown frequencies (treated as 0) — exported for tests. */
+export function monthlyAmount(amount: number, frequency: string | null): number {
   switch (frequency) {
     case 'weekly': return amount * 4.33;
     case 'monthly': case 'daily': return amount;
@@ -88,9 +88,8 @@ function monthlyAmount(amount: number, frequency: string | null): number {
   }
 }
 
-/** HouseholdDashboardService#member_finances (transactions key omitted: the
- *  dashboard's member_summaries never reads it). */
-async function memberFinances(c: Ctx, userId: string, base: string) {
+/** HouseholdDashboardService#member_finances — exported for tests. */
+export async function memberFinances(c: Ctx, userId: string, base: string) {
   const debts = await c.env.DB.prepare('SELECT amount, paid_amount, currency_code FROM debts WHERE user_id = ?')
     .bind(userId).all<{ amount: number | null; paid_amount: number | null; currency_code: string | null }>();
   let debtTotal = 0;
@@ -110,8 +109,8 @@ async function memberFinances(c: Ctx, userId: string, base: string) {
   return { debts: debtTotal, portfolios: portfolioTotal, monthly_expenses: monthly };
 }
 
-/** HouseholdDashboardService#overview — used by both show and dashboard. */
-async function overview(c: Ctx, h: HouseholdRow) {
+/** HouseholdDashboardService#overview — used by both show and dashboard — exported for tests. */
+export async function overview(c: Ctx, h: HouseholdRow) {
   const base = h.currency || 'INR';
   const memberships = await c.env.DB.prepare(
     `SELECT m.id, m.household_id, m.user_id, m.role, m.invite_status, m.joined_at, m.created_at,
