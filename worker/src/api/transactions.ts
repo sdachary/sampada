@@ -8,11 +8,45 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../index';
 import { originGuard, requireAuth } from '../auth';
 import { CURRENCY_CODES, castDecimal, error, jsonBody, num, nowIso, parseCsvLine, round2, success, symbolFor } from './util';
+import { embedTexts } from '../embed-client';
+import { deleteVector, storeVectors } from './vectors';
 
 const router = new Hono<AppEnv>();
 router.use('*', originGuard, requireAuth);
 
 type Ctx = Parameters<typeof success>[0];
+
+type IndexableTxn = {
+  id: string; description: string; merchant: string | null; budget_category_id: string | null;
+};
+
+/** Embed description + merchant + category name and store the vector. Embedding
+ *  failures never fail the write — search simply has fewer rows to rank. */
+async function indexTransactions(c: Ctx, userId: string, rows: IndexableTxn[]): Promise<void> {
+  if (rows.length === 0) return;
+  try {
+    const texts = await Promise.all(rows.map(async (r) => {
+      let category = '';
+      if (r.budget_category_id) {
+        const row = await c.env.DB.prepare('SELECT name FROM budget_categories WHERE id = ? AND user_id = ?')
+          .bind(r.budget_category_id, userId).first<{ name: string }>();
+        category = row?.name ?? '';
+      }
+      return [r.description, r.merchant ?? '', category].filter(Boolean).join(' ').slice(0, 2000);
+    }));
+    const { vectors } = await embedTexts(c.env, texts);
+    await storeVectors(c.env.DB, userId, rows.map((r, i) => ({ id: r.id, vector: vectors[i] })));
+  } catch (e) {
+    console.warn(JSON.stringify({ event: 'embed_index_failed', count: rows.length, error: (e as Error).message }));
+  }
+}
+
+/** Keep embedding off the write's critical path; the Worker may end after the
+ *  response, so hand long work to the platform when it offers an execution ctx. */
+function scheduleIndex(c: Ctx, work: Promise<void>): void {
+  if (c.executionCtx && typeof c.executionCtx.waitUntil === 'function') c.executionCtx.waitUntil(work);
+  else void work.catch(() => {});
+}
 
 type TxnRow = {
   id: string; description: string; amount: number | null; transaction_type: string | null;
@@ -185,6 +219,12 @@ router.post('/', async (c) => {
 
   const t = await c.env.DB.prepare('SELECT * FROM transactions WHERE id = ?').bind(id)
     .first<TxnRow>();
+  scheduleIndex(c, indexTransactions(c, user.id, [{
+    id,
+    description: candidate.description!,
+    merchant: source.merchant != null ? String(source.merchant) : null,
+    budget_category_id: source.budget_category_id ? String(source.budget_category_id) : null,
+  }]));
   return c.json(transactionJson(t!), 201);
 });
 
@@ -268,6 +308,7 @@ router.delete('/:id', async (c) => {
   const result = await c.env.DB.prepare('DELETE FROM transactions WHERE id = ? AND user_id = ?')
     .bind(c.req.param('id'), user.id).run();
   if (result.meta.changes === 0) return error(c, 'Record not found', 404);
+  await deleteVector(c.env.DB, c.req.param('id'));
   return c.body(null, 204);
 });
 
@@ -299,6 +340,7 @@ router.post('/bulk_create', async (c) => {
     col(name) === -1 ? null : cells[col(name)] ?? null;
 
   let imported = 0;
+  const indexed: IndexableTxn[] = [];
   const preview: Array<Record<string, unknown>> = [];
   const errors: Array<{ row: number; error: string }> = [];
   let dataIdx = 0; // CSV.parse(headers: true) numbers DATA rows from 0; empty lines are skipped.
@@ -365,6 +407,11 @@ router.post('/bulk_create', async (c) => {
           notesCell && notesCell.trim() !== '' ? notesCell : null,
           recurring ? 1 : 0, user.id, now, now,
         ).run();
+        indexed.push({
+          id, description: desc,
+          merchant: merchantCell && merchantCell.trim() !== '' ? merchantCell : null,
+          budget_category_id: catId,
+        });
       }
       imported++;
     } catch (e) {
@@ -372,6 +419,7 @@ router.post('/bulk_create', async (c) => {
     }
   }
 
+  if (!dryRun) scheduleIndex(c, indexTransactions(c, user.id, indexed));
   return success(c, dryRun ? { dry_run: true, imported, errors, preview } : { imported, errors });
 });
 
