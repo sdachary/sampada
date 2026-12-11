@@ -132,6 +132,18 @@ curl -s -o /dev/null -w '%{http_code}\n' https://sampada.vayalabs.in/api/v1/auth
 curl -s -o /dev/null -w '%{http_code}\n' https://sampada.vayalabs.in/api/worker/api/v1/auth/verify
 # => 404
 
+# The Rust Worker reads the session cookie it issues (a bogus one proves the
+# cookie is read at all: "Session not found", not "No session cookie")
+curl -s -H 'Cookie: sampada_session=bogus' https://sampada.vayalabs.in/api/v1/auth/me
+# => {"error":"unauthorized","message":"Session not found"}
+
+# The sign-up body is camelCase, like the SPA sends it. A missing
+# adultAttested must be rejected by the 18+ gate.
+curl -s -X POST https://sampada.vayalabs.in/api/v1/auth/register/begin \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"…","firstName":"…","lastName":"…","adultAttested":true}'
+# => 200 with the flat PublicKeyCredentialCreationOptions
+
 # Frontend + headers
 curl -s -o /dev/null -w '%{http_code}\n' https://sampada.vayalabs.in/login       # => 200
 curl -sI https://sampada.vayalabs.in/ | grep -i content-security-policy
@@ -139,6 +151,23 @@ curl -sI https://sampada.vayalabs.in/ | grep -i content-security-policy
 
 For authenticated checks, use a real session cookie from a passkey/magic-link
 sign-in; do not create test users in production (signups must stay clean for UAT).
+
+**Run the whole auth surface locally before calling a change done.** The
+production checks above cannot tell a parsed Turnstile token from an ignored
+one, and no production sign-up had completed while several contract bugs were
+live. Locally (no Turnstile secret, so the gate is open) the flows are
+exercisable end to end:
+
+```bash
+cd worker && npm run db:migrate:local          # one local D1, shared by both workers
+cd worker/rust/sampada-worker-rs && npx wrangler dev --persist-to ../../.wrangler/state --var ENVIRONMENT:development
+curl -s -X POST http://localhost:8788/api/v1/auth/magic-link/request \
+  -H 'Content-Type: application/json' -d '{"email":"nobody@example.com","turnstileToken":"test"}'
+# => {"ok":true}
+```
+
+`./scripts/clean-local.sh` clears the local state, the cargo caches and the
+build output afterwards.
 
 ---
 
@@ -161,6 +190,9 @@ sign-in; do not create test users in production (signups must stay clean for UAT
 - [ ] D1 migrations applied (`npm run db:migrate:remote`)
 - [ ] `GET /api/worker/up` returns ok
 - [ ] Rust auth Worker `GET /up` returns 200 and `GET /api/v1/auth/me` returns 401
+- [ ] `GET /api/v1/auth/me` with `Cookie: sampada_session=bogus` returns 401 **Session not found** (the cookie is read)
+- [ ] `POST /api/v1/auth/register/begin` with `adultAttested: true` returns 200 with the flat WebAuthn options
+- [ ] `/api/worker/api/v1/auth/*` returns 404 (the TypeScript Worker serves no auth route)
 - [ ] Representative `/api/v1/*` route returns 401 unauthenticated (not 404)
 - [ ] `https://sampada.vayalabs.in/login` returns 200
 - [ ] CSP `connect-src` is `'self'` (no external API host)

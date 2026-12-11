@@ -2,61 +2,85 @@
 
 ## Overview
 
-Sampada is a **Cloudflare Worker API** (Hono + D1 + R2) behind a **React 19 SPA**
-built with Vite and deployed to Cloudflare Pages. There is no Rails app, Postgres
-database, Redis/Sidekiq, or shared Better-Auth service in the Sampada request path.
+Sampada is a **Cloudflare Worker API** behind a **React 19 SPA** built with Vite
+and deployed to Cloudflare Pages. There is no Rails app, Postgres database,
+Redis/Sidekiq, or shared Better-Auth service in the Sampada request path.
 The retired Rails source was removed from the repo after the cutover; git history
 retains it for rollback. Sampada follows a debt-first financial philosophy:
 **Negative → Zero → Positive**.
 
+The API runs on **two Workers**:
+
+- `sampada-api-rust` — the auth surface (`/api/v1/auth/*`), a native Rust
+  `worker::Router` (no Hono, no Tokio).
+- `sampada-api-production` — the app API (Hono), 154 endpoints across 33 routers
+  plus the cron jobs.
+
+The Rust worker is routed at `sampada.vayalabs.in/api/v1/auth/*`; the SPA calls
+it directly, same-origin. Everything else goes through the Pages proxy to the
+Hono worker. Retiring the Hono worker is the full Rust port (KAN-346) — it
+cannot be deleted while it still serves the app routes and the cron triggers.
+
 ```
 Browser → https://sampada.vayalabs.in (Cloudflare Pages SPA)
-              │  same-origin /api/worker/*
-              ▼
-        Pages Function [[path]].js  (proxy via WORKER_URL; /api/auth/* hard-404)
-              │
-              ▼
-        Worker sampada-api-production  (Hono)
-              ├── D1  sampada-db      (SQLite: data + sessions + magic links)
-              ├── R2  sampada-storage (backups / uploaded documents)
-              └── Resend REST         (magic-link + notification email)
+              │  same-origin /api/v1/auth/*        │  same-origin /api/worker/*
+              ▼                                    ▼
+        Worker sampada-api-rust (Rust)     Pages Function [[path]].js
+        worker::Router, webauthn-rs              │  (proxy via WORKER_URL)
+        D1 sampada-db (sessions, users)          ▼
+              │                        Worker sampada-api-production (Hono)
+              │                              ├── D1  sampada-db      (SQLite: data)
+              │                              ├── R2  sampada-storage (backups / documents)
+              │                              └── Resend REST         (magic-link + notifications)
+              └── Resend REST, Turnstile
 ```
+
+Both workers read and write the same D1 database and share the
+`sampada_session` cookie: the Rust worker issues it, the Hono worker reads it
+on every app route.
 
 ## Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
-| API | Cloudflare Worker, Hono 4, TypeScript (`worker/`) |
-| Database | Cloudflare D1 (SQLite), migrations `0001`–`0007` |
+| App API | Cloudflare Worker, Hono 4, TypeScript (`worker/`) |
+| Auth API | Cloudflare Worker, Rust (`worker/rust/sampada-worker-rs`), `worker` crate, `webauthn-rs` |
+| Database | Cloudflare D1 (SQLite), migrations `0001`–`0012` |
 | File storage | Cloudflare R2 (`sampada-storage`) |
-| Auth | Passkeys (`@simplewebauthn/server`) primary + magic-link recovery (Resend); D1 sessions |
-| Edge abuse control | Pages Function honeypot + Turnstile on magic-link request |
+| Auth | Passkeys (`webauthn-rs`) primary + magic-link/OTP recovery (Resend); D1 sessions |
+| Edge abuse control | Pages Function honeypot + Turnstile on the magic-link and OTP requests |
 | Background | Worker Cron Triggers (`worker/wrangler.toml`): FX sync, snapshots, deletion checks |
-| Frontend | React 19 + Vite SPA (`frontend/`), hand-rolled CSS (no Tailwind), recharts + lucide-react |
-| Rate limiting | D1-backed + origin guard in `worker/src/auth.ts` |
+| Frontend | React 19 + Vite SPA (`frontend/`), Tailwind CSS 4, recharts + lucide-react |
+| Rate limiting | In-memory fixed window + origin guard (Rust worker for auth, `worker/src/auth.ts` for the app routers) |
 | Format Support | CSV, JSON exports |
-| Testing | Vitest (Worker), node:test + Playwright + Lighthouse CI (frontend) |
+| Testing | Vitest (Worker), cargo test (Rust), node:test + Playwright + Lighthouse CI (frontend) |
 
 ## Directory Structure
 
 ```
 sampada/
-├── worker/                   # Hono Worker — the only API
+├── worker/                   # Hono Worker — the app API
 │   ├── src/
-│   │   ├── index.ts          # route registry (mounts every /api/v1/* router)
-│   │   ├── auth.ts           # originGuard, requireAuth, session cookie, passkeys
+│   │   ├── index.ts          # route registry (mounts every app /api/v1/* router)
+│   │   ├── auth.ts           # originGuard, requireAuth, session reader (auth routes are Rust)
 │   │   ├── api/              # one router per resource (debts, goals, dpdp, ...)
 │   │   ├── jobs/             # cron jobs (comms/deletions, FX, snapshots)
 │   │   └── email.ts          # Resend REST wrapper
-│   ├── migrations/           # D1 SQL migrations
+│   ├── migrations/           # D1 SQL migrations (0001–0012)
 │   ├── wrangler.toml         # sampada-api-production, D1/R2 bindings, vars, crons
+│   ├── rust/                 # the Rust crates
+│   │   ├── sampada-worker-rs/    # the auth worker (worker::Router)
+│   │   ├── otp-string-rs/        # leaf crates gated into the Hono worker
+│   │   ├── session-string-rs/
+│   │   ├── decrypt-string-rs/
+│   │   └── encrypt-string-rs/
 │   └── vitest tests
 ├── frontend/                 # React 19 SPA (Vite)
 │   ├── src/                  # pages/ components/ lib/ styles/
 │   ├── public/               # _headers (CSP/HSTS), sw.js, manifest, legal pages
-│   ├── functions/[[path]].js # /api/worker/* proxy; /api/auth/* hard-404
+│   ├── functions/[[path].js  # /api/worker/* proxy; /api/auth/* hard-404
 │   ├── wrangler.toml         # Cloudflare Pages config
-│   └── vite.config.js        # dev proxy → local Worker on :8787
+│   └── vite.config.js        # dev proxy: /api/worker → :8787, /api/v1/auth → :8788
 └── docs/                     # architecture, roadmap, operations docs
 ```
 
@@ -96,9 +120,12 @@ indexes and later features).
 ## Auth & Security
 
 - Sessions live in D1 (`sessions` table) via the `sampada_session` cookie; passkeys
-  are the primary sign-in. Magic-link recovery verifies Turnstile, stores a hashed
-  single-use token with ~10 min TTL, and sends via Resend.
-- Every `/api/v1/*` router runs `originGuard` + `requireAuth` from `worker/src/auth.ts`.
+  are the primary sign-in. Magic-link and OTP recovery verify Turnstile, store a
+  hashed single-use token with ~10 min TTL, and send via Resend.
+- The Rust worker owns the auth routes; `worker/src/auth.ts` keeps the origin
+  guard and the session reader that every app router runs (`requireAuth`).
+- The two workers are one system: a session issued by the Rust worker is readable
+  by the Hono worker, and the cookie name is a shared constant.
 - Secrets (`TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `D1_PROBE_TOKEN`) are Worker
   secrets / SOPS only — never in git, wikis, or Notion.
 - Frontend security headers (CSP, HSTS, XFO, nosniff) are in `frontend/public/_headers`.
@@ -107,16 +134,22 @@ indexes and later features).
 ## Configuration
 
 Worker bindings and vars are in `worker/wrangler.toml` (D1 `sampada-db`, R2
-`sampada-storage`, cron triggers). Frontend uses the same-origin default
-`VITE_API_URL=/api/worker`; Pages binding `WORKER_URL` points at the Worker and is
-load-bearing (missing → `502 Worker origin not configured`). See `.env.example`.
+`sampada-storage`, cron triggers) and `worker/rust/sampada-worker-rs/wrangler.toml`
+(D1, auth vars). Frontend uses the same-origin default `VITE_API_URL=/api/worker`;
+Pages binding `WORKER_URL` points at the Worker and is load-bearing (missing →
+`502 Worker origin not configured`). See `.env.example`.
 
 ## Deployment
 
-- Worker: `cd worker && npm run deploy` (`sampada-api-production`).
+- App Worker: `cd worker && npm run deploy` (`sampada-api-production`).
+- Auth Worker: build the wasm and deploy from `worker/rust/sampada-worker-rs`
+  (`sampada-api-rust`) — see `docs/deployment/DEPLOYMENT.md`.
 - Frontend: `npm run build` in `frontend/`, deploy the directory to Cloudflare Pages
   (`sampada.vayalabs.in`).
 - Health: `GET /api/worker/up` through the Pages proxy →
   `{"status":"ok","service":"sampada-api"}`.
+- Local dev: the Hono worker on `:8787`, the Rust worker on `:8788`, both sharing
+  one local D1 (`--persist-to ../../.wrangler/state`); `scripts/clean-local.sh`
+  clears the local state and the caches.
 - Backups: R2 `sampada-storage` objects and D1 exports are retained for rollback.
-- See `docs/DEPLOYMENT.md` for the runbook.
+- See `docs/deployment/DEPLOYMENT.md` for the runbook.
