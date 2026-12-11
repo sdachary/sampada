@@ -16,7 +16,9 @@ import {
   fullName, householdSummary, convert, portfolioValue,
   monthlyAmount, memberFinances, overview,
   findHousehold, findMembership,
+  type HouseholdRow, type MembershipRow,
 } from './households';
+import type { AppContext } from './util';
 
 const HOUSEHOLDS_SCHEMA = `
 CREATE TABLE households (
@@ -98,7 +100,11 @@ CREATE TABLE budgets (
 class D1Statement {
   constructor(private stmt: StatementSync) {}
 
-  bind(...params: unknown[]) {
+  bind(...params: unknown[]): {
+    first: <T>() => Promise<T | null>;
+    all: <T>() => Promise<{ results: T[] }>;
+    run: () => Promise<{ changes: number }>;
+  } {
     const p = params;
     return {
       first: async <T>() => {
@@ -111,7 +117,7 @@ class D1Statement {
       },
       run: async () => {
         const result = this.stmt.run(...p);
-        return { changes: result.changes };
+        return { changes: Number(result.changes) };
       },
     };
   }
@@ -130,10 +136,7 @@ class D1Database {
   }
 }
 
-type Ctx = {
-  env: { DB: D1Database };
-  get: (key: string) => { id: string };
-};
+type Ctx = AppContext;
 
 function seed(rawDb: DatabaseSync) {
   const db = new D1Database(rawDb);
@@ -179,19 +182,19 @@ function seed(rawDb: DatabaseSync) {
   addRecurring.bind('r3', null, 'h1', 10000, 'quarterly', 1).run();
 }
 
-function makeCtx(db: D1Database, userId: string): Ctx {
+function makeCtx(db: D1Database, userId: string): AppContext {
   return {
     env: { DB: db },
     get: (key: string) => (key === 'user' ? { id: userId } : null),
-  };
+  } as unknown as AppContext;
 }
 
-async function householdRow(db: D1Database, id: string) {
-  return db.prepare('SELECT id, name, currency, description, created_at FROM households WHERE id = ?').bind(id).first();
+async function householdRow(db: D1Database, id: string): Promise<HouseholdRow | null> {
+  return db.prepare('SELECT id, name, currency, description, created_at FROM households WHERE id = ?').bind(id).first<HouseholdRow>();
 }
 
-async function membershipRow(db: D1Database, householdId: string, userId: string) {
-  return db.prepare('SELECT id, household_id, user_id, role, invite_status, joined_at, created_at FROM household_memberships WHERE household_id = ? AND user_id = ?').bind(householdId, userId).first();
+async function membershipRow(db: D1Database, householdId: string, userId: string): Promise<MembershipRow | null> {
+  return db.prepare('SELECT id, household_id, user_id, role, invite_status, joined_at, created_at FROM household_memberships WHERE household_id = ? AND user_id = ?').bind(householdId, userId).first<MembershipRow>();
 }
 
 describe('fullName', () => {
@@ -403,8 +406,8 @@ describe('households SQL (node:sqlite)', () => {
       await db.prepare('DELETE FROM households WHERE id = ?').bind('h1').run();
 
       expect(await householdRow(db, 'h1')).toBeNull();
-      expect((await db.prepare('SELECT COUNT(*) AS n FROM debts WHERE household_id = ?').bind('h1').first()).n).toBe(0);
-      expect((await db.prepare('SELECT COUNT(*) AS n FROM portfolios WHERE household_id = ?').bind('h1').first()).n).toBe(0);
+      expect((await db.prepare('SELECT COUNT(*) AS n FROM debts WHERE household_id = ?').bind('h1').first<{ n: number | null }>())!.n).toBe(0);
+      expect((await db.prepare('SELECT COUNT(*) AS n FROM portfolios WHERE household_id = ?').bind('h1').first<{ n: number | null }>())!.n).toBe(0);
     });
   });
 
@@ -426,7 +429,7 @@ describe('households SQL (node:sqlite)', () => {
         'INSERT INTO notifications (id, created_at, message, notification_type, read, updated_at, user_id) VALUES (?, ?, ?, ?, NULL, ?, ?)'
       ).bind('n1', now, "You've been invited to join Family as Admin", 'household_invite', now, 'u5').run();
 
-      const n = await db.prepare('SELECT * FROM notifications WHERE user_id = ? AND notification_type = ?').bind('u5', 'household_invite').first();
+      const n = await db.prepare('SELECT * FROM notifications WHERE user_id = ? AND notification_type = ?').bind('u5', 'household_invite').first<{ message: string }>();
       expect(n).not.toBeNull();
       expect(n!.message).toContain('Admin');
     });
@@ -495,7 +498,7 @@ describe('households SQL (node:sqlite)', () => {
                 h.name, h.currency, h.description, h.created_at AS household_created_at
          FROM household_memberships m JOIN households h ON h.id = m.household_id
          WHERE m.user_id = ? AND m.invite_status = 'pending' ORDER BY m.created_at DESC`
-      ).bind('u4').all();
+      ).bind('u4').all<{ membership_id: string; household_id: string; role: string; invited_at: string; name: string; currency: string; description: string | null; household_created_at: string }>();
 
       expect(rows.results.length).toBe(1);
       expect(rows.results[0].membership_id).toBe('m4');

@@ -10,8 +10,10 @@ import { DatabaseSync, StatementSync } from 'node:sqlite';
 import {
   validateTxn, castDate, castBooleanLike, rubyToI,
   transactionJson, resolveAccount,
+  type TxnRow,
 } from './transactions';
 import { castDecimal } from './util';
+import type { AppContext } from './util';
 
 const TRANSACTIONS_SCHEMA = `
 CREATE TABLE users (
@@ -63,7 +65,11 @@ CREATE TABLE transactions (
 class D1Statement {
   constructor(private stmt: StatementSync) {}
 
-  bind(...params: unknown[]) {
+  bind(...params: unknown[]): {
+    first: <T>() => Promise<T | null>;
+    all: <T>() => Promise<{ results: T[] }>;
+    run: () => Promise<{ changes: number }>;
+  } {
     const p = params;
     return {
       first: async <T>() => {
@@ -76,7 +82,7 @@ class D1Statement {
       },
       run: async () => {
         const result = this.stmt.run(...p);
-        return { changes: result.changes };
+        return { changes: Number(result.changes) };
       },
     };
   }
@@ -95,11 +101,7 @@ class D1Database {
   }
 }
 
-type Ctx = {
-  env: { DB: D1Database };
-  get: (key: string) => { id: string };
-  executionCtx?: { waitUntil: (p: Promise<void>) => void };
-};
+type Ctx = AppContext;
 
 function seed(db: DatabaseSync) {
   const db1 = new D1Database(db);
@@ -142,9 +144,15 @@ function seed(db: DatabaseSync) {
 
 function makeCtx(db: D1Database, userId: string): Ctx {
   return {
-    env: { DB: db },
+    env: {
+      DB: db as any,
+      ENVIRONMENT: 'development',
+      RP_ID: 'localhost',
+      RP_NAME: 'Sampada',
+      ALLOWED_ORIGINS: 'http://localhost:5173',
+    },
     get: (key: string) => (key === 'user' ? { id: userId } : null),
-  };
+  } as Ctx;
 }
 
 function txnRow(db: D1Database, id: string) {
@@ -267,6 +275,7 @@ describe('transactionJson', () => {
       transaction_date: '2026-01-05', currency_code: 'INR', budget_category_id: 'cat1',
       merchant: 'Supermarket', notes: 'Weekly', recurring: 1,
       account_id: 'acc1', transfer_account_id: null, created_at: '2026-01-05',
+      user_id: 'u1',
     };
     const json = transactionJson(t);
     expect(json.id).toBe('tx1');
@@ -286,7 +295,7 @@ describe('transactionJson', () => {
     const t = { id: 'tx1', description: 'Test', amount: 100, transaction_type: 'expense',
       transaction_date: '2026-01-01', currency_code: null, budget_category_id: null,
       merchant: null, notes: null, recurring: 0, account_id: null, transfer_account_id: null,
-      created_at: '2026-01-01' };
+      created_at: '2026-01-01', user_id: 'u1' };
     const json = transactionJson(t);
     expect(json.currency_code).toBe('INR');
     expect(json.currency_symbol).toBe('₹');
@@ -383,14 +392,14 @@ describe('transactions SQL (node:sqlite)', () => {
       // Simulate the index query
       const rows = await db.prepare(
         `SELECT * FROM transactions WHERE user_id = ? ORDER BY transaction_date IS NULL DESC, transaction_date DESC, created_at DESC LIMIT ? OFFSET ?`
-      ).bind('u1', 50, 0).all();
+      ).bind('u1', 50, 0).all<TxnRow>();
       expect(rows.results.length).toBe(5); // u1 has 5 transactions in seed
     });
 
     it('filters by budget_category_id', async () => {
       const rows = await db.prepare(
         `SELECT * FROM transactions WHERE user_id = ? AND budget_category_id = ? ORDER BY transaction_date DESC, created_at DESC`
-      ).bind('u1', 'cat1').all();
+      ).bind('u1', 'cat1').all<TxnRow>();
       // tx1 and tx4 have cat1
       expect(rows.results.length).toBe(2);
       expect(rows.results[0].id).toBe('tx4'); // later created_at
@@ -400,7 +409,7 @@ describe('transactions SQL (node:sqlite)', () => {
     it('filters by transaction_type', async () => {
       const rows = await db.prepare(
         `SELECT * FROM transactions WHERE user_id = ? AND transaction_type = ? ORDER BY transaction_date DESC, created_at DESC`
-      ).bind('u1', 'income').all();
+      ).bind('u1', 'income').all<TxnRow>();
       expect(rows.results.length).toBe(1); // tx2
       expect(rows.results[0].id).toBe('tx2');
     });
@@ -408,13 +417,13 @@ describe('transactions SQL (node:sqlite)', () => {
     it('filters by date range', async () => {
       const rows = await db.prepare(
         `SELECT * FROM transactions WHERE user_id = ? AND transaction_date >= ? AND transaction_date <= ? ORDER BY transaction_date DESC`
-      ).bind('u1', '2026-01-01', '2026-01-05').all();
+      ).bind('u1', '2026-01-01', '2026-01-05').all<TxnRow>();
       // tx1: 2026-01-05, tx2: 2026-01-01, tx5: 2026-01-01
       expect(rows.results.length).toBe(3);
     });
 
     it('does not return another user\'s transactions', async () => {
-      const rows = await db.prepare('SELECT * FROM transactions WHERE user_id = ?').bind('u1').all();
+      const rows = await db.prepare('SELECT * FROM transactions WHERE user_id = ?').bind('u1').all<TxnRow>();
       expect(rows.results.every(r => r.user_id === 'u1')).toBe(true);
     });
   });
@@ -422,20 +431,20 @@ describe('transactions SQL (node:sqlite)', () => {
   describe('GET /:id (show)', () => {
     it('returns transaction by id for owner', async () => {
       const row = await db.prepare('SELECT * FROM transactions WHERE id = ? AND user_id = ?')
-        .bind('tx1', 'u1').first();
+        .bind('tx1', 'u1').first<TxnRow>();
       expect(row).not.toBeNull();
       expect(row!.id).toBe('tx1');
     });
 
     it('returns null for another user', async () => {
       const row = await db.prepare('SELECT * FROM transactions WHERE id = ? AND user_id = ?')
-        .bind('tx1', 'u2').first();
+        .bind('tx1', 'u2').first<TxnRow>();
       expect(row).toBeNull();
     });
 
     it('returns null for non-existent', async () => {
       const row = await db.prepare('SELECT * FROM transactions WHERE id = ? AND user_id = ?')
-        .bind('nonexistent', 'u1').first();
+        .bind('nonexistent', 'u1').first<TxnRow>();
       expect(row).toBeNull();
     });
   });
@@ -451,7 +460,7 @@ describe('transactions SQL (node:sqlite)', () => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind('tx-new', 'New Expense', 100, 'expense', '2026-06-15', 'INR', 'cat1', 'Shop', 'Test', 0, null, null, 'acc1', 'u1', '2026-06-15', '2026-06-15').run();
 
-      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind('tx-new').first();
+      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind('tx-new').first<TxnRow>();
       expect(row).not.toBeNull();
       expect(row!.description).toBe('New Expense');
       expect(row!.amount).toBe(100);
@@ -467,25 +476,24 @@ describe('transactions SQL (node:sqlite)', () => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind('tx-new2', 'Default Test', 200, 'expense', '2026-06-15', 'INR', null, null, null, 0, null, null, null, 'u1', '2026-06-15', '2026-06-15').run();
 
-      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind('tx-new2').first();
+      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind('tx-new2').first<TxnRow>();
       expect(row!.currency_code).toBe('INR');
       expect(row!.transaction_type).toBe('expense');
     });
 
     it('does not create transaction for another user', async () => {
       // Just verify isolation - seed has u2's tx7, and bulk_create adds one more for u2
-      const rows = await db.prepare('SELECT * FROM transactions WHERE user_id = ?').bind('u2').all();
+      const rows = await db.prepare('SELECT * FROM transactions WHERE user_id = ?').bind('u2').all<TxnRow>();
       expect(rows.results.length).toBe(2); // tx7 (seed) + bulk_create test
       expect(rows.results.some(r => r.id === 'tx7')).toBe(true);
     });
   });
 
-  describe('PUT/PATCH /:id (update)', () => {
     it('updates a transaction', async () => {
       await db.prepare('UPDATE transactions SET description = ?, amount = ?, updated_at = ? WHERE id = ? AND user_id = ?')
         .bind('Updated Groceries', 600, '2026-06-16', 'tx1', 'u1').run();
 
-      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind('tx1').first();
+      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind('tx1').first<TxnRow>();
       expect(row!.description).toBe('Updated Groceries');
       expect(row!.amount).toBe(600);
     });
@@ -494,17 +502,16 @@ describe('transactions SQL (node:sqlite)', () => {
       await db.prepare('UPDATE transactions SET description = ? WHERE id = ? AND user_id = ?')
         .bind('Hack', 'tx1', 'u2').run();
 
-      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind('tx1').first();
+      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind('tx1').first<TxnRow>();
       expect(row!.description).toBe('Groceries'); // unchanged
     });
 
     it('no-op when no permitted keys provided', async () => {
       // The updateTransaction function returns existing without UPDATE when sets.length === 0
       // This test just verifies the SQL doesn't run
-      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind('tx1').first();
+      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind('tx1').first<TxnRow>();
       expect(row).not.toBeNull();
     });
-  });
 
   describe('DELETE /:id', () => {
     it('deletes own transaction', async () => {
@@ -514,7 +521,7 @@ describe('transactions SQL (node:sqlite)', () => {
 
       await db.prepare('DELETE FROM transactions WHERE id = ? AND user_id = ?').bind(id, 'u1').run();
 
-      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind(id).first();
+      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind(id).first<TxnRow>();
       expect(row).toBeNull();
     });
 
@@ -525,7 +532,7 @@ describe('transactions SQL (node:sqlite)', () => {
 
       await db.prepare('DELETE FROM transactions WHERE id = ? AND user_id = ?').bind(id, 'u1').run();
 
-      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind(id).first();
+      const row = await db.prepare('SELECT * FROM transactions WHERE id = ?').bind(id).first<TxnRow>();
       expect(row).not.toBeNull();
     });
   });
@@ -539,7 +546,7 @@ describe('transactions SQL (node:sqlite)', () => {
         '2026-06-03,Salary,50000,income,,INR,Employer,Monthly,true',
       ].join('\n');
 
-      const cats = await db.prepare('SELECT id, name FROM budget_categories WHERE user_id = ?').bind('u1').all();
+      const cats = await db.prepare('SELECT id, name FROM budget_categories WHERE user_id = ?').bind('u1').all<{ id: string; name: string }>();
       const catMap = new Map(cats.results.map(r => [r.name.toLowerCase(), r.id]));
 
       const lines = csv.split('\n');
@@ -595,7 +602,7 @@ describe('transactions SQL (node:sqlite)', () => {
                   SUM(CASE WHEN transaction_type = 'income' THEN amount ELSE 0 END) AS income
            FROM transactions WHERE user_id = ? AND transaction_date >= ?
            GROUP BY substr(transaction_date, 1, 7)`
-      ).bind('u1', startIso).all();
+      ).bind('u1', startIso).all<{ m: string; expenses: number | null; income: number | null }>();
 
       for (const r of rows.results) {
         grouped.set(r.m, { expenses: Number(r.expenses || 0), income: Number(r.income || 0) });
