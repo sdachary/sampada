@@ -36,6 +36,9 @@ pub enum AppError {
     #[error("Service unavailable: {0}")]
     ServiceUnavailable(String),
 
+    #[error("Not implemented: {0}")]
+    NotImplemented(String),
+
     #[error("Database error: {0}")]
     Database(#[from] sqlx::Error),
 
@@ -75,6 +78,7 @@ impl AppError {
             AppError::Internal(msg) => (500, "internal_server_error", Some(msg.clone())),
             AppError::BadGateway(msg) => (502, "bad_gateway", Some(msg.clone())),
             AppError::ServiceUnavailable(msg) => (503, "service_unavailable", Some(msg.clone())),
+            AppError::NotImplemented(msg) => (501, "not_implemented", Some(msg.clone())),
             AppError::Database(e) => {
                 worker::console_error!("Database error: {}", e);
                 (500, "internal_server_error", Some("A database error occurred".to_string()))

@@ -15,7 +15,12 @@ use webauthn_rs::prelude::*;
 // Request/Response types
 // ============================================================================
 
+// The SPA sends camelCase bodies (`firstName`, `adultAttested`,
+// `turnstileToken`) — the contract the TypeScript worker had. Without
+// `rename_all` serde looks for snake_case, the attestation and the Turnstile
+// token are never seen, and every sign-up and recovery request fails.
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RegisterBeginBody {
     pub email: Option<String>,
     pub first_name: Option<String>,
@@ -41,6 +46,7 @@ pub struct LoginFinishBody {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MagicLinkRequestBody {
     pub email: Option<String>,
     pub turnstile_token: Option<String>,
@@ -52,6 +58,7 @@ pub struct MagicLinkVerifyBody {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct OtpRequestBody {
     pub email: Option<String>,
     pub code: Option<String>,
@@ -61,6 +68,9 @@ pub struct OtpRequestBody {
     pub adult_attested: Option<bool>,
 }
 
+/// The profile form is the one body the SPA sends in snake_case
+/// (`first_name`, `last_name`, `currency`) — the TypeScript worker's
+/// `ProfileBody` was snake_case too, so this one stays.
 #[derive(Deserialize)]
 pub struct ProfileBody {
     pub first_name: Option<String>,
@@ -85,14 +95,23 @@ pub struct AuthResponse {
     pub user: Option<AuthUserResponse>,
 }
 
+/// The user shape the SPA consumes.
+///
+/// CamelCase, like the TypeScript worker's `SafeUser` and the SPA's
+/// `mapWorkerUser` (`u.firstName`, `u.lastName`). `onboarded` is null when
+/// the column is null — the TypeScript worker did the same.
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AuthUserResponse {
     pub id: String,
     pub email: String,
     pub first_name: Option<String>,
     pub last_name: Option<String>,
+    pub avatar_url: Option<String>,
+    pub onboarded: Option<bool>,
+    pub theme: Option<String>,
     pub currency: Option<String>,
-    pub onboarded: bool,
+    pub timezone: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -135,7 +154,9 @@ struct UserRow {
     first_name: Option<String>,
     last_name: Option<String>,
     avatar_url: Option<String>,
-    onboarded: i64,
+    /// Null in the database for users who have not onboarded — the TypeScript
+    /// worker mapped null to null, not to false.
+    onboarded: Option<i64>,
     theme: Option<String>,
     currency: Option<String>,
     timezone: Option<String>,
@@ -157,6 +178,11 @@ struct CredentialDetailRow {
 #[derive(sqlx::FromRow)]
 struct CountRow {
     n: i64,
+}
+
+#[derive(sqlx::FromRow)]
+struct FlagValueRow {
+    value: Option<String>,
 }
 
 #[derive(sqlx::FromRow)]
@@ -313,8 +339,26 @@ fn map_user_row(row: UserRow) -> AuthUserResponse {
         email: row.email,
         first_name: row.first_name,
         last_name: row.last_name,
+        avatar_url: row.avatar_url,
+        onboarded: row.onboarded.map(|v| v == 1),
+        theme: row.theme,
         currency: row.currency,
-        onboarded: row.onboarded == 1,
+        timezone: row.timezone,
+    }
+}
+
+/// The same shape, from an already-resolved session user.
+fn user_response(user: AuthUser) -> AuthUserResponse {
+    AuthUserResponse {
+        id: user.id,
+        email: user.email,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        avatar_url: user.avatar_url,
+        onboarded: user.onboarded,
+        theme: user.theme,
+        currency: user.currency,
+        timezone: user.timezone,
     }
 }
 
@@ -322,11 +366,17 @@ const USER_COLUMNS: &str = "id, email, first_name, last_name, avatar_url, onboar
 
 async fn user_by_id(db: &crate::db::DbPool, id: &str) -> AppResult<UserRow> {
     let sql = format!("SELECT {} FROM users WHERE id = ?", USER_COLUMNS);
-    Ok(query_as_user(db, &sql, id).await?)
+    Ok(sqlx::query_as::<_, UserRow>(&sql).bind(id).fetch_one(db).await?)
 }
 
-async fn query_as_user(db: &crate::db::DbPool, sql: &str, id: &str) -> AppResult<UserRow> {
-    Ok(sqlx::query_as::<_, UserRow>(sql).bind(id).fetch_one(db).await?)
+/// The one lookup by email.
+///
+/// Every email lookup goes through here, and it always selects the full
+/// column list: a query that selects only `id` cannot decode into
+/// `UserRow`, and sqlx fails that at run time, not at compile time.
+async fn user_by_email(db: &crate::db::DbPool, email: &str) -> AppResult<Option<UserRow>> {
+    let sql = format!("SELECT {} FROM users WHERE LOWER(email) = ?", USER_COLUMNS);
+    Ok(sqlx::query_as::<_, UserRow>(&sql).bind(email).fetch_optional(db).await?)
 }
 
 #[derive(sqlx::FromRow)]
@@ -462,6 +512,26 @@ fn adult_attested(body: &RegisterBeginBody) -> bool {
     body.adult_attested.unwrap_or(false)
 }
 
+/// The `passkeys` feature flag, per user.
+///
+/// The TypeScript worker gated every `/passkeys*` route behind it (501 when
+/// off); the flag lives in the settings table as `passkeys_enabled` and is on
+/// unless the value is exactly `off`.
+async fn require_passkeys_flag(state: &AppState, user_id: &str) -> AppResult<()> {
+    let row = sqlx::query_as::<_, FlagValueRow>(
+        "SELECT value FROM settings WHERE user_id = ? AND key = ?",
+    )
+    .bind(user_id)
+    .bind("passkeys_enabled")
+    .fetch_optional(&state.db)
+    .await?;
+
+    if row.and_then(|r| r.value).as_deref() == Some("off") {
+        return Err(AppError::NotImplemented("Passkeys feature is disabled".to_string()));
+    }
+    Ok(())
+}
+
 /// POST /api/v1/auth/register/begin
 pub async fn register_begin(mut req: Request, ctx: RouteContext<AppState>) -> AppResult<Response> {
     let state = &ctx.data;
@@ -477,8 +547,7 @@ pub async fn register_begin(mut req: Request, ctx: RouteContext<AppState>) -> Ap
         return Err(AppError::BadRequest("18+ attestation required".to_string()));
     }
 
-    let existing = sqlx::query_as::<_, UserRow>("SELECT id FROM users WHERE LOWER(email) = ?")
-        .bind(&email).fetch_optional(&state.db).await?;
+    let existing = user_by_email(&state.db, &email).await?;
     let user_id = existing.as_ref().map(|r| r.id.clone()).unwrap_or_else(random_uuid);
 
     if existing.is_none() {
@@ -494,10 +563,16 @@ pub async fn register_begin(mut req: Request, ctx: RouteContext<AppState>) -> Ap
         .execute(&state.db).await?;
     }
 
+    // Exclude the credentials this user already has, by their real credential
+    // IDs — the browser compares raw ID bytes, and the stored `webauthn_id`
+    // is hex.
+    let existing_passkeys = load_passkeys(&state.db, &user_id).await?;
+    let exclude: Vec<Vec<u8>> = existing_passkeys.iter().map(|p| p.cred_id().to_vec()).collect();
+
     let (ccr, reg_state) = state.webauthn.webauthn()
         .start_passkey_registration(
             uuid::Uuid::parse_str(&user_id).map_err(|e| AppError::Crypto(e.to_string()))?,
-            &email, &email, None,
+            &email, &email, Some(exclude),
         )
         .map_err(|e| AppError::WebAuthn(e.to_string()))?;
     let state_json = serde_json::to_string(&reg_state).map_err(|e| AppError::WebAuthn(e.to_string()))?;
@@ -520,8 +595,7 @@ pub async fn register_finish(mut req: Request, ctx: RouteContext<AppState>) -> A
     let credential = body.credential
         .ok_or_else(|| AppError::BadRequest("email and credential required".to_string()))?;
 
-    let user = sqlx::query_as::<_, UserRow>("SELECT id FROM users WHERE LOWER(email) = ?")
-        .bind(&email).fetch_optional(&state.db).await?
+    let user = user_by_email(&state.db, &email).await?
         .ok_or_else(|| AppError::BadRequest("registration not started for this email".to_string()))?;
 
     finish_registration(state, &credential, "register", &user.id, "This device").await?;
@@ -548,8 +622,7 @@ pub async fn login_begin(mut req: Request, ctx: RouteContext<AppState>) -> AppRe
     // The user's own passkeys scope the allow-list, like the TypeScript
     // worker: without it the browser offers every discoverable credential on
     // the device, including another account's.
-    let user = sqlx::query_as::<_, UserRow>("SELECT id FROM users WHERE LOWER(email) = ?")
-        .bind(&email).fetch_optional(&state.db).await?;
+    let user = user_by_email(&state.db, &email).await?;
     let passkeys = match &user {
         Some(u) => load_passkeys(&state.db, &u.id).await?,
         None => Vec::new(),
@@ -577,12 +650,10 @@ pub async fn login_finish(mut req: Request, ctx: RouteContext<AppState>) -> AppR
     let credential = body.credential.ok_or_else(|| AppError::BadRequest("credential required".to_string()))?;
 
     let user_id = if let Some(email) = body.email {
-        sqlx::query_as::<_, UserRow>("SELECT id FROM users WHERE LOWER(email) = ?")
-            .bind(email.trim().to_lowercase()).fetch_optional(&state.db).await?.map(|r| r.id)
+        user_by_email(&state.db, &email.trim().to_lowercase()).await?.map(|u| u.id)
     } else if let Some(handle) = credential.response.user_handle.as_ref() {
         let handle = String::from_utf8_lossy(handle).into_owned();
-        sqlx::query_as::<_, UserRow>("SELECT id FROM users WHERE id = ?")
-            .bind(&handle).fetch_optional(&state.db).await?.map(|r| r.id)
+        user_by_id(&state.db, &handle).await.ok().map(|u| u.id)
     } else {
         None
     }.ok_or_else(|| AppError::Unauthorized("invalid credentials".to_string()))?;
@@ -613,8 +684,7 @@ pub async fn magic_link_request(mut req: Request, ctx: RouteContext<AppState>) -
         return Err(AppError::Forbidden("bot check failed".to_string()));
     }
 
-    let user = sqlx::query_as::<_, UserRow>("SELECT id, email FROM users WHERE LOWER(email) = ?")
-        .bind(&email).fetch_optional(&state.db).await?;
+    let user = user_by_email(&state.db, &email).await?;
 
     if let Some(user) = user {
         let hour_ago = (Utc::now() - chrono::Duration::hours(1)).to_rfc3339();
@@ -700,8 +770,7 @@ pub async fn otp_request(mut req: Request, ctx: RouteContext<AppState>) -> AppRe
         return Err(AppError::Forbidden("bot check failed".to_string()));
     }
 
-    let user = sqlx::query_as::<_, UserRow>("SELECT id FROM users WHERE LOWER(email) = ?")
-        .bind(&email).fetch_optional(&state.db).await?;
+    let user = user_by_email(&state.db, &email).await?;
     if user.is_none() && !body.adult_attested.unwrap_or(false) {
         return Err(AppError::BadRequest("18+ attestation required".to_string()));
     }
@@ -751,11 +820,12 @@ pub async fn otp_request(mut req: Request, ctx: RouteContext<AppState>) -> AppRe
     }
 
     query("DELETE FROM otp_codes WHERE expires_at < ?").bind(now.to_rfc3339()).execute(&state.db).await?;
-    Ok(Response::from_json(&SuccessResponse {
-        success: true,
-        data: Some(serde_json::json!({ "expiresIn": OTP_TTL_MS / 1000 })),
-        message: None,
-    })?)
+    // `{ ok: true, expiresIn }` — the TypeScript worker's shape, flat. The
+    // SPA ignores it, but the contract is the contract.
+    Ok(Response::from_json(&serde_json::json!({
+        "ok": true,
+        "expiresIn": OTP_TTL_MS / 1000,
+    }))?)
 }
 
 /// POST /api/v1/auth/otp/verify
@@ -792,8 +862,7 @@ pub async fn otp_verify(mut req: Request, ctx: RouteContext<AppState>) -> AppRes
         return Err(AppError::BadRequest("invalid code".to_string()));
     }
 
-    let user_id = if let Some(user) = sqlx::query_as::<_, UserRow>("SELECT id FROM users WHERE LOWER(email) = ?")
-        .bind(&email).fetch_optional(&state.db).await? {
+    let user_id = if let Some(user) = user_by_email(&state.db, &email).await? {
         user.id
     } else {
         if row.adult_attested_at.is_none() {
@@ -817,9 +886,13 @@ pub async fn otp_verify(mut req: Request, ctx: RouteContext<AppState>) -> AppRes
     let has_passkey = sqlx::query_as::<_, CredentialRow>("SELECT webauthn_id FROM webauthn_credentials WHERE user_id = ? LIMIT 1")
         .bind(&user_id).fetch_optional(&state.db).await?.is_some();
 
-    let mut response = Response::from_json(&AuthResponse { user: Some(map_user_row(user)) })?;
+    // `{ user, needsPasskey }` — the TypeScript worker's shape. The SPA reads
+    // `needsPasskey` to route a fresh account to the passkey registration.
+    let mut response = Response::from_json(&serde_json::json!({
+        "user": map_user_row(user),
+        "needsPasskey": !has_passkey,
+    }))?;
     set_session_cookie(response.headers(), &session_token, origin.as_deref())?;
-    response.headers().set("X-Needs-Passkey", &(!has_passkey).to_string())?;
     Ok(response)
 }
 
@@ -827,10 +900,7 @@ pub async fn otp_verify(mut req: Request, ctx: RouteContext<AppState>) -> AppRes
 pub async fn session_verify(mut req: Request, ctx: RouteContext<AppState>) -> AppResult<Response> {
     let state = &ctx.data;
     match get_auth_user(&req, state).await {
-        Ok(user) => Ok(Response::from_json(&AuthResponse { user: Some(AuthUserResponse {
-            id: user.id, email: user.email, first_name: user.first_name, last_name: user.last_name,
-            currency: user.currency, onboarded: user.onboarded.unwrap_or(false),
-        }) })?),
+        Ok(user) => Ok(Response::from_json(&AuthResponse { user: Some(user_response(user)) })?),
         Err(_) => Ok(Response::builder().with_status(401).from_json(&serde_json::json!({ "valid": false }))?),
     }
 }
@@ -838,10 +908,7 @@ pub async fn session_verify(mut req: Request, ctx: RouteContext<AppState>) -> Ap
 /// GET /api/v1/auth/me
 pub async fn get_me(mut req: Request, ctx: RouteContext<AppState>) -> AppResult<Response> {
     let user = get_auth_user(&req, &ctx.data).await?;
-    Ok(Response::from_json(&AuthResponse { user: Some(AuthUserResponse {
-        id: user.id, email: user.email, first_name: user.first_name, last_name: user.last_name,
-        currency: user.currency, onboarded: user.onboarded.unwrap_or(false),
-    }) })?)
+    Ok(Response::from_json(&AuthResponse { user: Some(user_response(user)) })?)
 }
 
 /// PATCH /api/v1/auth/profile
@@ -901,6 +968,7 @@ pub async fn logout(mut req: Request, ctx: RouteContext<AppState>) -> AppResult<
 pub async fn list_passkeys(mut req: Request, ctx: RouteContext<AppState>) -> AppResult<Response> {
     let state = &ctx.data;
     let user = get_auth_user(&req, state).await?;
+    require_passkeys_flag(state, &user.id).await?;
     let rows = sqlx::query_as::<_, CredentialDetailRow>(
         "SELECT id, label, transport, last_used_at FROM webauthn_credentials WHERE user_id = ? ORDER BY last_used_at IS NULL DESC, last_used_at DESC"
     )
@@ -914,6 +982,7 @@ pub async fn list_passkeys(mut req: Request, ctx: RouteContext<AppState>) -> App
 pub async fn delete_passkey(mut req: Request, ctx: RouteContext<AppState>) -> AppResult<Response> {
     let state = &ctx.data;
     let user = get_auth_user(&req, state).await?;
+    require_passkeys_flag(state, &user.id).await?;
     let id = ctx.param("id").cloned().unwrap_or_default();
 
     let count = sqlx::query_as::<_, CountRow>("SELECT COUNT(*) as n FROM webauthn_credentials WHERE user_id = ?")
@@ -929,24 +998,27 @@ pub async fn delete_passkey(mut req: Request, ctx: RouteContext<AppState>) -> Ap
         .ok_or_else(|| AppError::NotFound("Passkey not found".to_string()))?;
     query("DELETE FROM webauthn_credentials WHERE id = ?").bind(&row.id).execute(&state.db).await?;
 
-    Ok(Response::from_json(&SuccessResponse::<()> {
-        success: true, data: None, message: Some("Passkey removed".to_string()),
-    })?)
+    Ok(Response::from_json(&serde_json::json!({ "message": "Passkey removed" }))?)
 }
 
 /// GET /api/v1/auth/passkeys/register/options
 pub async fn passkey_register_options(mut req: Request, ctx: RouteContext<AppState>) -> AppResult<Response> {
     let state = &ctx.data;
     let user = get_auth_user(&req, state).await?;
-    let exclude = sqlx::query_as::<_, CredentialRow>("SELECT webauthn_id FROM webauthn_credentials WHERE user_id = ?")
-        .bind(&user.id).fetch_all(&state.db).await?;
+    require_passkeys_flag(state, &user.id).await?;
+
+    // Exclude the credentials this user already has, by their real credential
+    // IDs. The stored `webauthn_id` is hex, so it cannot be used here — the
+    // browser compares the raw ID bytes.
+    let existing = load_passkeys(&state.db, &user.id).await?;
+    let exclude: Vec<Vec<u8>> = existing.iter().map(|p| p.cred_id().to_vec()).collect();
 
     let (ccr, reg_state) = state.webauthn.webauthn()
         .start_passkey_registration(
             uuid::Uuid::parse_str(&user.id).map_err(|e| AppError::Crypto(e.to_string()))?,
             &user.email,
             user.first_name.as_deref().unwrap_or(&user.email),
-            Some(exclude.into_iter().map(|r| r.webauthn_id.into_bytes()).collect()),
+            Some(exclude),
         )
         .map_err(|e| AppError::WebAuthn(e.to_string()))?;
     let state_json = serde_json::to_string(&reg_state).map_err(|e| AppError::WebAuthn(e.to_string()))?;
@@ -958,6 +1030,7 @@ pub async fn passkey_register_options(mut req: Request, ctx: RouteContext<AppSta
 pub async fn passkey_register(mut req: Request, ctx: RouteContext<AppState>) -> AppResult<Response> {
     let state = &ctx.data;
     let user = get_auth_user(&req, state).await?;
+    require_passkeys_flag(state, &user.id).await?;
     let body: PasskeyRegisterBody = req.json().await?;
     let credential = body.credential.ok_or_else(|| AppError::BadRequest("credential required".to_string()))?;
 
@@ -981,14 +1054,14 @@ pub async fn passkey_register(mut req: Request, ctx: RouteContext<AppState>) -> 
 /// GET /api/v1/auth/passkeys/auth/options
 pub async fn passkey_auth_options(mut req: Request, ctx: RouteContext<AppState>) -> AppResult<Response> {
     let state = &ctx.data;
-    let _user = get_auth_user(&req, state).await?;
+    let user = get_auth_user(&req, state).await?;
+    require_passkeys_flag(state, &user.id).await?;
     let params: HashMap<String, String> = req.query()?;
     let email = params.get("email")
         .ok_or_else(|| AppError::BadRequest("Email required".to_string()))?
         .trim().to_lowercase();
 
-    let Some(user_row) = sqlx::query_as::<_, UserRow>("SELECT id FROM users WHERE LOWER(email) = ?")
-        .bind(&email).fetch_optional(&state.db).await? else {
+    let Some(user_row) = user_by_email(&state.db, &email).await? else {
         return Ok(Response::from_json(&serde_json::json!({ "allowCredentials": [] }))?);
     };
     let user_id = user_row.id;
@@ -1006,24 +1079,24 @@ pub async fn passkey_auth_options(mut req: Request, ctx: RouteContext<AppState>)
 pub async fn passkey_auth_verify(mut req: Request, ctx: RouteContext<AppState>) -> AppResult<Response> {
     let state = &ctx.data;
     let origin = get_origin_header(&req).0;
-    let _user = get_auth_user(&req, state).await?;
+    let user = get_auth_user(&req, state).await?;
+    require_passkeys_flag(state, &user.id).await?;
     let body: PasskeyAuthBody = req.json().await?;
     let email = body.email.ok_or_else(|| AppError::BadRequest("Email and credential required".to_string()))?.trim().to_lowercase();
     let credential = body.credential.ok_or_else(|| AppError::BadRequest("Email and credential required".to_string()))?;
 
-    let user_row = sqlx::query_as::<_, UserRow>("SELECT id FROM users WHERE LOWER(email) = ?")
-        .bind(&email).fetch_optional(&state.db).await?
+    let user_row = user_by_email(&state.db, &email).await?
         .ok_or_else(|| AppError::Unauthorized("Invalid credentials".to_string()))?;
 
     verify_passkey_auth(state, &credential, "passkey_auth", Some(&user_row.id), &user_row.id).await?;
 
     let token = issue_session(&state.db, &user_row.id).await?;
     let user = user_by_id(&state.db, &user_row.id).await?;
-    let mut response = Response::from_json(&SuccessResponse {
-        success: true,
-        data: Some(serde_json::json!({ "user": map_user_row(user) })),
-        message: Some("Passkey verified. Redirecting to establish session...".to_string()),
-    })?;
+    // `{ user, message }` — flat, like the TypeScript worker's `success()`.
+    let mut response = Response::from_json(&serde_json::json!({
+        "user": map_user_row(user),
+        "message": "Passkey verified. Redirecting to establish session...",
+    }))?;
     set_session_cookie(response.headers(), &token, origin.as_deref())?;
     Ok(response)
 }
@@ -1045,6 +1118,64 @@ mod tests {
         assert!(!adult_attested(&base(None)));
         assert!(!adult_attested(&base(Some(false))));
         assert!(adult_attested(&base(Some(true))));
+    }
+
+    /// The SPA sends camelCase bodies. Serde's default is snake_case, so
+    /// without `rename_all` the attestation and the Turnstile token are
+    /// silently dropped and every sign-up and recovery request fails.
+    #[test]
+    fn the_spa_camel_case_bodies_are_read() {
+        let register: RegisterBeginBody = serde_json::from_str(
+            r#"{"email":"a@b.com","firstName":"Ada","lastName":"L","adultAttested":true}"#,
+        )
+        .unwrap();
+        assert_eq!(register.first_name.as_deref(), Some("Ada"));
+        assert_eq!(register.last_name.as_deref(), Some("L"));
+        assert!(adult_attested(&register));
+
+        let magic: MagicLinkRequestBody =
+            serde_json::from_str(r#"{"email":"a@b.com","turnstileToken":"tok"}"#).unwrap();
+        assert_eq!(magic.turnstile_token.as_deref(), Some("tok"));
+
+        let otp: OtpRequestBody = serde_json::from_str(
+            r#"{"email":"a@b.com","turnstileToken":"tok","firstName":"Ada","adultAttested":true}"#,
+        )
+        .unwrap();
+        assert_eq!(otp.turnstile_token.as_deref(), Some("tok"));
+        assert_eq!(otp.first_name.as_deref(), Some("Ada"));
+        assert_eq!(otp.adult_attested, Some(true));
+    }
+
+    /// The profile form is the one snake_case body — the SPA sends
+    /// `first_name`, and so did the TypeScript worker.
+    #[test]
+    fn the_profile_body_is_snake_case() {
+        let profile: ProfileBody =
+            serde_json::from_str(r#"{"first_name":"Ada","last_name":"L","currency":"INR"}"#).unwrap();
+        assert_eq!(profile.first_name.as_deref(), Some("Ada"));
+        assert_eq!(profile.last_name.as_deref(), Some("L"));
+        assert_eq!(profile.currency.as_deref(), Some("INR"));
+    }
+
+    /// The SPA's `mapWorkerUser` reads `firstName` and `lastName`.
+    #[test]
+    fn the_user_response_is_camel_case() {
+        let user = AuthUserResponse {
+            id: "u1".to_string(),
+            email: "a@b.com".to_string(),
+            first_name: Some("Ada".to_string()),
+            last_name: Some("L".to_string()),
+            avatar_url: None,
+            onboarded: Some(true),
+            theme: Some("dark".to_string()),
+            currency: Some("INR".to_string()),
+            timezone: None,
+        };
+        let json = serde_json::to_value(&user).unwrap();
+        assert_eq!(json["firstName"], "Ada");
+        assert_eq!(json["lastName"], "L");
+        assert_eq!(json["onboarded"], true);
+        assert!(json.get("first_name").is_none());
     }
 }
 
