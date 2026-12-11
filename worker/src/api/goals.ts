@@ -23,27 +23,29 @@ type GoalRow = {
   created_at: string; updated_at: string; user_id: string;
 };
 
-const ALLOCATIONS = ['conservative', 'moderate', 'aggressive'] as const;
-const TOP_UP_FREQUENCIES = ['none', 'monthly', 'quarterly', 'yearly'];
-const PRESETS: Record<string, { equity: number; debt: number; gold: number }> = {
+export const ALLOCATIONS = ['conservative', 'moderate', 'aggressive'] as const;
+export const TOP_UP_FREQUENCIES = ['none', 'monthly', 'quarterly', 'yearly'];
+export const PRESETS: Record<string, { equity: number; debt: number; gold: number }> = {
   conservative: { equity: 30, debt: 50, gold: 20 },
   moderate: { equity: 50, debt: 30, gold: 20 },
   aggressive: { equity: 70, debt: 20, gold: 10 },
 };
 
-/** Goal#top_up_monthly. */
-function topUpMonthly(g: GoalRow): number {
+/** Goal#top_up_monthly — exported for tests. */
+export function topUpMonthly(g: GoalRow): number {
   const amount = num(g.top_up_amount);
   switch (g.top_up_frequency) {
-    case 'monthly': return amount;
+    case 'monthly':
+    case 'daily': return amount;
     case 'quarterly': return amount / 3.0;
     case 'yearly': return amount / 12.0;
+    case 'weekly': return amount * 4.33;
     default: return 0;
   }
 }
 
-/** GoalForecastService#blended_cagr. */
-function blendedCagr(
+/** GoalForecastService#blended_cagr — exported for tests. */
+export function blendedCagr(
   preset: { equity: number; debt: number; gold: number },
   equity: number, debt: number, gold: number,
 ): number {
@@ -56,8 +58,8 @@ function presetOf(allocation: string) {
   return PRESETS[allocation] ?? PRESETS.moderate;
 }
 
-/** GoalForecastService#projection (goal_json consumes projection + final_corpus). */
-function projectionOf(g: GoalRow, currentYear: number) {
+/** GoalForecastService#projection — exported for tests. */
+export function projectionOf(g: GoalRow, currentYear: number) {
   const monthly = num(g.monthly_sip);
   const topUp = topUpMonthly(g);
   const target = num(g.target_amount);
@@ -153,8 +155,8 @@ router.get('/:id/monte_carlo', async (c) => {
   });
 });
 
-/** GoalForecastService#risk_comparison (insertion order: conservative → aggressive). */
-function riskComparisonOf(g: GoalRow, currentYear: number): Record<string, unknown> {
+/** GoalForecastService#risk_comparison (insertion order: conservative → aggressive) — exported for tests. */
+export function riskComparisonOf(g: GoalRow, currentYear: number): Record<string, unknown> {
   const monthly = num(g.monthly_sip);
   const topUp = topUpMonthly(g);
   const months = (g.target_year - currentYear) * 12;
@@ -195,7 +197,8 @@ function riskComparisonOf(g: GoalRow, currentYear: number): Record<string, unkno
   return results;
 }
 
-function goalJson(g: GoalRow) {
+/** Serializes a goal with all computed fields — exported for tests. */
+export function goalJson(g: GoalRow) {
   // Rails uses Date.current (app TZ); the worker has no TZ binding, so UTC
   // matches the rest of the data routers (reports.ts).
   const currentYear = new Date().getUTCFullYear();
@@ -227,8 +230,8 @@ type Candidate = {
   top_up_frequency: string | null; currency_code: string | null;
 };
 
-/** Goal model validations, in definition order. */
-function validateGoal(v: Candidate): string[] {
+/** Goal model validations, in definition order — exported for tests. */
+export function validateGoal(v: Candidate): string[] {
   const errs: string[] = [];
   if (v.name === null || v.name.trim() === '') errs.push("Name can't be blank");
   if (v.target_amount === null) errs.push("Target amount can't be blank");
@@ -252,13 +255,15 @@ function validateGoal(v: Candidate): string[] {
   return errs;
 }
 
-function integerOf(v: unknown): number | null {
+/** Parses an integer or returns null — exported for tests. */
+export function integerOf(v: unknown): number | null {
   if (v === undefined || v === null || v === '') return null;
   const x = Number(v);
   return Number.isFinite(x) ? Math.trunc(x) : null;
 }
 
-function sourceOf(body: Record<string, unknown>): Record<string, unknown> {
+/** Extracts goal from body.goal or uses body directly — exported for tests. */
+export function sourceOf(body: Record<string, unknown>): Record<string, unknown> {
   return (body.goal as Record<string, unknown> | undefined) ?? body;
 }
 
