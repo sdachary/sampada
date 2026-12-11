@@ -3,8 +3,9 @@
 // The auth *routes* moved to the native Rust worker (`sampada-api-rust`,
 // worker/rust/sampada-worker-rs) on 2026-12-10: WebAuthn ceremonies, OTP and
 // magic-link sign-in all live there now, routed at
-// `sampada.vayalabs.in/api/v1/auth/*`. This file keeps the two guards every
-// app router still needs: the origin guard and the session reader.
+// `sampada.vayalabs.in/api/v1/auth/*`. This file keeps the request guards
+// every app router still needs: the origin guard, the session reader and the
+// rate limiter.
 //
 // The session cookie is the contract between the two workers: the Rust worker
 // issues `sampada_session`, this worker reads it and resolves the user.
@@ -84,5 +85,33 @@ export const requireAuth = async (c: Context<AppEnv>, next: Next) => {
   const user = await loadSessionUser(c);
   if (!user) return c.json({ error: 'unauthorized' }, 401);
   c.set('user', user);
+  return await next();
+};
+
+// ---------------------------------------------------------------------------
+// Rate limiting (per-isolate in-memory fixed window — darpan's house pattern)
+// ---------------------------------------------------------------------------
+
+// ponytail: per-isolate in-memory fixed window; good enough while
+// single-tenant. Swap to Durable Objects / CF WAF rules on abuse.
+const attempts = new Map<string, { count: number; resetAt: number }>();
+
+function allowAttempt(key: string, limit: number, windowMs: number): boolean {
+  const now = Date.now();
+  const entry = attempts.get(key);
+  if (!entry || now > entry.resetAt) {
+    attempts.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  entry.count += 1;
+  return entry.count <= limit;
+}
+
+/** Hono middleware: 429 after 10 requests per IP per path per minute. */
+export const rateLimit = async (c: Context<AppEnv>, next: Next) => {
+  const ip = c.req.raw.headers.get('cf-connecting-ip') ?? 'unknown';
+  if (!allowAttempt(`${c.req.path}:${ip}`, 10, 60_000)) {
+    return c.json({ error: 'too many requests' }, 429);
+  }
   return await next();
 };

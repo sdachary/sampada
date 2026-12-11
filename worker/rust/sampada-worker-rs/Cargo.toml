@@ -41,6 +41,23 @@ session-string-rs = { path = "../session-string-rs" }
 decrypt-string-rs = { path = "../decrypt-string-rs" }
 encrypt-string-rs = { path = "../encrypt-string-rs" }
 
+# `webauthn-rs-core` 0.6.3 reads the clock with `std::time::SystemTime::now()`,
+# which PANICS on `wasm32-unknown-unknown` - the Cloudflare Workers target,
+# because it has no OS clock. That panic made POST /api/v1/auth/register/finish
+# return 500 in production, so passkey sign-up was broken.
+#
+# The vendored copy swaps those two calls for `crypto_glue::time::now()`, which
+# reads the JavaScript `Date.now()` on wasm32 and is `SystemTime::now()` on
+# native targets. That is upstream's own fix (kanidm/webauthn-rs PR #607),
+# applied locally because upstream has not released it: master is still 0.6.3
+# with the bug, and PR #607 is a WIP branch at 0.6.2, which cannot satisfy
+# `webauthn-rs` 0.6.3's `webauthn-rs-core = "=0.6.3"` requirement.
+#
+# Delete this patch and the `../vendor/webauthn-rs-core` directory when
+# upstream ships the fix. See ../vendor/webauthn-rs-core/README.md.
+[patch.crates-io]
+webauthn-rs-core = { path = "../vendor/webauthn-rs-core" }
+
 [profile.release]
 lto = true
 opt-level = "z"

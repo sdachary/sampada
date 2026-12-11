@@ -829,6 +829,10 @@ export function __wbg_next_af5ac6a08bb0a717() { return handleError(function (arg
     const ret = arg0.next();
     return ret;
 }, arguments); }
+export function __wbg_now_65b44cb3d28f7f5d() { return handleError(function () {
+    const ret = Date.now();
+    return ret;
+}, arguments); }
 export function __wbg_postRequest_45b5efaea6aa34eb(arg0, arg1, arg2, arg3, arg4, arg5) {
     const ret = postRequest(getStringFromWasm0(arg0, arg1), getStringFromWasm0(arg2, arg3), getStringFromWasm0(arg4, arg5));
     return ret;

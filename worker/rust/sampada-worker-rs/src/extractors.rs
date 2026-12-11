@@ -36,7 +36,11 @@ struct SessionUserRow {
     first_name: Option<String>,
     last_name: Option<String>,
     avatar_url: Option<String>,
-    onboarded: i64,
+    /// Null for users who have not onboarded — the TypeScript worker mapped
+    /// null to null, not to false. Decoding it as a plain `i64` made every
+    /// session read fail with a database error, so GET /api/v1/auth/me was a
+    /// 500 for any user without a completed onboarding.
+    onboarded: Option<i64>,
     theme: Option<String>,
     currency: Option<String>,
     timezone: Option<String>,
@@ -102,17 +106,25 @@ pub async fn get_auth_user(req: &Request, app_state: &AppState) -> AppResult<Aut
         return Err(crate::error::AppError::Unauthorized("Session expired".to_string()));
     }
 
-    Ok(AuthUser {
+    Ok(auth_user_from_row(row))
+}
+
+/// Map a joined session+user row onto the API's user shape.
+///
+/// `onboarded` is null in the database for users who have not onboarded, and
+/// the TypeScript worker mapped null to null rather than to false.
+fn auth_user_from_row(row: SessionUserRow) -> AuthUser {
+    AuthUser {
         id: row.id,
         email: row.email,
         first_name: row.first_name,
         last_name: row.last_name,
         avatar_url: row.avatar_url,
-        onboarded: Some(row.onboarded == 1),
+        onboarded: row.onboarded.map(|v| v == 1),
         theme: row.theme,
         currency: row.currency,
         timezone: row.timezone,
-    })
+    }
 }
 
 /// Client IP from the `CF-Connecting-IP` header.
@@ -159,5 +171,30 @@ mod tests {
     fn a_missing_session_cookie_is_none() {
         assert_eq!(session_token_from(Some("foo=bar")), None);
         assert_eq!(session_token_from(None), None);
+    }
+
+    /// `users.onboarded` is NULL until the user completes onboarding, and it
+    /// is NULL for every user in production today. Decoding it as a plain
+    /// `i64` failed on the NULL, so GET /api/v1/auth/me was a 500 for every
+    /// signed-in user. The TypeScript worker mapped null to null, not false.
+    #[test]
+    fn a_null_onboarded_flag_stays_null() {
+        let row = |onboarded| SessionUserRow {
+            id: "u1".to_string(),
+            email: "a@b.com".to_string(),
+            first_name: None,
+            last_name: None,
+            avatar_url: None,
+            onboarded,
+            theme: None,
+            currency: None,
+            timezone: None,
+            expires_at: "2027-01-01T00:00:00+00:00".to_string(),
+            revoked_at: None,
+        };
+
+        assert_eq!(auth_user_from_row(row(None)).onboarded, None);
+        assert_eq!(auth_user_from_row(row(Some(0))).onboarded, Some(false));
+        assert_eq!(auth_user_from_row(row(Some(1))).onboarded, Some(true));
     }
 }
