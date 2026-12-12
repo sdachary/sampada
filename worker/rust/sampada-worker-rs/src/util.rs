@@ -281,3 +281,8 @@ pub fn n(v: Option<f64>) -> f64 {
 pub fn round4(n: f64) -> f64 {
     (n * 10000.0).round() / 10000.0
 }
+
+/// Parse JSON metadata from string (Rails JSON column, D1 stores TEXT).
+pub fn parse_metadata(raw: Option<&str>) -> Option<serde_json::Value> {
+    raw.and_then(|s| serde_json::from_str(s).ok())
+}

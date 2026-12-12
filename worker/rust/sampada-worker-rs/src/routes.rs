@@ -1,8 +1,11 @@
 //! API route modules.
 
 pub mod accounts;
+pub mod ai_settings;
+pub mod api_credentials;
 pub mod auth;
 pub mod budgets;
+pub mod conversations;
 pub mod dashboard;
 pub mod debts;
 pub mod dividend_sips;
@@ -17,6 +20,7 @@ pub mod onboarding;
 pub mod payoff_plans;
 pub mod portfolios;
 pub mod probe;
+pub mod push;
 pub mod recurring_detection;
 pub mod recurring_expenses;
 pub mod statement_imports;
@@ -190,6 +194,27 @@ pub fn create_router(state: AppState) -> Router<'static, AppState> {
         // Exports
         .get_async("/api/v1/exports", route!(exports::exports_formats))
         .get_async("/api/v1/exports/:type", route!(exports::exports_download))
+        // AI Settings
+        .get_async("/api/v1/ai_settings", route!(ai_settings::ai_settings_show))
+        .put_async("/api/v1/ai_settings", route!(ai_settings::ai_settings_update))
+        .delete_async("/api/v1/ai_settings", route!(ai_settings::ai_settings_destroy))
+        // Conversations
+        .get_async("/api/v1/conversations", route!(conversations::conversations_index))
+        .post_async("/api/v1/conversations", route!(conversations::conversations_create))
+        .get_async("/api/v1/conversations/:id", route!(conversations::conversations_show))
+        .delete_async("/api/v1/conversations/:id", route!(conversations::conversations_destroy))
+        .get_async("/api/v1/conversations/:id/messages", route!(conversations::messages_index))
+        .post_async("/api/v1/conversations/:id/messages", route!(conversations::messages_create))
+        // API Credentials
+        .get_async("/api/v1/api_credentials", route!(api_credentials::api_credentials_index))
+        .post_async("/api/v1/api_credentials", route!(api_credentials::api_credentials_create))
+        .put_async("/api/v1/api_credentials/:id", route!(api_credentials::api_credentials_update))
+        .delete_async("/api/v1/api_credentials/:id", route!(api_credentials::api_credentials_destroy))
+        // Push Subscriptions
+        .get_async("/api/v1/push_subscriptions", route!(push::push_subscriptions_index))
+        .post_async("/api/v1/push_subscriptions", route!(push::push_subscriptions_create))
+        .delete_async("/api/v1/push_subscriptions/:id", route!(push::push_subscriptions_destroy))
+        .get_async("/api/v1/push_subscriptions/vapid_public_key", route!(push::push_vapid_public_key))
         // Auth
         .post_async("/api/v1/auth/register/begin", route!(auth::register_begin))
         .post_async("/api/v1/auth/register/finish", route!(auth::register_finish))
