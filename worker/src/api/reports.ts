@@ -36,7 +36,7 @@ function ym(date: string): string {
 }
 
 /** RecurringExpense#monthly_amount (DividendSip's lacks weekly/daily). */
-function monthlyAmount(amount: number, frequency: string): number {
+export function monthlyAmount(amount: number, frequency: string): number {
   switch (frequency) {
     case 'weekly': return amount * 4.33;
     case 'monthly': case 'daily': return amount;
@@ -47,7 +47,7 @@ function monthlyAmount(amount: number, frequency: string): number {
 }
 
 /** Currency.symbol_for + Integer truncation (anomaly formatting). */
-function formatAmount(base: string, amount: number): string {
+export function formatAmount(base: string, amount: number): string {
   return `${symbolFor(base)}${Math.trunc(amount)}`;
 }
 
@@ -193,7 +193,7 @@ router.get('/annual', async (c) => {
 // GET /reports/cash_flow_forecast — CashFlowForecastService
 // ---------------------------------------------------------------------------
 
-function periodStartIso(today: string, period: string): string {
+export function periodStartIso(today: string, period: string): string {
   const [y, m, d] = today.split('-').map(Number);
   let ny = y, nm = m, nd = 1;
   if (period === 'weekly') {
@@ -212,7 +212,7 @@ function periodStartIso(today: string, period: string): string {
 
 /** Ruby Float#to_s in interpolation: round(1) values always print one decimal
  *  ("100.0% used", not "100%"). */
-function rubyFloat(v: number): string {
+export function rubyFloat(v: number): string {
   return v.toFixed(1);
 }
 
@@ -311,7 +311,7 @@ router.get('/cash_flow_forecast', async (c) => {
 // ---------------------------------------------------------------------------
 
 /** calculate_severity — ratio of the raw amount to the raw category month sum. */
-function anomalySeverity(amount: number, categoryTotal: number): number {
+export function anomalySeverity(amount: number, categoryTotal: number): number {
   if (categoryTotal <= 0) return 1;
   const ratio = amount / categoryTotal;
   if (ratio > 3) return 9;
