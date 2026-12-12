@@ -21,7 +21,7 @@ type BudgetRow = {
 };
 
 // Rails: weekly /4, monthly ×1, quarterly ×3, yearly ×12
-function periodLimit(period: string | null, monthlyLimit: number): number | null {
+export function periodLimit(period: string | null, monthlyLimit: number): number | null {
   switch (period) {
     case 'weekly': return monthlyLimit / 4;
     case 'monthly': return monthlyLimit;
@@ -32,7 +32,7 @@ function periodLimit(period: string | null, monthlyLimit: number): number | null
 }
 
 // Rails: current_period_range start = beginning_of_{week,month,quarter,year}
-function periodStart(today: string, period: string | null): string {
+export function periodStart(today: string, period: string | null): string {
   const [y, m, d] = today.split('-').map(Number);
   switch (period) {
     case 'weekly': {
@@ -66,7 +66,7 @@ async function spentThisPeriod(env: AppEnv['Bindings'], userId: string, catId: s
   return num(row?.t);
 }
 
-function budgetJson(b: BudgetRow) {
+export function budgetJson(b: BudgetRow) {
   return {
     id: b.id, budget_category_id: b.budget_category_id,
     category_name: b.budget_category_id, monthly_limit: num(b.monthly_limit),
@@ -160,10 +160,11 @@ router.post('/', async (c) => {
   const values: unknown[] = [id, user.id, now, now];
   for (const key of PERMITTED) {
     if (body[key] === undefined) continue;
-    sets.push(`${key} = ?`);
+    // INSERT lists bare column names; `key = ?` is UPDATE syntax.
+    sets.push(key);
     values.push(body[key] === null ? null : (key === 'monthly_limit' ? Number(body[key]) : body[key]));
   }
-  await c.env.DB.prepare(`INSERT INTO budgets (id, user_id, created_at, updated_at, ${sets.join(', ')}) VALUES (?, ?, ?, ?, ${sets.map(() => '?').join(', ')})`)
+  await c.env.DB.prepare(`INSERT INTO budgets (id, user_id, created_at, updated_at${sets.length ? `, ${sets.join(', ')}` : ''}) VALUES (?, ?, ?, ?${sets.map(() => ', ?').join('')})`)
     .bind(...values).run();
   const b = await c.env.DB.prepare('SELECT * FROM budgets WHERE id = ?').bind(id).first<BudgetRow>();
   return c.json(budgetJson(b!), 201);

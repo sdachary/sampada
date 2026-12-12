@@ -17,14 +17,14 @@ router.use('*', originGuard, requireAuth);
 
 type Ctx = Parameters<typeof success>[0];
 
-type PlanRow = {
+export type PlanRow = {
   id: string; name: string | null; strategy: string; extra_payment: number | null;
   months_saved: number | null; debt_free_date: string | null;
   total_interest_paid: number | null; total_interest_saved: number | null;
   schedule: string | null; currency_code: string; created_at: string;
 };
 
-type DebtRow = {
+export type DebtRow = {
   id: string; name: string; amount: number; interest_rate: number | null;
   emi_amount: number | null;
 };
@@ -39,7 +39,7 @@ async function planDebts(c: Ctx, planId: string): Promise<DebtRow[]> {
   return rows.results;
 }
 
-function planJson(p: PlanRow, debts: DebtRow[]) {
+export function planJson(p: PlanRow, debts: DebtRow[]) {
   let schedule: unknown = null;
   if (p.schedule) {
     try { schedule = JSON.parse(p.schedule); } catch { schedule = null; }
@@ -156,7 +156,7 @@ router.get('/:id', async (c) => {
 });
 
 // strategy: presence + inclusion → two full_messages when nil.
-function validatePlan(source: Record<string, unknown>): string[] {
+export function validatePlan(source: Record<string, unknown>): string[] {
   const errs: string[] = [];
   const strategy = source.strategy;
   if (strategy === undefined || strategy === null || String(strategy).trim() === '') {
