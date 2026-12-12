@@ -40,7 +40,7 @@ const FREQUENCY_BANDS: Record<string, { min: number; max: number; nominal: numbe
   yearly: { min: 355, max: 375, nominal: 365 },
 };
 
-function parseSuggestions(raw: string | null): Suggestion[] {
+export function parseSuggestions(raw: string | null): Suggestion[] {
   if (!raw) return [];
   try {
     const v = JSON.parse(raw);
@@ -50,7 +50,7 @@ function parseSuggestions(raw: string | null): Suggestion[] {
   }
 }
 
-function normalizeMerchant(raw: string | null): string {
+export function normalizeMerchant(raw: string | null): string {
   let text = (raw ?? '').toLowerCase().trim();
   if (text.startsWith('upi/')) {
     const parts = text.split('/');
@@ -62,21 +62,21 @@ function normalizeMerchant(raw: string | null): string {
   return text.split(/\s+/).filter(Boolean).join(' ');
 }
 
-function median(values: number[]): number {
+export function median(values: number[]): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-function stdDev(values: number[]): number {
+export function stdDev(values: number[]): number {
   if (values.length === 0) return 0;
   const mean = values.reduce((s, v) => s + v, 0) / values.length;
   const variance = values.reduce((s, v) => s + (v - mean) ** 2, 0) / values.length;
   return Math.sqrt(variance);
 }
 
-function frequencyFit(gap: number, band: { min: number; max: number; nominal: number }): number {
+export function frequencyFit(gap: number, band: { min: number; max: number; nominal: number }): number {
   const half = Math.max(band.nominal - band.min, band.max - band.nominal);
   if (half === 0) return 1;
   return Math.min(1, Math.max(0.5, 1 - (Math.abs(gap - band.nominal) / half) * 0.5));
