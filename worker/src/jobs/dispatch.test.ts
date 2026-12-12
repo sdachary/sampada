@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { DAILY_CRON, HALF_HOUR_CRON, jobsForCron } from './dispatch';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import {
+  DAILY_CRON, HALF_HOUR_CRON, HANDLERS, handleScheduled, jobsForCron, runJob,
+  type JobHandler, type JobName,
+} from './dispatch';
 
 const utc = (h: number, m: number, day: number): Date => {
   // day: 0 Sun .. 6 Sat — pick Nov 2026 (starts on a Sunday) so date = day + 1
@@ -50,5 +55,81 @@ describe('jobsForCron', () => {
 
   it('unknown cron patterns fire nothing', () => {
     expect(jobsForCron('* * * * *', utc(3, 0, 3))).toEqual([]);
+  });
+});
+
+describe('cron trigger config', () => {
+  it('registers exactly the two patterns the dispatcher understands', () => {
+    const toml = readFileSync(fileURLToPath(new URL('../../wrangler.toml', import.meta.url)), 'utf8');
+    expect(toml).toContain(`crons = ["${HALF_HOUR_CRON}", "${DAILY_CRON}"]`);
+    expect(jobsForCron('*/15 * * * *', utc(3, 0, 3))).toEqual([]);
+  });
+});
+
+describe('HANDLERS / runJob / handleScheduled', () => {
+  const names: JobName[] = [
+    'check_deletions', 'sync_cleaner', 'cleanup_statement_imports',
+    'purge_expired_sessions', 'purge_dead_letters', 'price_refresh',
+    'exchange_rate_sync', 'import_market_data', 'security_health_check',
+    'database_backup', 'net_worth_snapshot', 'expense_reminder_check',
+  ];
+  let originals: Record<string, JobHandler>;
+  const env = { DB: {} } as never;
+
+  beforeEach(() => {
+    originals = { ...HANDLERS };
+    for (const name of names) HANDLERS[name] = vi.fn().mockResolvedValue(undefined);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    for (const name of names) HANDLERS[name] = originals[name];
+    vi.restoreAllMocks();
+  });
+
+  it('maps every JobName to a handler', () => {
+    expect(Object.keys(HANDLERS).sort()).toEqual([...names].sort());
+  });
+
+  it('runJob passes env + now and logs ok', async () => {
+    const now = new Date('2026-06-15T00:00:00Z');
+    expect(await runJob('check_deletions', env, now)).toBe('ok');
+    expect(HANDLERS.check_deletions).toHaveBeenCalledWith(env, now);
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('"status":"ok"'));
+  });
+
+  it('runJob swallows a handler failure and logs error', async () => {
+    HANDLERS.price_refresh = vi.fn().mockRejectedValue(new Error('boom'));
+    await expect(runJob('price_refresh', env)).resolves.toBe('error');
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('"status":"error"'));
+  });
+
+  it('handleScheduled dispatches every due job for a half-hour tick', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-15T00:00:00Z')); // Monday, hour % 6 == 0
+    try {
+      const jobs = await handleScheduled(HALF_HOUR_CRON, env);
+      expect(jobs).toEqual([
+        'check_deletions', 'sync_cleaner', 'cleanup_statement_imports',
+        'purge_expired_sessions', 'purge_dead_letters', 'price_refresh',
+        'exchange_rate_sync',
+      ]);
+      for (const name of jobs as JobName[]) expect(HANDLERS[name]).toHaveBeenCalledTimes(1);
+      expect(HANDLERS.import_market_data).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('handleScheduled dispatches one job for a daily tick', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-15T03:00:00Z'));
+    try {
+      expect(await handleScheduled(DAILY_CRON, env)).toEqual(['database_backup']);
+      expect(HANDLERS.database_backup).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
