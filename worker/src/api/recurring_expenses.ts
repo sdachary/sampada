@@ -11,7 +11,7 @@ router.use('*', originGuard, requireAuth);
 
 type Ctx = Parameters<typeof success>[0];
 
-type RecurringExpenseRow = {
+export type RecurringExpenseRow = {
   id: string; name: string; amount: number | null; frequency: string;
   next_due_date: string | null; category: string | null; auto_debit: number | null;
   active: number | null; notes: string | null; created_at: string; currency_code: string;
@@ -19,7 +19,7 @@ type RecurringExpenseRow = {
 
 const FREQUENCIES = ['daily', 'weekly', 'monthly', 'quarterly', 'yearly'];
 
-function monthlyAmount(amount: number, frequency: string): number {
+export function monthlyAmount(amount: number, frequency: string): number {
   switch (frequency) {
     case 'weekly': return amount * 4.33;
     case 'monthly':
@@ -30,7 +30,7 @@ function monthlyAmount(amount: number, frequency: string): number {
   return amount;
 }
 
-function expenseJson(e: RecurringExpenseRow) {
+export function expenseJson(e: RecurringExpenseRow) {
   const amount = Number(e.amount ?? 0);
   const nextDueDays = e.next_due_date
     ? Math.round((Date.parse(e.next_due_date) - Date.parse(todayIso())) / 86400000)
