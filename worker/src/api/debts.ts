@@ -11,14 +11,14 @@ import { avalanchePlan, type PayoffDebt } from './util';
 const router = new Hono<AppEnv>();
 router.use('*', originGuard, requireAuth);
 
-type DebtRow = {
+export type DebtRow = {
   id: string; name: string; category: string | null; amount: number | null;
   interest_rate: number | null; emi_amount: number | null; due_date: string | null;
   status: string | null; paid_amount: number | null; started_at: string | null;
   notes: string | null; created_at: string; currency_code: string | null; user_id: string;
 };
 
-function debtJson(d: DebtRow) {
+export function debtJson(d: DebtRow) {
   const amount = num(d.amount);
   const paid = num(d.paid_amount);
   const interestRate = d.interest_rate === null || d.interest_rate === undefined ? null : Number(d.interest_rate);
@@ -71,13 +71,15 @@ router.post('/', async (c) => {
   const sets: string[] = [];
   const values: unknown[] = [id, user.id, String(body.name), now, now];
   const numericKeys = ['amount', 'interest_rate', 'emi_amount', 'paid_amount'];
-  for (const key of ['name', 'category', 'amount', 'interest_rate', 'emi_amount', 'due_date', 'status', 'started_at', 'paid_amount', 'notes', 'currency_code']) {
+  // INSERT column lists take bare names; `key = ?` is UPDATE syntax and
+  // SQLite rejects it. `name` is already a base column above.
+  for (const key of ['category', 'amount', 'interest_rate', 'emi_amount', 'due_date', 'status', 'started_at', 'paid_amount', 'notes', 'currency_code']) {
     if (body[key] === undefined) continue;
-    sets.push(`${key} = ?`);
+    sets.push(key);
     const v = body[key];
     values.push(numericKeys.includes(key) && v !== null ? Number(v) : (v === null ? null : v));
   }
-  const sql = `INSERT INTO debts (id, user_id, name, created_at, updated_at, ${sets.join(', ')}) VALUES (?, ?, ?, ?, ?, ${sets.map(() => '?').join(', ')})`;
+  const sql = `INSERT INTO debts (id, user_id, name, created_at, updated_at${sets.length ? `, ${sets.join(', ')}` : ''}) VALUES (?, ?, ?, ?, ?${sets.map(() => ', ?').join('')})`;
   await c.env.DB.prepare(sql).bind(...values).run();
 
   const d = await c.env.DB.prepare('SELECT * FROM debts WHERE id = ?').bind(id).first<DebtRow>();

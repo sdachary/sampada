@@ -11,14 +11,14 @@ router.use('*', originGuard, requireAuth);
 
 type Ctx = Parameters<typeof success>[0];
 
-type PolicyRow = {
+export type PolicyRow = {
   id: string; policy_type: string | null; provider_name: string | null;
   premium_amount: number | null; premium_frequency: string | null;
   coverage_amount: number | null; renewal_date: string | null; notes: string | null;
   created_at: string;
 };
 
-function policyJson(p: PolicyRow) {
+export function policyJson(p: PolicyRow) {
   return {
     id: p.id, policy_type: p.policy_type, provider_name: p.provider_name,
     premium_amount: p.premium_amount === null ? null : Number(p.premium_amount),
