@@ -5,11 +5,14 @@ pub mod auth;
 pub mod budgets;
 pub mod dashboard;
 pub mod debts;
+pub mod dividend_sips;
 pub mod goals;
 pub mod health;
 pub mod insurance_policies;
+pub mod investments;
 pub mod onboarding;
 pub mod payoff_plans;
+pub mod portfolios;
 pub mod probe;
 pub mod recurring_detection;
 pub mod recurring_expenses;
@@ -120,6 +123,29 @@ pub fn create_router(state: AppState) -> Router<'static, AppState> {
         // Onboarding
         .get_async("/api/v1/onboarding/snapshot", route!(onboarding::onboarding_snapshot))
         .post_async("/api/v1/onboarding/complete", route!(onboarding::onboarding_complete))
+        // Portfolios
+        .get_async("/api/v1/portfolios", route!(portfolios::portfolios_index))
+        .get_async("/api/v1/portfolios/:id", route!(portfolios::portfolios_show))
+        .post_async("/api/v1/portfolios", route!(portfolios::portfolios_create))
+        .put_async("/api/v1/portfolios/:id", route!(portfolios::portfolios_update))
+        .patch_async("/api/v1/portfolios/:id", route!(portfolios::portfolios_update))
+        .delete_async("/api/v1/portfolios/:id", route!(portfolios::portfolios_delete))
+        .post_async("/api/v1/portfolios/:id/rebalance", route!(portfolios::portfolios_rebalance))
+        .post_async("/api/v1/portfolios/:id/rebalance_v2", route!(portfolios::portfolios_rebalance_v2))
+        .get_async("/api/v1/portfolios/:id/rebalance_config", route!(portfolios::portfolios_rebalance_config))
+        .put_async("/api/v1/portfolios/:id/rebalance_config", route!(portfolios::portfolios_rebalance_config_update))
+        // Investments
+        .get_async("/api/v1/investments", route!(investments::investments_index))
+        .post_async("/api/v1/investments", route!(investments::investments_create))
+        .put_async("/api/v1/investments/:id", route!(investments::investments_update))
+        .delete_async("/api/v1/investments/:id", route!(investments::investments_delete))
+        // Dividend SIPs
+        .get_async("/api/v1/dividend_sips", route!(dividend_sips::dividend_sips_index))
+        .get_async("/api/v1/dividend_sips/:id", route!(dividend_sips::dividend_sips_show))
+        .post_async("/api/v1/dividend_sips", route!(dividend_sips::dividend_sips_create))
+        .put_async("/api/v1/dividend_sips/:id", route!(dividend_sips::dividend_sips_update))
+        .delete_async("/api/v1/dividend_sips/:id", route!(dividend_sips::dividend_sips_delete))
+        .get_async("/api/v1/dividend_sips/:id/suggest", route!(dividend_sips::dividend_sips_suggest))
         // Auth
         .post_async("/api/v1/auth/register/begin", route!(auth::register_begin))
         .post_async("/api/v1/auth/register/finish", route!(auth::register_finish))

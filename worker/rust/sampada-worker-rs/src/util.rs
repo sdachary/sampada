@@ -266,3 +266,18 @@ pub fn avalanche_plan(
         schedule,
     }
 }
+
+/// Option<f64> passthrough (for nullable float fields).
+pub fn nf(v: Option<f64>) -> Option<f64> {
+    v
+}
+
+/// Alias for num (coerce to number, null/undefined -> 0).
+pub fn n(v: Option<f64>) -> f64 {
+    num(v)
+}
+
+/// Round to 4 decimal places.
+pub fn round4(n: f64) -> f64 {
+    (n * 10000.0).round() / 10000.0
+}
