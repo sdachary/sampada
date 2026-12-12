@@ -37,6 +37,7 @@ figment = { version = "0.10", features = ["toml", "env"] }
 # Utilities
 anyhow = "1.0"
 thiserror = "1.0"
+futures = "0.3"
 # Local crates (the leaf ports)
 otp-string-rs = { path = "../otp-string-rs" }
 session-string-rs = { path = "../session-string-rs" }

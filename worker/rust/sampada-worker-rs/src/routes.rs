@@ -6,8 +6,11 @@ pub mod budgets;
 pub mod dashboard;
 pub mod debts;
 pub mod dividend_sips;
+pub mod dpdp;
+pub mod exports;
 pub mod goals;
 pub mod health;
+pub mod households;
 pub mod insurance_policies;
 pub mod investments;
 pub mod onboarding;
@@ -18,6 +21,7 @@ pub mod recurring_detection;
 pub mod recurring_expenses;
 pub mod statement_imports;
 pub mod transactions;
+pub mod trips;
 
 use worker::{Request, Response, Result, RouteContext, Router};
 use crate::state::AppState;
@@ -146,6 +150,46 @@ pub fn create_router(state: AppState) -> Router<'static, AppState> {
         .put_async("/api/v1/dividend_sips/:id", route!(dividend_sips::dividend_sips_update))
         .delete_async("/api/v1/dividend_sips/:id", route!(dividend_sips::dividend_sips_delete))
         .get_async("/api/v1/dividend_sips/:id/suggest", route!(dividend_sips::dividend_sips_suggest))
+        // Households
+        .get_async("/api/v1/households/pending_invites", route!(households::households_pending_invites))
+        .get_async("/api/v1/households", route!(households::households_index))
+        .post_async("/api/v1/households", route!(households::households_create))
+        .get_async("/api/v1/households/:id", route!(households::households_show))
+        .get_async("/api/v1/households/:id/dashboard", route!(households::households_dashboard))
+        .get_async("/api/v1/households/:id/members", route!(households::households_members))
+        .put_async("/api/v1/households/:id", route!(households::households_update))
+        .patch_async("/api/v1/households/:id", route!(households::households_update))
+        .delete_async("/api/v1/households/:id", route!(households::households_delete))
+        .post_async("/api/v1/households/:id/invite", route!(households::households_invite))
+        .post_async("/api/v1/households/:id/accept_invite", route!(households::households_accept_invite))
+        .post_async("/api/v1/households/:id/decline_invite", route!(households::households_decline_invite))
+        .delete_async("/api/v1/households/:id/leave", route!(households::households_leave))
+        // Trips
+        .get_async("/api/v1/trips", route!(trips::trips_index))
+        .post_async("/api/v1/trips", route!(trips::trips_create))
+        .get_async("/api/v1/trips/:id", route!(trips::trips_show))
+        .put_async("/api/v1/trips/:id", route!(trips::trips_update))
+        .patch_async("/api/v1/trips/:id", route!(trips::trips_update))
+        .delete_async("/api/v1/trips/:id", route!(trips::trips_delete))
+        .get_async("/api/v1/trips/:tripId/trip_members", route!(trips::trip_members_index))
+        .post_async("/api/v1/trips/:tripId/trip_members", route!(trips::trip_members_create))
+        .delete_async("/api/v1/trips/:tripId/trip_members/:id", route!(trips::trip_members_delete))
+        .get_async("/api/v1/trips/:tripId/trip_expenses", route!(trips::trip_expenses_index))
+        .post_async("/api/v1/trips/:tripId/trip_expenses", route!(trips::trip_expenses_create))
+        .delete_async("/api/v1/trips/:tripId/trip_expenses/:id", route!(trips::trip_expenses_delete))
+        .get_async("/api/v1/trips/:tripId/trip_settlements", route!(trips::trip_settlements_index))
+        .post_async("/api/v1/trips/:tripId/trip_settlements", route!(trips::trip_settlements_create))
+        // DPDP
+        .get_async("/api/v1/dpdp/consent", route!(dpdp::dpdp_consent_get))
+        .post_async("/api/v1/dpdp/consent", route!(dpdp::dpdp_consent_post))
+        .post_async("/api/v1/dpdp/erasure", route!(dpdp::dpdp_erasure_post))
+        .get_async("/api/v1/dpdp/deletion-requests", route!(dpdp::dpdp_deletion_requests_get))
+        .post_async("/api/v1/dpdp/cancel-deletion", route!(dpdp::dpdp_cancel_deletion_post))
+        .post_async("/api/v1/dpdp/full-export", route!(dpdp::dpdp_full_export_post))
+        .post_async("/api/v1/dpdp/grievance", route!(dpdp::dpdp_grievance_post))
+        // Exports
+        .get_async("/api/v1/exports", route!(exports::exports_formats))
+        .get_async("/api/v1/exports/:type", route!(exports::exports_download))
         // Auth
         .post_async("/api/v1/auth/register/begin", route!(auth::register_begin))
         .post_async("/api/v1/auth/register/finish", route!(auth::register_finish))
