@@ -138,3 +138,21 @@ pub fn add_months_clamped(iso: &str, months: i64) -> String {
         .format("%Y-%m-%d")
         .to_string()
 }
+
+/// Check if a feature flag is enabled for a user.
+/// Defaults to true unless explicitly set to 'off' in settings.
+pub async fn feature_flag_enabled(
+    db: &crate::db::DbPool,
+    key: &str,
+    user_id: &str,
+) -> bool {
+    let row: Option<(String,)> = sqlx::query_as(
+        "SELECT value FROM settings WHERE user_id = ? AND key = ?"
+    )
+    .bind(user_id)
+    .bind(format!("{}_enabled", key))
+    .fetch_optional(db)
+    .await
+    .unwrap_or(None);
+    row.map(|r| r.0).as_deref() != Some("off")
+}

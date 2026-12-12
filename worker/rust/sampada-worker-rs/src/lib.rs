@@ -11,6 +11,7 @@ pub mod embed_client;
 pub mod error;
 pub mod extractors;
 pub mod http;
+pub mod jobs;
 pub mod middleware;
 pub mod rate_limit;
 pub mod routes;

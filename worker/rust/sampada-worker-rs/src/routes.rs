@@ -1,9 +1,14 @@
 //! API route modules.
 
+pub mod accounts;
 pub mod auth;
+pub mod budgets;
 pub mod dashboard;
 pub mod health;
 pub mod probe;
+pub mod recurring_detection;
+pub mod recurring_expenses;
+pub mod statement_imports;
 pub mod transactions;
 
 use worker::{Request, Response, Result, RouteContext, Router};
@@ -46,6 +51,36 @@ pub fn create_router(state: AppState) -> Router<'static, AppState> {
         .delete_async("/api/v1/transactions/:id", route!(transactions::transactions_delete))
         .post_async("/api/v1/transactions/bulk_create", route!(transactions::transactions_bulk_create))
         .get_async("/api/v1/transactions/monthly_totals", route!(transactions::transactions_monthly_totals))
+        // Accounts
+        .get_async("/api/v1/accounts", route!(accounts::accounts_index))
+        .post_async("/api/v1/accounts", route!(accounts::accounts_create))
+        .patch_async("/api/v1/accounts/:id", route!(accounts::accounts_update))
+        .delete_async("/api/v1/accounts/:id", route!(accounts::accounts_delete))
+        .post_async("/api/v1/accounts/:id/transfer", route!(accounts::accounts_transfer))
+        // Budgets
+        .get_async("/api/v1/budgets", route!(budgets::budgets_index))
+        .get_async("/api/v1/budgets/overview", route!(budgets::budgets_overview))
+        .get_async("/api/v1/budgets/:id", route!(budgets::budgets_show))
+        .post_async("/api/v1/budgets", route!(budgets::budgets_create))
+        .put_async("/api/v1/budgets/:id", route!(budgets::budgets_update))
+        .patch_async("/api/v1/budgets/:id", route!(budgets::budgets_update))
+        .delete_async("/api/v1/budgets/:id", route!(budgets::budgets_delete))
+        // Recurring Expenses
+        .get_async("/api/v1/recurring_expenses", route!(recurring_expenses::recurring_expenses_index))
+        .get_async("/api/v1/recurring_expenses/calendar", route!(recurring_expenses::recurring_expenses_calendar))
+        .get_async("/api/v1/recurring_expenses/:id", route!(recurring_expenses::recurring_expenses_show))
+        .get_async("/api/v1/recurring_expenses/:id/calendar", route!(recurring_expenses::recurring_expenses_calendar_show))
+        .post_async("/api/v1/recurring_expenses", route!(recurring_expenses::recurring_expenses_create))
+        .put_async("/api/v1/recurring_expenses/:id", route!(recurring_expenses::recurring_expenses_update))
+        .delete_async("/api/v1/recurring_expenses/:id", route!(recurring_expenses::recurring_expenses_delete))
+        // Recurring Detection
+        .get_async("/api/v1/recurring_detection", route!(recurring_detection::recurring_detection_index))
+        .post_async("/api/v1/recurring_detection", route!(recurring_detection::recurring_detection_detect))
+        .put_async("/api/v1/recurring_detection/:idx", route!(recurring_detection::recurring_detection_update_suggestion))
+        // Statement Imports
+        .post_async("/api/v1/statement_imports", route!(statement_imports::statement_imports_create))
+        .get_async("/api/v1/statement_imports/:id", route!(statement_imports::statement_imports_show))
+        .post_async("/api/v1/statement_imports/:id/confirm", route!(statement_imports::statement_imports_confirm))
         // Auth
         .post_async("/api/v1/auth/register/begin", route!(auth::register_begin))
         .post_async("/api/v1/auth/register/finish", route!(auth::register_finish))
