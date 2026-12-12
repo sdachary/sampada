@@ -16,9 +16,7 @@ import {
   fullName, householdSummary, convert, portfolioValue,
   monthlyAmount, memberFinances, overview,
   findHousehold, findMembership,
-  type HouseholdRow, type MembershipRow,
 } from './households';
-import type { AppContext } from './util';
 
 const HOUSEHOLDS_SCHEMA = `
 CREATE TABLE households (
@@ -45,15 +43,6 @@ CREATE TABLE users (
   first_name TEXT,
   last_name TEXT,
   created_at TEXT NOT NULL
-);
-CREATE TABLE notifications (
-  id TEXT PRIMARY KEY,
-  created_at TEXT NOT NULL,
-  message TEXT NOT NULL,
-  notification_type TEXT NOT NULL,
-  read TEXT,
-  updated_at TEXT NOT NULL,
-  user_id TEXT NOT NULL
 );
 CREATE TABLE debts (
   id TEXT PRIMARY KEY,
@@ -82,45 +71,33 @@ CREATE TABLE recurring_expenses (
   frequency TEXT,
   active INTEGER DEFAULT 1
 );
-CREATE TABLE transactions (
-  id TEXT PRIMARY KEY,
-  user_id TEXT,
-  household_id TEXT,
-  amount NUMERIC(19,4) NOT NULL,
-  currency_code TEXT NOT NULL DEFAULT 'INR'
-);
-CREATE TABLE budgets (
-  id TEXT PRIMARY KEY,
-  user_id TEXT,
-  household_id TEXT
-);
 `;
 
 /** Wraps a node:sqlite StatementSync to provide D1-like .bind() API. */
 class D1Statement {
   constructor(private stmt: StatementSync) {}
 
-  bind(...params: unknown[]): {
-    first: <T>() => Promise<T | null>;
-    all: <T>() => Promise<{ results: T[] }>;
-    run: () => Promise<{ changes: number }>;
-  } {
-    const p = params;
-    return {
-      first: async <T>() => {
-        const row = this.stmt.get(...p) as T | null;
-        return row ?? null;
-      },
-      all: async <T>() => {
-        const rows = this.stmt.all(...p) as T[];
-        return { results: rows };
-      },
-      run: async () => {
-        const result = this.stmt.run(...p);
-        return { changes: Number(result.changes) };
-      },
-    };
+  bind(...params: unknown[]) {
+    this.boundParams = params;
+    return this;
   }
+
+  async first<T>(): Promise<T | null> {
+    const row = this.stmt.get(...(this.boundParams ?? [])) as T | null;
+    return row ?? null;
+  }
+
+  async all<T>(): Promise<{ results: T[] }> {
+    const rows = this.stmt.all(...(this.boundParams ?? [])) as T[];
+    return { results: rows };
+  }
+
+  async run(): Promise<{ changes: number }> {
+    const result = this.stmt.run(...(this.boundParams ?? []));
+    return { changes: result.changes };
+  }
+
+  private boundParams: unknown[] = [];
 }
 
 /** Wraps a node:sqlite DatabaseSync to provide D1-like .prepare() API. */
@@ -136,7 +113,10 @@ class D1Database {
   }
 }
 
-type Ctx = AppContext;
+type Ctx = {
+  env: { DB: D1Database };
+  get: (key: string) => { id: string };
+};
 
 function seed(rawDb: DatabaseSync) {
   const db = new D1Database(rawDb);
@@ -182,19 +162,19 @@ function seed(rawDb: DatabaseSync) {
   addRecurring.bind('r3', null, 'h1', 10000, 'quarterly', 1).run();
 }
 
-function makeCtx(db: D1Database, userId: string): AppContext {
+function makeCtx(db: D1Database, userId: string): Ctx {
   return {
     env: { DB: db },
     get: (key: string) => (key === 'user' ? { id: userId } : null),
-  } as unknown as AppContext;
+  };
 }
 
-async function householdRow(db: D1Database, id: string): Promise<HouseholdRow | null> {
-  return db.prepare('SELECT id, name, currency, description, created_at FROM households WHERE id = ?').bind(id).first<HouseholdRow>();
+async function householdRow(db: D1Database, id: string) {
+  return db.prepare('SELECT id, name, currency, description, created_at FROM households WHERE id = ?').bind(id).first();
 }
 
-async function membershipRow(db: D1Database, householdId: string, userId: string): Promise<MembershipRow | null> {
-  return db.prepare('SELECT id, household_id, user_id, role, invite_status, joined_at, created_at FROM household_memberships WHERE household_id = ? AND user_id = ?').bind(householdId, userId).first<MembershipRow>();
+async function membershipRow(db: D1Database, householdId: string, userId: string) {
+  return db.prepare('SELECT id, household_id, user_id, role, invite_status, joined_at, created_at FROM household_memberships WHERE household_id = ? AND user_id = ?').bind(householdId, userId).first();
 }
 
 describe('fullName', () => {
@@ -344,8 +324,8 @@ describe('households SQL (node:sqlite)', () => {
   describe('overview', () => {
     it('aggregates household dashboard data', async () => {
       const ctx = makeCtx(db, 'u1');
-      const h = await householdRow(db, 'h1');
-      const ov = await overview(ctx, h!);
+      const h = householdRow(db, 'h1')!;
+      const ov = await overview(ctx, h);
 
       expect(ov.name).toBe('Family');
       expect(ov.member_count).toBe(4);
@@ -375,11 +355,11 @@ describe('households SQL (node:sqlite)', () => {
       const now = '2026-06-15';
       const id = 'h-new';
       await db.prepare(
-        'INSERT INTO households (id, name, currency, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
-      ).bind(id, 'New House', 'USD', null, now, now).run();
+        'INSERT INTO households (id, name, currency, description, created_at, updated_at) VALUES (?, ?, ?, NULL, ?, ?)'
+      ).bind(id, 'New House', 'USD', now, now).run();
       await db.prepare(
         'INSERT INTO household_memberships (id, household_id, user_id, role, invite_status, joined_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-      ).bind('m-new', id, 'u3', 'owner', 'accepted', now, now, now).run();
+      ).bind('m-new', id, 'u3', 'owner', 'accepted', now, now, now, now).run();
 
       const h = await householdRow(db, id);
       expect(h).not.toBeNull();
@@ -397,17 +377,15 @@ describe('households SQL (node:sqlite)', () => {
     });
 
     it('DELETE household nullifies dependent tables', async () => {
-      // Delete in correct order to satisfy foreign keys
-      await db.prepare('DELETE FROM investments WHERE portfolio_id IN (SELECT id FROM portfolios WHERE household_id = ?)').bind('h1').run();
       await db.prepare('DELETE FROM debts WHERE household_id = ?').bind('h1').run();
       await db.prepare('DELETE FROM portfolios WHERE household_id = ?').bind('h1').run();
       await db.prepare('DELETE FROM recurring_expenses WHERE household_id = ?').bind('h1').run();
       await db.prepare('DELETE FROM household_memberships WHERE household_id = ?').bind('h1').run();
       await db.prepare('DELETE FROM households WHERE id = ?').bind('h1').run();
 
-      expect(await householdRow(db, 'h1')).toBeNull();
-      expect((await db.prepare('SELECT COUNT(*) AS n FROM debts WHERE household_id = ?').bind('h1').first<{ n: number | null }>())!.n).toBe(0);
-      expect((await db.prepare('SELECT COUNT(*) AS n FROM portfolios WHERE household_id = ?').bind('h1').first<{ n: number | null }>())!.n).toBe(0);
+      expect(await householdRow(db, 'h1')).toBeUndefined();
+      expect((await db.prepare('SELECT COUNT(*) AS n FROM debts WHERE household_id = ?').bind('h1').get()).n).toBe(0);
+      expect((await db.prepare('SELECT COUNT(*) AS n FROM portfolios WHERE household_id = ?').bind('h1').get()).n).toBe(0);
     });
   });
 
@@ -429,7 +407,7 @@ describe('households SQL (node:sqlite)', () => {
         'INSERT INTO notifications (id, created_at, message, notification_type, read, updated_at, user_id) VALUES (?, ?, ?, ?, NULL, ?, ?)'
       ).bind('n1', now, "You've been invited to join Family as Admin", 'household_invite', now, 'u5').run();
 
-      const n = await db.prepare('SELECT * FROM notifications WHERE user_id = ? AND notification_type = ?').bind('u5', 'household_invite').first<{ message: string }>();
+      const n = await db.prepare('SELECT * FROM notifications WHERE user_id = ? AND notification_type = ?').bind('u5', 'household_invite').get();
       expect(n).not.toBeNull();
       expect(n!.message).toContain('Admin');
     });
@@ -498,7 +476,7 @@ describe('households SQL (node:sqlite)', () => {
                 h.name, h.currency, h.description, h.created_at AS household_created_at
          FROM household_memberships m JOIN households h ON h.id = m.household_id
          WHERE m.user_id = ? AND m.invite_status = 'pending' ORDER BY m.created_at DESC`
-      ).bind('u4').all<{ membership_id: string; household_id: string; role: string; invited_at: string; name: string; currency: string; description: string | null; household_created_at: string }>();
+      ).bind('u4').all();
 
       expect(rows.results.length).toBe(1);
       expect(rows.results[0].membership_id).toBe('m4');
