@@ -2,6 +2,8 @@
 
 use sha2::{Sha256, Digest};
 use rand::{Rng, RngCore};
+use serde_json::Value;
+use chrono::NaiveDate;
 
 /// Hex-encode a byte slice (avoids pulling in an extra crate for 3 call sites).
 pub fn hex_encode(bytes: &[u8]) -> String {
@@ -10,6 +12,56 @@ pub fn hex_encode(bytes: &[u8]) -> String {
         out.push_str(&format!("{:02x}", b));
     }
     out
+}
+
+/// Coerce a serde_json::Value to a decimal (f64), returning None for null/undefined.
+pub fn cast_decimal(v: Option<Value>) -> Option<f64> {
+    match v {
+        Some(Value::Number(n)) => n.as_f64(),
+        Some(Value::String(s)) => s.parse().ok(),
+        _ => None,
+    }
+}
+
+/// Coerce a serde_json::Value to a date string (YYYY-MM-DD), returning None for null/undefined or unparseable.
+pub fn cast_date(v: Option<Value>) -> Option<String> {
+    match v {
+        Some(Value::String(s)) => {
+            let s = s.trim();
+            if s.is_empty() { return None; }
+            NaiveDate::parse_from_str(s, "%Y-%m-%d").ok().map(|d| d.to_string())
+        }
+        Some(Value::Null) => None,
+        _ => None,
+    }
+}
+
+/// Coerce a serde_json::Value to boolean (Rails-like: true/'true'/1/'1' -> true).
+pub fn cast_boolean_like(v: Option<Value>) -> bool {
+    match v {
+        Some(Value::Bool(b)) => b,
+        Some(Value::Number(n)) => n.as_u64().unwrap_or(0) != 0,
+        Some(Value::String(s)) => s == "true" || s == "1",
+        _ => false,
+    }
+}
+
+/// Ruby String#to_i: leading integer prefix, everything else -> 0.
+pub fn ruby_to_i(s: &str) -> i64 {
+    let s = s.trim_start();
+    let mut end = 0;
+    let bytes = s.as_bytes();
+    if end < bytes.len() && (bytes[end] == b'+' || bytes[end] == b'-') {
+        end += 1;
+    }
+    while end < bytes.len() && bytes[end].is_ascii_digit() {
+        end += 1;
+    }
+    if end == 0 || (end == 1 && (bytes[0] == b'+' || bytes[0] == b'-')) {
+        0
+    } else {
+        s[..end].parse().unwrap_or(0)
+    }
 }
 
 /// Generate a random token (32 bytes, hex encoded).

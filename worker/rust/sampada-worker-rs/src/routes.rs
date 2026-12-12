@@ -4,6 +4,7 @@ pub mod auth;
 pub mod dashboard;
 pub mod health;
 pub mod probe;
+pub mod transactions;
 
 use worker::{Request, Response, Result, RouteContext, Router};
 use crate::state::AppState;
@@ -36,6 +37,15 @@ pub fn create_router(state: AppState) -> Router<'static, AppState> {
         // Dashboard (requires auth)
         .get_async("/api/v1/dashboard", route!(dashboard::dashboard_get))
         .get_async("/api/v1/dashboard/projection", route!(dashboard::dashboard_projection))
+        // Transactions
+        .get_async("/api/v1/transactions", route!(transactions::transactions_index))
+        .get_async("/api/v1/transactions/:id", route!(transactions::transactions_show))
+        .post_async("/api/v1/transactions", route!(transactions::transactions_create))
+        .put_async("/api/v1/transactions/:id", route!(transactions::transactions_update))
+        .patch_async("/api/v1/transactions/:id", route!(transactions::transactions_update))
+        .delete_async("/api/v1/transactions/:id", route!(transactions::transactions_delete))
+        .post_async("/api/v1/transactions/bulk_create", route!(transactions::transactions_bulk_create))
+        .get_async("/api/v1/transactions/monthly_totals", route!(transactions::transactions_monthly_totals))
         // Auth
         .post_async("/api/v1/auth/register/begin", route!(auth::register_begin))
         .post_async("/api/v1/auth/register/finish", route!(auth::register_finish))

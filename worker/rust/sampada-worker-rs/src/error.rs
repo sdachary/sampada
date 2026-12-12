@@ -59,6 +59,9 @@ pub enum AppError {
 
     #[error("Configuration error: {0}")]
     Config(String),
+
+    #[error("Validation failed: {0:?}")]
+    ValidationFailed(Vec<String>),
 }
 
 /// Result type alias for the application.
@@ -95,6 +98,7 @@ impl AppError {
             AppError::Email(msg) => (502, "email_error", Some(msg.clone())),
             AppError::Crypto(msg) => (500, "crypto_error", Some(msg.clone())),
             AppError::Config(msg) => (500, "config_error", Some(msg.clone())),
+            AppError::ValidationFailed(errs) => (422, "unprocessable_entity", Some(errs.join(", "))),
         };
 
         Response::builder()

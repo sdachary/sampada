@@ -7,6 +7,7 @@ pub mod config;
 pub mod crypto;
 pub mod db;
 pub mod email;
+pub mod embed_client;
 pub mod error;
 pub mod extractors;
 pub mod http;
@@ -15,6 +16,7 @@ pub mod rate_limit;
 pub mod routes;
 pub mod state;
 pub mod util;
+pub mod vectors;
 pub mod webauthn;
 
 pub use state::AppState;

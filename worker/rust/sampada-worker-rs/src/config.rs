@@ -61,6 +61,14 @@ pub struct Config {
     /// Bearer token for the A8 D1 probe endpoint (Gatus)
     #[serde(default)]
     pub d1_probe_token: Option<String>,
+
+    /// Embedding API URL (for finance-embeddings tunnel)
+    #[serde(default)]
+    pub embedding_api_url: Option<String>,
+
+    /// Embedding API key (for finance-embeddings tunnel)
+    #[serde(default)]
+    pub embedding_api_key: Option<String>,
 }
 
 fn default_session_ttl() -> u64 {
@@ -116,6 +124,8 @@ impl Config {
             rate_limit_per_minute: num(env, "RATE_LIMIT_PER_MINUTE", defaults.rate_limit_per_minute),
             cookie_signing_key: s(env, "COOKIE_SIGNING_KEY"),
             d1_probe_token: s(env, "D1_PROBE_TOKEN"),
+            embedding_api_url: s(env, "EMBEDDING_API_URL"),
+            embedding_api_key: s(env, "EMBEDDING_API_KEY"),
         }
     }
 }
@@ -139,6 +149,8 @@ impl Default for Config {
             rate_limit_per_minute: default_rate_limit(),
             cookie_signing_key: None,
             d1_probe_token: None,
+            embedding_api_url: None,
+            embedding_api_key: None,
         }
     }
 }

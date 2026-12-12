@@ -2,6 +2,14 @@
 
 use chrono::Datelike;
 
+/// Currency codes supported by the application.
+pub const CURRENCY_CODES: &[&str] = &[
+    "INR", "USD", "EUR", "GBP", "JPY", "CNY", "AUD", "CAD", "CHF", "SGD",
+    "HKD", "KRW", "SEK", "NOK", "DKK", "NZD", "MXN", "BRL", "ZAR", "TRY",
+    "RUB", "PLN", "THB", "IDR", "MYR", "PHP", "CZK", "ILS", "AED", "SAR",
+    "NGN", "KES",
+];
+
 /// Round to 2 decimal places.
 pub fn round2(n: f64) -> f64 {
     (n * 100.0).round() / 100.0
@@ -64,6 +72,44 @@ pub fn symbol_for(code: Option<&str>) -> &'static str {
 /// Today's date in ISO format (YYYY-MM-DD).
 pub fn today_iso() -> String {
     chrono::Utc::now().format("%Y-%m-%d").to_string()
+}
+
+/// Current time in ISO 8601 format (RFC3339).
+pub fn now_iso() -> String {
+    chrono::Utc::now().to_rfc3339()
+}
+
+/// Parse a CSV line into fields (handles quoted fields with commas).
+pub fn parse_csv_line(line: &str) -> Vec<String> {
+    let mut fields = Vec::new();
+    let mut current = String::new();
+    let mut in_quotes = false;
+    let mut chars = line.chars().peekable();
+
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => {
+                if in_quotes && chars.peek() == Some(&'"') {
+                    current.push('"');
+                    chars.next();
+                } else {
+                    in_quotes = !in_quotes;
+                }
+            }
+            ',' if !in_quotes => {
+                fields.push(current);
+                current = String::new();
+            }
+            _ => current.push(c),
+        }
+    }
+    fields.push(current);
+    fields
+}
+
+/// Success response helper (matches Rails `render_success` envelope).
+pub fn success<T: serde::Serialize>(data: T) -> serde_json::Value {
+    serde_json::json!({ "data": data })
 }
 
 /// Add months to an ISO date string, clamping day to month end.
