@@ -1,6 +1,8 @@
 //! Utility functions ported from worker/src/api/util.ts
 
 use chrono::Datelike;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 /// Currency codes supported by the application.
 pub const CURRENCY_CODES: &[&str] = &[
@@ -155,4 +157,112 @@ pub async fn feature_flag_enabled(
     .await
     .unwrap_or(None);
     row.map(|r| r.0).as_deref() != Some("off")
+}
+
+/// Debt for payoff planning.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PayoffDebt {
+    pub id: String,
+    pub balance: f64,
+    pub interest_rate: f64,
+    pub min_payment: f64,
+}
+
+/// Options for avalanche plan calculation.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct AvalancheOptions {
+    pub extra_payment: f64,
+    pub lump_sum_amount: f64,
+    pub annual_extra: f64,
+    pub custom_extra_payments: std::collections::HashMap<i64, f64>,
+    pub strategy: String,
+}
+
+/// Result of avalanche plan calculation.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AvalancheResult {
+    pub months: i64,
+    pub total_interest: f64,
+    pub schedule: Vec<serde_json::Value>,
+}
+
+/// Avalanche (highest-interest-first) or snowball (smallest-balance-first) payoff plan.
+/// Mirrors the Ruby/TypeScript implementation exactly.
+pub fn avalanche_plan(
+    debts: Vec<PayoffDebt>,
+    opts: AvalancheOptions,
+) -> AvalancheResult {
+    let mut ordered = debts;
+    if opts.strategy == "snowball" {
+        ordered.sort_by(|a, b| a.balance.partial_cmp(&b.balance).unwrap());
+    } else {
+        ordered.sort_by(|a, b| b.interest_rate.partial_cmp(&a.interest_rate).unwrap());
+    }
+
+    let extra = opts.extra_payment;
+    let lump_sum = opts.lump_sum_amount;
+    let annual_extra = opts.annual_extra;
+    let custom = opts.custom_extra_payments;
+
+    let mut months = 0;
+    let mut total_interest = 0.0;
+    let mut schedule = Vec::new();
+    const MAX_MONTHS: i64 = 1200;
+
+    while ordered.iter().any(|d| d.balance > 0.0) && months < MAX_MONTHS {
+        months += 1;
+        let mut payment = extra;
+        let mut month_interest = 0.0;
+        let mut month_principal = 0.0;
+
+        // Find first positive index before mutable iteration
+        let first_positive_idx = ordered.iter().position(|d| d.balance > 0.0).unwrap_or(0);
+
+        for (index, debt) in ordered.iter_mut().enumerate() {
+            if debt.balance <= 0.0 { continue; }
+            let interest = debt.balance * (debt.interest_rate / 100.0 / 12.0);
+            debt.balance += interest;
+            total_interest += interest;
+            month_interest += interest;
+            let monthly_min = debt.min_payment.min(debt.balance);
+            debt.balance -= monthly_min;
+            month_principal += monthly_min;
+            if index == first_positive_idx {
+                payment += monthly_min;
+            }
+        }
+
+        let mut extra_amount = payment;
+        if months == 1 {
+            extra_amount += lump_sum;
+        }
+        if months % 12 == 0 {
+            extra_amount += annual_extra;
+        }
+        if let Some(&amt) = custom.get(&months) {
+            extra_amount += amt;
+        }
+
+        if let Some(priority_debt) = ordered.iter_mut().find(|d| d.balance > 0.0) {
+            if extra_amount > 0.0 {
+                let amount = extra_amount.min(priority_debt.balance);
+                priority_debt.balance -= amount;
+                month_principal += amount;
+            }
+        }
+
+        schedule.push(serde_json::json!({
+            "month": months,
+            "payment": round2(month_principal + month_interest),
+            "interest": round2(month_interest),
+            "principal": round2(month_principal),
+            "balance": round2(ordered.iter().map(|d| d.balance).sum()),
+        }));
+    }
+
+    AvalancheResult {
+        months,
+        total_interest: round2(total_interest),
+        schedule,
+    }
 }

@@ -4,7 +4,12 @@ pub mod accounts;
 pub mod auth;
 pub mod budgets;
 pub mod dashboard;
+pub mod debts;
+pub mod goals;
 pub mod health;
+pub mod insurance_policies;
+pub mod onboarding;
+pub mod payoff_plans;
 pub mod probe;
 pub mod recurring_detection;
 pub mod recurring_expenses;
@@ -81,6 +86,40 @@ pub fn create_router(state: AppState) -> Router<'static, AppState> {
         .post_async("/api/v1/statement_imports", route!(statement_imports::statement_imports_create))
         .get_async("/api/v1/statement_imports/:id", route!(statement_imports::statement_imports_show))
         .post_async("/api/v1/statement_imports/:id/confirm", route!(statement_imports::statement_imports_confirm))
+        // Debts
+        .get_async("/api/v1/debts", route!(debts::debts_index))
+        .get_async("/api/v1/debts/:id", route!(debts::debts_show))
+        .post_async("/api/v1/debts", route!(debts::debts_create))
+        .put_async("/api/v1/debts/:id", route!(debts::debts_update))
+        .patch_async("/api/v1/debts/:id", route!(debts::debts_update))
+        .delete_async("/api/v1/debts/:id", route!(debts::debts_delete))
+        .post_async("/api/v1/debts/:id/simulate", route!(debts::debts_simulate))
+        // Payoff Plans
+        .get_async("/api/v1/payoff_plans", route!(payoff_plans::payoff_plans_index))
+        .get_async("/api/v1/payoff_plans/:id", route!(payoff_plans::payoff_plans_show))
+        .post_async("/api/v1/payoff_plans", route!(payoff_plans::payoff_plans_create))
+        .put_async("/api/v1/payoff_plans/:id", route!(payoff_plans::payoff_plans_update))
+        .patch_async("/api/v1/payoff_plans/:id", route!(payoff_plans::payoff_plans_update))
+        .delete_async("/api/v1/payoff_plans/:id", route!(payoff_plans::payoff_plans_delete))
+        // Goals
+        .get_async("/api/v1/goals", route!(goals::goals_index))
+        .get_async("/api/v1/goals/:id", route!(goals::goals_show))
+        .post_async("/api/v1/goals", route!(goals::goals_create))
+        .put_async("/api/v1/goals/:id", route!(goals::goals_update))
+        .patch_async("/api/v1/goals/:id", route!(goals::goals_update))
+        .delete_async("/api/v1/goals/:id", route!(goals::goals_delete))
+        .get_async("/api/v1/goals/:id/monte_carlo", route!(goals::goals_monte_carlo))
+        .get_async("/api/v1/goals/:id/risk_comparison", route!(goals::goals_risk_comparison))
+        // Insurance Policies
+        .get_async("/api/v1/insurance_policies", route!(insurance_policies::insurance_policies_index))
+        .get_async("/api/v1/insurance_policies/:id", route!(insurance_policies::insurance_policies_show))
+        .post_async("/api/v1/insurance_policies", route!(insurance_policies::insurance_policies_create))
+        .put_async("/api/v1/insurance_policies/:id", route!(insurance_policies::insurance_policies_update))
+        .patch_async("/api/v1/insurance_policies/:id", route!(insurance_policies::insurance_policies_update))
+        .delete_async("/api/v1/insurance_policies/:id", route!(insurance_policies::insurance_policies_delete))
+        // Onboarding
+        .get_async("/api/v1/onboarding/snapshot", route!(onboarding::onboarding_snapshot))
+        .post_async("/api/v1/onboarding/complete", route!(onboarding::onboarding_complete))
         // Auth
         .post_async("/api/v1/auth/register/begin", route!(auth::register_begin))
         .post_async("/api/v1/auth/register/finish", route!(auth::register_finish))
