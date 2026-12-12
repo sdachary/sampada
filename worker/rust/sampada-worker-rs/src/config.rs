@@ -57,6 +57,10 @@ pub struct Config {
     /// Cookie signing key (for signed cookies)
     #[serde(default)]
     pub cookie_signing_key: Option<String>,
+
+    /// Bearer token for the A8 D1 probe endpoint (Gatus)
+    #[serde(default)]
+    pub d1_probe_token: Option<String>,
 }
 
 fn default_session_ttl() -> u64 {
@@ -111,6 +115,7 @@ impl Config {
             otp_ttl_ms: num(env, "OTP_TTL_MS", defaults.otp_ttl_ms),
             rate_limit_per_minute: num(env, "RATE_LIMIT_PER_MINUTE", defaults.rate_limit_per_minute),
             cookie_signing_key: s(env, "COOKIE_SIGNING_KEY"),
+            d1_probe_token: s(env, "D1_PROBE_TOKEN"),
         }
     }
 }
@@ -133,6 +138,7 @@ impl Default for Config {
             otp_ttl_ms: default_otp_ttl_ms(),
             rate_limit_per_minute: default_rate_limit(),
             cookie_signing_key: None,
+            d1_probe_token: None,
         }
     }
 }

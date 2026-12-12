@@ -1,7 +1,9 @@
 //! API route modules.
 
 pub mod auth;
+pub mod dashboard;
 pub mod health;
+pub mod probe;
 
 use worker::{Request, Response, Result, RouteContext, Router};
 use crate::state::AppState;
@@ -29,6 +31,11 @@ pub fn create_router(state: AppState) -> Router<'static, AppState> {
         .get_async("/up", |_: Request, _: RouteContext<AppState>| async move {
             Ok(health::health_check().await)
         })
+        // Probe (A8 — synthetic D1 probe for Gatus)
+        .get_async("/api/v1/probe/d1", route!(probe::probe_d1))
+        // Dashboard (requires auth)
+        .get_async("/api/v1/dashboard", route!(dashboard::dashboard_get))
+        .get_async("/api/v1/dashboard/projection", route!(dashboard::dashboard_projection))
         // Auth
         .post_async("/api/v1/auth/register/begin", route!(auth::register_begin))
         .post_async("/api/v1/auth/register/finish", route!(auth::register_finish))
