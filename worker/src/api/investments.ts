@@ -11,7 +11,7 @@ router.use('*', originGuard, requireAuth);
 
 type Ctx = Parameters<typeof success>[0];
 
-type InvestmentRow = {
+export type InvestmentRow = {
   id: string; portfolio_id: string; symbol: string | null; name: string | null;
   investment_type: string | null; exchange: string | null; shares: number | null;
   buy_price: number | null; current_price: number | null; dividend_yield: number | null;
@@ -19,7 +19,7 @@ type InvestmentRow = {
   rebalance_settings: string | null; created_at: string; updated_at: string;
 };
 
-function investmentJson(i: InvestmentRow) {
+export function investmentJson(i: InvestmentRow) {
   const shares = Number(i.shares ?? 0);
   const buyPrice = Number(i.buy_price ?? 0);
   const currentPrice = Number(i.current_price ?? 0);
