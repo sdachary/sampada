@@ -13,7 +13,7 @@ use chrono::Datelike;
 
 const ACCOUNT_TYPES: &[&str] = &["bank", "cash", "wallet"];
 
-const BALANCE_SQL: &str = r#"
+pub const BALANCE_SQL: &str = r#"
 WITH movements AS (
   SELECT account_id AS id,
          SUM(CASE transaction_type

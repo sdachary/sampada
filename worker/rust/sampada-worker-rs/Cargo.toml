@@ -22,9 +22,23 @@ uuid = { version = "1.0", features = ["serde", "v4", "js"] }
 # Crypto
 sha2 = "0.10"
 rand = { version = "0.9", features = ["std"] }
+rand_core = "0.6"
 # Regex for recurring detection merchant normalization
 regex = "1.10"
 getrandom = { version = "0.4", features = ["wasm_js"] }
+# URL encoding for Yahoo Finance API
+urlencoding = "2.1"
+# HTTP client for AI response (BYO provider)
+reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
+# Lazy static for handler registry
+lazy_static = "1.4"
+# Web Push crypto
+p256 = { version = "0.13", features = ["pkcs8", "ecdsa", "ecdh"] }
+aes-gcm = "0.10"
+hkdf = "0.12"
+base64 = "0.21"
+url = "2.5"
+hex = "0.4"
 # rand 0.10 pulls getrandom 0.3; enable its wasm backend too (features unify).
 getrandom_0_3 = { package = "getrandom", version = "0.3", features = ["wasm_js"] }
 # Outbound fetch glue (versions pinned by the lock file / wasm-bindgen CLI).

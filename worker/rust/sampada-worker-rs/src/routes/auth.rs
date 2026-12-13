@@ -365,8 +365,10 @@ fn user_response(user: AuthUser) -> AuthUserResponse {
 const USER_COLUMNS: &str = "id, email, first_name, last_name, avatar_url, onboarded, theme, currency, timezone";
 
 async fn user_by_id(db: &crate::db::DbPool, id: &str) -> AppResult<UserRow> {
-    let sql = format!("SELECT {} FROM users WHERE id = ?", USER_COLUMNS);
-    Ok(sqlx::query_as::<_, UserRow>(&sql).bind(id).fetch_one(db).await?)
+    Ok(sqlx::query_as::<_, UserRow>("SELECT id, email, first_name, last_name, avatar_url, onboarded, theme, currency, timezone FROM users WHERE id = ?")
+        .bind(id)
+        .fetch_one(db)
+        .await?)
 }
 
 /// The one lookup by email.
@@ -1095,7 +1097,7 @@ pub async fn passkey_auth_verify(mut req: Request, ctx: RouteContext<AppState>) 
     verify_passkey_auth(state, &credential, "passkey_auth", Some(&user_row.id), &user_row.id).await?;
 
     let token = issue_session(&state.db, &user_row.id).await?;
-    let user = user_by_id(&state.db, &user_row.id).await?;
+    let user: UserRow = user_by_id(&state.db, &user_row.id).await?;
     // `{ user, message }` — flat, like the TypeScript worker's `success()`.
     let mut response = Response::from_json(&serde_json::json!({
         "user": map_user_row(user),

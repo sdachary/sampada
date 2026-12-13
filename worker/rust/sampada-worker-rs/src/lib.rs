@@ -35,3 +35,24 @@ pub async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let state = AppState::new(config, db).map_err(|e| Error::RustError(format!("State error: {:?}", e)))?;
     create_router(state).run(req, env).await
 }
+
+/// Cron entry point: dispatch the jobs due for this trigger, then drain the
+/// queue. Mirrors the TypeScript worker's `scheduled` handler.
+#[event(scheduled)]
+pub async fn scheduled(event: ScheduledEvent, env: Env, ctx: ScheduleContext) {
+    let cron = event.cron();
+    ctx.wait_until(async move {
+        let run = async {
+            let d1 = env.d1("DB").map_err(|e| e.to_string())?;
+            let db = db::create_pool(d1).await.map_err(|e| e.to_string())?;
+            routes::dispatch::handle_scheduled(&cron, &env).await.map_err(|e| e.to_string())?;
+            routes::queue::drain_due(&db, &env, chrono::Utc::now(), 50)
+                .await
+                .map_err(|e| e.to_string())
+        }
+        .await;
+        if let Err(e) = run {
+            println!("{}", serde_json::json!({ "job": "scheduled", "error": e }));
+        }
+    });
+}
