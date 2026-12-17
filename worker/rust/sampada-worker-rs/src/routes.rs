@@ -3,6 +3,7 @@
 pub mod accounts;
 pub mod ai_settings;
 pub mod api_credentials;
+pub mod feature_flags;
 pub mod auth;
 pub mod backup;
 pub mod budgets;
@@ -206,6 +207,8 @@ pub fn create_router(state: AppState) -> Router<'static, AppState> {
         .get_async("/api/v1/ai_settings", route!(ai_settings::ai_settings_show))
         .put_async("/api/v1/ai_settings", route!(ai_settings::ai_settings_update))
         .delete_async("/api/v1/ai_settings", route!(ai_settings::ai_settings_destroy))
+        // Feature Flags
+        .get_async("/api/v1/feature_flags", route!(feature_flags::feature_flags_show))
         // Conversations
         .get_async("/api/v1/conversations", route!(conversations::conversations_index))
         .post_async("/api/v1/conversations", route!(conversations::conversations_create))
