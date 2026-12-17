@@ -8,8 +8,10 @@ Based on comparison of `worker/src/index.ts` (Hono) vs `worker/rust/sampada-work
 
 | Route | Hono Path | Status | Priority |
 |-------|-----------|--------|----------|
+| Route | Hono Path | Status | Priority |
+|-------|-----------|--------|----------|
 | `feature_flags` | `/api/v1/feature_flags` | ✅ Done | High |
-| `sectors` | `/api/v1/sectors` | ❌ Missing | High |
+| `sectors` | `/api/v1/sectors` | ✅ Done | High |
 | `reports` | `/api/v1/reports` | ❌ Missing | High |
 | `transactions/search` | `/api/v1/transactions/search` | ❌ Missing | High |
 | `transactions/embeddings/backfill` | `/api/v1/transactions/embeddings/backfill` | ❌ Missing | Medium |
