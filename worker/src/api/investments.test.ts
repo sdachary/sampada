@@ -1,4 +1,4 @@
-// Investments router characterization tests — wave 3 of KAN-346.
+// Investments router characterization tests — wave 3 of task 346.
 //
 // The response JSON is the contract. The serializer tests pin the projection
 // byte for byte; the route tests drive the real Hono router against node:sqlite

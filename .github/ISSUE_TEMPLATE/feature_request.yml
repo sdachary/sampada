@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Have a great idea for Kubera? We'd love to hear it!
+        Have a great idea for Sampada? We'd love to hear it!
   - type: textarea
     id: problem-description
     attributes:

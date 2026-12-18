@@ -88,7 +88,7 @@ session.workers = await loadWorkers(session);
 for (const input of ['', 'abc', 'sampada', 'ékey']) {
   ok = (await same(session, 'sha256Hex', [input], JSON.stringify(input))) && ok;
 }
-for (const url of [undefined, null, 'http://localhost:8787', 'https://sampada.vayalabs.in', 'not a url']) {
+for (const url of [undefined, null, 'http://localhost:8787', 'https://sampada.example.com', 'not a url']) {
   ok = (await same(session, 'sessionCookieFlags', [url], String(url))) && ok;
 }
 for (const header of [undefined, null, '', 'foo=bar; sampada_session=tok123', 'sampada_session=a=b']) {

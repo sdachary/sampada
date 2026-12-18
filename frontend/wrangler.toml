@@ -1,3 +1,5 @@
-name = "sampada"
+# Development defaults. The production Pages project name and Worker origin
+# are rendered into the ignored wrangler.production.toml from an encrypted file.
+name = "sampada-example"
 compatibility_date = "2026-07-10"
 pages_build_output_dir = "dist"

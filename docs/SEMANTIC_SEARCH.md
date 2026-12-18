@@ -1,4 +1,4 @@
-# Semantic transaction search (KAN-316)
+# Semantic transaction search (task 316)
 
 Natural-language search over a household's own transactions (`"coffee last month"`,
 `"electricity bills"`) on free tiers only.
@@ -18,7 +18,7 @@ transaction. Embedding failures never fail the write (`embed_index_failed` event
 
 | Layer | Choice | Why $0 |
 |---|---|---|
-| Embedding compute | fine-tuned finance model on oradev CPU via Cloudflare Tunnel, `POST /api/embed` (KAN-270) | oradev already runs; tunnel free tier |
+| Embedding compute | fine-tuned finance model on oradev CPU via Cloudflare Tunnel, `POST /api/embed` (task 270) | oradev already runs; tunnel free tier |
 | Fallback | Workers AI `@cf/baai/bge-small-en-v1.5` (384-d, same contract) | inside the 10k neurons/day free allocation |
 | Vector storage | D1 BLOB, one 384-Float32 row per transaction | D1 free tier |
 
@@ -49,7 +49,7 @@ otherwise it returns 402 and the adapter falls back to Workers AI.
 Backfill example:
 
 ```sh
-curl -X POST https://api.vayalabs.in/api/v1/transactions/embeddings/backfill \
+curl -X POST https://api.example.com/api/v1/transactions/embeddings/backfill \
   -H 'X-Backfill-Token: <secret>' -H 'Content-Type: application/json' \
   -d '{"limit":500}'
 ```

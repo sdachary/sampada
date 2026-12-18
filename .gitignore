@@ -27,6 +27,11 @@ docs-installer/
 .env.test.local
 .env.production.local
 
+# Production deployment files rendered from an external encrypted environment
+worker/wrangler.production.toml
+worker/rust/sampada-worker-rs/wrangler.production.toml
+frontend/wrangler.production.toml
+
 # Local tooling state and decommission archives.
 # sampada-orphans.json holds user financial rows.
 ops-migration-archive/

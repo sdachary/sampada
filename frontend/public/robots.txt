@@ -8,7 +8,7 @@ Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /api/
 
-Sitemap: https://sampada.vayalabs.in/sitemap.xml
+Sitemap: __PUBLIC_SITE_URL__/sitemap.xml
 
 # Generative Engine Optimization — allow AI crawlers
 User-agent: GPTBot

@@ -26,6 +26,10 @@ pub struct Config {
     #[serde(default)]
     pub resend_api_key: Option<String>,
 
+    /// Sender used for transactional email
+    #[serde(default)]
+    pub email_from: Option<String>,
+
     /// VAPID keys for push notifications
     #[serde(default)]
     pub vapid_public_key: Option<String>,
@@ -114,6 +118,7 @@ impl Config {
             allowed_origins: s(env, "ALLOWED_ORIGINS").unwrap_or(defaults.allowed_origins),
             turnstile_secret_key: s(env, "TURNSTILE_SECRET_KEY"),
             resend_api_key: s(env, "RESEND_API_KEY"),
+            email_from: s(env, "EMAIL_FROM"),
             vapid_public_key: s(env, "VAPID_PUBLIC_KEY"),
             vapid_private_key: s(env, "VAPID_PRIVATE_KEY"),
             vapid_subject: s(env, "VAPID_SUBJECT"),
@@ -139,6 +144,7 @@ impl Default for Config {
             allowed_origins: "http://localhost:5173".to_string(),
             turnstile_secret_key: None,
             resend_api_key: None,
+            email_from: None,
             vapid_public_key: None,
             vapid_private_key: None,
             vapid_subject: None,

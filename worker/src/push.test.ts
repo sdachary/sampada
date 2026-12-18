@@ -98,7 +98,7 @@ describe('vapidJwk', () => {
 
 describe('buildVapidJwt', () => {
   it('signs a decodable ES256 token whose signature verifies', async () => {
-    const jwt = await buildVapidJwt(AS_PUBLIC, AS_PRIVATE, 'https://fcm.googleapis.com', 'mailto:test@sampada.app', new Date(0));
+    const jwt = await buildVapidJwt(AS_PUBLIC, AS_PRIVATE, 'https://fcm.googleapis.com', 'mailto:test@example.com', new Date(0));
     const [header, claims, signature] = jwt.split('.');
     const decode = (s: string): Record<string, unknown> =>
       JSON.parse(new TextDecoder().decode(b64urlToBytes(s)));
@@ -106,7 +106,7 @@ describe('buildVapidJwt', () => {
     const payload = decode(claims) as { aud: string; exp: number; sub: string };
     expect(payload.aud).toBe('https://fcm.googleapis.com');
     expect(payload.exp).toBe(12 * 3600);
-    expect(payload.sub).toBe('mailto:test@sampada.app');
+    expect(payload.sub).toBe('mailto:test@example.com');
 
     const jwk = vapidJwk(AS_PUBLIC, AS_PRIVATE);
     const pub = await crypto.subtle.importKey(

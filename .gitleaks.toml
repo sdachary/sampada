@@ -1,33 +1,16 @@
-# Phase 28 — gitleaks secret scanning config
-# This file is copied to each repo's root. Edit master in Work/ and sync.
+# gitleaks secret scanning config for this repository.
+# Allowlist only explicitly labelled placeholders — never bare hex, UUIDs,
+# base64 blobs or arbitrary URLs, which can hide a real credential.
 
-title = "Phase 28 - gitleaks config: skip test keys and common false-positives"
+title = "gitleaks config: skip labelled placeholders only"
 
 [allowlist]
-description = "Known safe values across all repos"
+description = "Explicitly labelled placeholder values"
 regexes = [
-  # Test/mock keys
-  "(?i)test[-_]?(key|secret|token|password)",
-  "(?i)sample[-_]?(key|secret|token)",
-  "(?i)(dummy|fake|placeholder|example)(-|_)?(key|secret|token)",
-  # Common hex patterns that are not secrets
-  "^[0-9a-fA-F]{32,64}$",
-  # UUID v4 patterns
-  "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-  # URL-encoded values
-  "^(https?://|git@).*$",
-  # Base64 with known prefixes
-  "^[A-Za-z0-9+/=]{10,50}$",
-  # common CI/CD variables
-  "(?i)github.token",
-  "(?i)actions.(id-token|token)",
-  # Supabase references in docs
-  "(?i)supabase.(url|anon.key|service_role)",
-  # Generic env var patterns in docs/examples
+  # Explicitly labelled placeholders only. Broad allowlists for bare hex,
+  # UUIDs, base64 or any URL would hide a real credential.
+  "(?i)(test|sample|dummy|fake|placeholder|example)[-_](key|secret|token|password)",
   "(?i)(your_|your-|YOUR_|YOUR-)[A-Z_]+",
-  # Git SHAs
-  "^[0-9a-f]{7,40}$",
-  # Ports
   "^https?://localhost:[0-9]{4,5}$",
 ]
 paths = [

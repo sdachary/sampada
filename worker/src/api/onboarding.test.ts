@@ -1,4 +1,4 @@
-// Onboarding router characterization tests — wave 7 of KAN-346.
+// Onboarding router characterization tests — wave 7 of task 346.
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import router from './onboarding';

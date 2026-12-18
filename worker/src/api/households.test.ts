@@ -1,4 +1,4 @@
-// Households router characterization tests — wave 1 of KAN-346.
+// Households router characterization tests — wave 1 of task 346.
 //
 // The thing under test is the membership logic, invitation flow, dashboard
 // aggregation, and the dashboard service functions. We use a real SQLite

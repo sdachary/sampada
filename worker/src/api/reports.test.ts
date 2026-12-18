@@ -1,4 +1,4 @@
-// Reports router characterization tests — wave 4 of KAN-346.
+// Reports router characterization tests — wave 4 of task 346.
 //
 // The response JSON is the contract. Pure service helpers are tested directly;
 // the five GET routes are driven through the real Hono router against

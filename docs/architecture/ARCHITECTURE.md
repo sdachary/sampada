@@ -16,13 +16,13 @@ The API runs on **two Workers**:
 - `sampada-api-production` — the app API (Hono), 154 endpoints across 33 routers
   plus the cron jobs.
 
-The Rust worker is routed at `sampada.vayalabs.in/api/v1/auth/*`; the SPA calls
+The Rust worker is routed at `sampada.example.com/api/v1/auth/*`; the SPA calls
 it directly, same-origin. Everything else goes through the Pages proxy to the
-Hono worker. Retiring the Hono worker is the full Rust port (KAN-346) — it
+Hono worker. Retiring the Hono worker is the full Rust port (task 346) — it
 cannot be deleted while it still serves the app routes and the cron triggers.
 
 ```
-Browser → https://sampada.vayalabs.in (Cloudflare Pages SPA)
+Browser → https://sampada.example.com (Cloudflare Pages SPA)
               │  same-origin /api/v1/auth/*        │  same-origin /api/worker/*
               ▼                                    ▼
         Worker sampada-api-rust (Rust)     Pages Function [[path]].js
@@ -154,7 +154,7 @@ Pages binding `WORKER_URL` points at the Worker and is load-bearing (missing →
 - Auth Worker: build the wasm and deploy from `worker/rust/sampada-worker-rs`
   (`sampada-api-rust`) — see `docs/deployment/DEPLOYMENT.md`.
 - Frontend: `npm run build` in `frontend/`, deploy the directory to Cloudflare Pages
-  (`sampada.vayalabs.in`).
+  (`sampada.example.com`).
 - Health: `GET /api/worker/up` through the Pages proxy →
   `{"status":"ok","service":"sampada-api"}`.
 - Local dev: the Hono worker on `:8787`, the Rust worker on `:8788`, both sharing

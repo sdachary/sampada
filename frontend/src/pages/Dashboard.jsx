@@ -78,7 +78,7 @@ export default function Dashboard() {
       <rect x="40" y="230" width="60" height="3" fill="var(--accent)" rx="1.5"/>
       <text x="40" y="265" font-family="'Inter Tight',sans-serif" font-size="12" fill="var(--muted)">Stage: <tspan fill="var(--ink)">${stage}</tspan></text>
       ${data?.debt_free_date ? `<text x="40" y="290" font-family="'Inter Tight',sans-serif" font-size="12" fill="var(--muted)">Debt-free target: <tspan fill="var(--ink)">${data.debt_free_date}</tspan></text>` : ''}
-      <text x="560" y="320" font-family="'Playfair Display',Georgia,serif" font-style="italic" font-size="13" fill="var(--muted)" text-anchor="end">sampada.app</text>
+      <text x="560" y="320" font-family="'Playfair Display',Georgia,serif" font-style="italic" font-size="13" fill="var(--muted)" text-anchor="end">Sampada</text>
     </svg>`
     const blob = new Blob([svg], { type: 'image/svg+xml' })
     const url = URL.createObjectURL(blob)

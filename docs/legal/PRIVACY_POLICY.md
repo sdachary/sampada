@@ -2,7 +2,7 @@
 
 **Last updated:** June 3, 2026
 
-> **Note:** The live, user-facing policy is `frontend/public/privacy.html` (AcharyaLab DPDP Act 2023 template — served at `/privacy.html` by Cloudflare Pages). This Markdown copy tracks the same facts for the repo; keep the two in sync.
+> **Note:** The live, user-facing policy is `frontend/public/privacy.html` (DPDP Act 2023 template — served at `/privacy.html` by Cloudflare Pages). This Markdown copy tracks the same facts for the repo; keep the two in sync.
 
 ## 1. Information We Collect
 
@@ -53,7 +53,7 @@ If you are in the EEA, you have the right to:
 - Data portability
 - Withdraw consent at any time
 
-To exercise these rights: sdachary@gmail.com
+To exercise these rights: owner@example.com
 
 ## 7. Cookies
 We use essential cookies for authentication and session management. We do not use tracking cookies or third-party analytics cookies.
@@ -66,4 +66,4 @@ We may update this policy. Material changes will be communicated via email or in
 
 ## 10. Contact
 Sampada<br>
-sdachary@gmail.com
+owner@example.com

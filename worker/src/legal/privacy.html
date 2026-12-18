@@ -1,16 +1,14 @@
 <!DOCTYPE html>
 <!--
-  ACHARYLAB STANDARD LEGAL PAGES — PRIVACY POLICY (DPDP Act 2023)
-  ONE self-configuring template for ALL apps. Per-app = edit the CONFIG
-  object below, nothing else. Deploy the same file to each app's static
-  root (public/ or site root); the page renders itself from CONFIG.
+  SAMPADA LEGAL PAGES — PRIVACY POLICY (DPDP Act 2023)
+  Self-configuring from the CONFIG object below.
 
   Conventions:
   - LAST_UPDATED = date THIS TEMPLATE TEXT changed, not app publish date.
   - Grievance Officer block REQUIRED by DPDP Act s.8(6).
   - noBackend apps (browser-only tools) set noBackend:true → §5 renders
     the "data never leaves device" statement and hides third-party table.
-  - Keep byte-identical across apps except CONFIG so diffs stay reviewable.
+  - Keep the worker and static copies in sync.
 -->
 <html lang="en" data-theme="dark">
 <head>
@@ -167,8 +165,8 @@ const CONFIG = {
   hasPayments: false,
   payNote: "Payments are processed by Razorpay. We do not see or store your full payment card details.",
   security: "We encrypt data in transit and at rest, enforce access controls, and follow secure-development practices. In a personal data breach we notify the Data Protection Board and affected users as required by s.8(6).",
-  grievanceOfficer: { name: "Deepak Achar", role: "Grievance Officer", email: "grievance@acharylab.app" },
-  contactEmail: "hello@acharylab.app",
+  grievanceOfficer: { name: "Deepak Achar", role: "Grievance Officer", email: "grievance@Sampada.app" },
+  contactEmail: "hello@Sampada.app",
   childAge: 18
 };
 /* ══════════════ END CONFIG — do not edit below ══════════════ */

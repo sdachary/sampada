@@ -1,4 +1,4 @@
-// D1 vector store for KAN-316. One BLOB (384 Float32s) per transaction, always
+// D1 vector store for task 316. One BLOB (384 Float32s) per transaction, always
 // read with `WHERE user_id = ?` — tenant isolation is in the query, not the UI.
 //
 // ponytail: brute-force cosine. Fine while a household has <= ~2k transactions

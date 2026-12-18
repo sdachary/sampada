@@ -1,4 +1,4 @@
-// KAN-316/KAN-320 — natural-language search over the caller's own transactions.
+// task 316/task 320 — natural-language search over the caller's own transactions.
 // Mounted at /api/v1/transactions/search (and the short /api/transactions/search
 // alias). The transaction router's `/:id` would swallow `/search`, so this is
 // mounted as its own prefix rather than added to that router.

@@ -22,7 +22,10 @@ impl AppState {
     /// The D1 binding is injected from the Cloudflare Workers runtime.
     pub fn new(config: Config, db: crate::db::DbPool) -> Result<Self, anyhow::Error> {
         let config = Arc::new(config);
-        let email = Arc::new(crate::email::EmailClient::new(config.resend_api_key.clone()));
+        let email = Arc::new(crate::email::EmailClient::new(
+            config.resend_api_key.clone(),
+            config.email_from.clone(),
+        ));
         let rate_limiter = Arc::new(crate::rate_limit::RateLimiter::new(config.rate_limit_per_minute));
         let webauthn = Arc::new(crate::webauthn::WebAuthnState::new(&config)?);
 

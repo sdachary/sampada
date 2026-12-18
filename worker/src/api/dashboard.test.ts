@@ -1,4 +1,4 @@
-// Dashboard router characterization tests — wave 4 of KAN-346.
+// Dashboard router characterization tests — wave 4 of task 346.
 //
 // Both routes are pure aggregations over D1, so the real Hono router is driven
 // against node:sqlite through a D1 shim. Totals and envelopes are the contract.

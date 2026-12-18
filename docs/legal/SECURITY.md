@@ -6,7 +6,7 @@ Only the latest deployed version of Sampada receives security updates.
 ## Reporting a Vulnerability
 We take security seriously. If you discover a security vulnerability, please report it privately:
 
-**Email:** sdachary@gmail.com
+**Email:** owner@example.com
 
 **Do not** file a public GitHub issue or discuss the vulnerability in public forums.
 

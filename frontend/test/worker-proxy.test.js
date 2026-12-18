@@ -46,7 +46,7 @@ test('onRequest forwards method, Origin, Cookie and body to the worker', async (
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Origin: 'https://sampada.vayalabs.in',
+      Origin: 'https://sampada.example.com',
       Cookie: 'sampada_session=abc',
     },
     body: JSON.stringify({ email: 'a@b.c' }),
@@ -57,7 +57,7 @@ test('onRequest forwards method, Origin, Cookie and body to the worker', async (
   assert.equal(calls.length, 1)
   assert.equal(calls[0].url, 'https://worker.example.dev/api/v1/auth/me?x=1')
   assert.equal(calls[0].opts.method, 'POST')
-  assert.equal(calls[0].opts.headers.get('Origin'), 'https://sampada.vayalabs.in')
+  assert.equal(calls[0].opts.headers.get('Origin'), 'https://sampada.example.com')
   assert.equal(calls[0].opts.headers.get('Cookie'), 'sampada_session=abc')
   const body = await res.json()
   assert.equal(body.user.id, '1')

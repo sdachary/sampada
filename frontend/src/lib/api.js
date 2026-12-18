@@ -37,7 +37,7 @@ async function requestRaw(path, options = {}) {
 // Worker auth client.
 //
 // The native Rust worker owns /api/v1/auth/* everywhere. In production the
-// custom domain routes that path to it (sampada.vayalabs.in/api/v1/auth/*);
+// custom domain routes that path to it (sampada.example.com/api/v1/auth/*);
 // in dev the Vite server proxies the same path to the local Rust worker on
 // :8788. One relative URL in both, so the SPA never carries a backend
 // hostname and the TypeScript worker never has to know about auth.

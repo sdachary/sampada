@@ -101,7 +101,7 @@ pub const SESSION_COOKIE_NAME: &str = "sampada_session";
 /// Cookie settings for the session cookie.
 pub fn session_cookie_options(origin: Option<&str>) -> (String, String) {
     // SameSite=Lax, like the TypeScript worker: the SPA and the API are
-    // same-site (sampada.vayalabs.in), and Lax is all a same-site call needs.
+    // same-site (sampada.example.com), and Lax is all a same-site call needs.
     let secure = origin.map(|o| o.starts_with("https://")).unwrap_or(true);
 
     let cookie_name = SESSION_COOKIE_NAME;
@@ -145,7 +145,7 @@ mod tests {
     /// same flags, or the app routes reject a session this worker issued.
     #[test]
     fn session_cookie_matches_the_typescript_worker() {
-        let (name, attrs) = session_cookie_options(Some("https://sampada.vayalabs.in"));
+        let (name, attrs) = session_cookie_options(Some("https://sampada.example.com"));
         assert_eq!(name, "sampada_session");
         assert!(attrs.contains("HttpOnly"), "{}", attrs);
         assert!(attrs.contains("Path=/"), "{}", attrs);

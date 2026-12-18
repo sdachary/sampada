@@ -1,4 +1,4 @@
-// Transactions router characterization tests — wave 2 of KAN-346.
+// Transactions router characterization tests — wave 2 of task 346.
 //
 // The thing under test is the transaction CRUD, bulk import, monthly totals,
 // and all validation/serialization logic. We use a real SQLite (node:sqlite)

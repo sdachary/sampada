@@ -298,7 +298,7 @@ export default function Landing() {
           <div className="relative z-10 max-w-2xl mx-auto">
             <h2 id="cta-heading" className="font-display text-3xl lg:text-5xl font-semibold tracking-tight mb-4">Hosted. Free. Forever.</h2>
             <p className="text-lg text-muted max-w-xl mx-auto mb-8 leading-relaxed">
-              No installation needed. Sign up at <a href="https://sampada.vayalabs.in" target="_blank" rel="noreferrer" className="inline-block py-3 -my-3 text-accent no-underline font-medium hover:underline">sampada.vayalabs.in</a> and start in seconds.
+              No installation needed. Sign up at <a href={import.meta.env.VITE_PUBLIC_SITE_URL || '/'} target="_blank" rel="noreferrer" className="inline-block py-3 -my-3 text-accent no-underline font-medium hover:underline">the hosted app</a> and start in seconds.
             </p>
             <div className="flex gap-4 justify-center flex-wrap">
               <PrimaryCTA href="/register">Create free account</PrimaryCTA>

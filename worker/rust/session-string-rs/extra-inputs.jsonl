@@ -24,7 +24,7 @@
 {"fn":"sessionCookieFlags","args":["https://localhost"]}
 {"fn":"sessionCookieFlags","args":["http://sub.localhost"]}
 {"fn":"sessionCookieFlags","args":["http://localhost.evil.com"]}
-{"fn":"sessionCookieFlags","args":["https://sampada.vayalabs.in"]}
+{"fn":"sessionCookieFlags","args":["https://sampada.example.com"]}
 {"fn":"sessionCookieFlags","args":["http://example.com"]}
 {"fn":"sessionCookieFlags","args":["http://127.0.0.1:8787"]}
 {"fn":"sessionCookieFlags","args":[null]}
@@ -41,7 +41,7 @@
 {"fn":"sessionCookieFlags","args":["ftp://localhost"]}
 {"fn":"sessionCookieFlags","args":["http://localhost."]}
 {"fn":"sessionCookieFlags","args":["http://localhost:8787/"]}
-{"fn":"sessionCookieFlags","args":["https://sampada.vayalabs.in/"]}
+{"fn":"sessionCookieFlags","args":["https://sampada.example.com/"]}
 {"fn":"sessionCookieFlags","args":["ws://localhost"]}
 {"fn":"sessionCookieFlags","args":["http://LOCALHOST:8787"]}
 {"fn":"sessionCookieFlags","args":["file://"]}

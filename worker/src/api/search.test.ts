@@ -1,4 +1,4 @@
-// KAN-321 — ranking, tenant isolation, zero paid calls, tunnel fallback.
+// task 321 — ranking, tenant isolation, zero paid calls, tunnel fallback.
 // The D1 fake filters exactly like the real query (`WHERE user_id = ?`), so a
 // cross-tenant leak in the route would show up as a result from the wrong user.
 
@@ -45,7 +45,7 @@ function fakeDb(vectors: VRow[]) {
 const aiEnv = (vectors: number[][]) => ({
   DB: fakeDb([]),
   AI: { run: async () => ({ data: vectors }) },
-  ALLOWED_ORIGINS: 'https://sampada.vayalabs.in',
+  ALLOWED_ORIGINS: 'https://sampada.example.com',
 });
 
 afterEach(() => vi.unstubAllGlobals());

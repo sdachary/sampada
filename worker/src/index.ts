@@ -53,13 +53,14 @@ export type Bindings = {
   ALLOWED_ORIGINS: string;
   FILES?: R2Bucket;
   RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
   TURNSTILE_SECRET_KEY?: string;
   D1_PROBE_TOKEN?: string;
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
   DATABASE_BACKUP_ENABLED?: string;
-  // KAN-316: tunnel-first embed with Workers AI fallback (both free tier).
+  // task 316: tunnel-first embed with Workers AI fallback (both free tier).
   AI?: { run: (model: string, inputs: unknown) => Promise<unknown> };
   EMBED_TUNNEL_URL?: string;
   EMBED_CLIENT_ID?: string;
@@ -85,7 +86,7 @@ app.get('/up', (c) => {
 });
 
 // The auth routes are not here: they live in the native Rust worker
-// (`sampada-api-rust`), routed at `sampada.vayalabs.in/api/v1/auth/*`. This
+// (`sampada-api-rust`), routed at `sampada.example.com/api/v1/auth/*`. This
 // worker reads the session cookie that worker issues.
 // Idempotency-Key replay — only POST /api/v1/* routes. The method check inside
 // the middleware keeps every GET out of the conflict path.

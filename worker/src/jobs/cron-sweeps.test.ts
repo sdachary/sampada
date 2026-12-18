@@ -1,4 +1,4 @@
-// Cron sweep characterization tests — wave 6 of KAN-346.
+// Cron sweep characterization tests — wave 6 of task 346.
 //
 // The job bodies' SQL is the contract the Rust port must reproduce. The real
 // functions run against node:sqlite through the shared D1 shim; only outbound

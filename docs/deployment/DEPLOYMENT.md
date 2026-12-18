@@ -2,19 +2,19 @@
 
 Sampada runs entirely on Cloudflare: a Hono Worker (`sampada-api-production`)
 with D1 + R2 bindings, a native Rust auth Worker (`sampada-api-rust`), and a
-React SPA on Cloudflare Pages (`sampada.vayalabs.in`). There is no VM, Docker
+React SPA on Cloudflare Pages (`sampada.example.com`). There is no VM, Docker
 host, Postgres, Redis, or self-managed auth service.
 
 Production identifiers:
 
 - Worker (app routes): `sampada-api-production`
 - Worker (auth routes): `sampada-api-rust`
-- Rust auth route: `sampada.vayalabs.in/api/v1/auth/*`
-- Rust workers.dev URL: `https://sampada-api-rust.sdachary-582.workers.dev`
+- Rust auth route: `sampada.example.com/api/v1/auth/*`
+- Rust workers.dev URL: `https://your-worker.workers.dev`
 - D1 database: `sampada-db`
 - R2 bucket: `sampada-storage`
-- Pages project: `sampada` (`https://sampada.vayalabs.in`)
-- Cloudflare account: `58282ee997b7a801c27e7d0276f9ae8e`
+- Pages project: `sampada` (`https://sampada.example.com`)
+- Cloudflare account: `<YOUR_CLOUDFLARE_ACCOUNT_ID>`
 
 ---
 
@@ -62,7 +62,7 @@ Migrations are forward-only; apply with `npm run db:migrate:remote`.
 The auth routes are served by a native `worker::Router` Worker built from
 `worker/rust/sampada-worker-rs`. It is a separate deployment so the TypeScript
 Worker and its cron jobs stay untouched; Cloudflare routes
-`sampada.vayalabs.in/api/v1/auth/*` to it, and the SPA calls that path directly
+`sampada.example.com/api/v1/auth/*` to it, and the SPA calls that path directly
 (same-origin, no Pages proxy). The TypeScript Worker serves no auth route at
 all — it only reads the `sampada_session` cookie this Worker issues.
 
@@ -113,40 +113,40 @@ Configuration:
 
 ```bash
 # Worker health via the Pages proxy (the Worker custom domain is intentionally absent)
-curl -s https://sampada.vayalabs.in/api/worker/up
+curl -s https://sampada.example.com/api/worker/up
 # => {"status":"ok","service":"sampada-api","rust":["otp","session","crypto"]}
 
 # Auth-gated route returns 401 without a session (proves the router is mounted)
-curl -s -o /dev/null -w '%{http_code}\n' https://sampada.vayalabs.in/api/worker/api/v1/goals
+curl -s -o /dev/null -w '%{http_code}\n' https://sampada.example.com/api/worker/api/v1/goals
 # => 401
 
 # Rust auth Worker health
-curl -s -o /dev/null -w '%{http_code}\n' https://sampada-api-rust.sdachary-582.workers.dev/up
+curl -s -o /dev/null -w '%{http_code}\n' https://your-worker.workers.dev/up
 # => 200
 
 # The Rust Worker owns the auth route on the custom domain
-curl -s -o /dev/null -w '%{http_code}\n' https://sampada.vayalabs.in/api/v1/auth/me
+curl -s -o /dev/null -w '%{http_code}\n' https://sampada.example.com/api/v1/auth/me
 # => 401
 
 # The TypeScript Worker serves no auth route any more
-curl -s -o /dev/null -w '%{http_code}\n' https://sampada.vayalabs.in/api/worker/api/v1/auth/verify
+curl -s -o /dev/null -w '%{http_code}\n' https://sampada.example.com/api/worker/api/v1/auth/verify
 # => 404
 
 # The Rust Worker reads the session cookie it issues (a bogus one proves the
 # cookie is read at all: "Session not found", not "No session cookie")
-curl -s -H 'Cookie: sampada_session=bogus' https://sampada.vayalabs.in/api/v1/auth/me
+curl -s -H 'Cookie: sampada_session=bogus' https://sampada.example.com/api/v1/auth/me
 # => {"error":"unauthorized","message":"Session not found"}
 
 # The sign-up body is camelCase, like the SPA sends it. A missing
 # adultAttested must be rejected by the 18+ gate.
-curl -s -X POST https://sampada.vayalabs.in/api/v1/auth/register/begin \
+curl -s -X POST https://sampada.example.com/api/v1/auth/register/begin \
   -H 'Content-Type: application/json' \
   -d '{"email":"…","firstName":"…","lastName":"…","adultAttested":true}'
 # => 200 with the flat PublicKeyCredentialCreationOptions
 
 # Frontend + headers
-curl -s -o /dev/null -w '%{http_code}\n' https://sampada.vayalabs.in/login       # => 200
-curl -sI https://sampada.vayalabs.in/ | grep -i content-security-policy
+curl -s -o /dev/null -w '%{http_code}\n' https://sampada.example.com/login       # => 200
+curl -sI https://sampada.example.com/ | grep -i content-security-policy
 ```
 
 For authenticated checks, use a real session cookie from a passkey/magic-link
@@ -194,6 +194,6 @@ build output afterwards.
 - [ ] `POST /api/v1/auth/register/begin` with `adultAttested: true` returns 200 with the flat WebAuthn options
 - [ ] `/api/worker/api/v1/auth/*` returns 404 (the TypeScript Worker serves no auth route)
 - [ ] Representative `/api/v1/*` route returns 401 unauthenticated (not 404)
-- [ ] `https://sampada.vayalabs.in/login` returns 200
+- [ ] `https://sampada.example.com/login` returns 200
 - [ ] CSP `connect-src` is `'self'` (no external API host)
 - [ ] No test users/rows created in production after the UAT data wipe
