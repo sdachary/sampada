@@ -1,4 +1,4 @@
-// Goals router characterization tests — wave 1 of KAN-346.
+// Goals router characterization tests — wave 1 of task 346.
 //
 // The thing under test is the projection math and the validation logic.
 // We use a real SQLite (node:sqlite) for the SQL paths, because the

@@ -1,4 +1,4 @@
-// Recurring expenses router characterization tests — wave 5 of KAN-346.
+// Recurring expenses router characterization tests — wave 5 of task 346.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import router, { expenseJson, monthlyAmount, type RecurringExpenseRow } from './recurring_expenses';

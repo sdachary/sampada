@@ -1,5 +1,5 @@
 {"fn":"sha256Hex","args":["sampada"]}
-{"fn":"sessionCookieFlags","args":["https://sampada.vayalabs.in"]}
+{"fn":"sessionCookieFlags","args":["https://sampada.example.com"]}
 {"fn":"sessionCookieFlags","args":["http://localhost:8787"]}
 {"fn":"readSessionToken","args":["foo=bar; sampada_session=tok123"]}
 {"fn":"readSessionToken","args":["foo=bar"]}

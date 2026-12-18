@@ -3,18 +3,21 @@
 
 export type EmailMessage = { to: string; subject: string; text: string };
 
-export const EMAIL_FROM = 'Sampada <hello@vayalabs.in>';
+type EmailEnv = {
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
+};
 
-export async function sendEmail(env: { RESEND_API_KEY?: string }, msg: EmailMessage): Promise<boolean> {
-  if (!env.RESEND_API_KEY) {
-    console.log(JSON.stringify({ email: 'skipped (no RESEND_API_KEY)', to: msg.to, subject: msg.subject }));
+export async function sendEmail(env: EmailEnv, msg: EmailMessage): Promise<boolean> {
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
+    console.log(JSON.stringify({ email: 'skipped (email not configured)', to: msg.to, subject: msg.subject }));
     return false;
   }
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: EMAIL_FROM, to: msg.to, subject: msg.subject, text: msg.text }),
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: msg.to, subject: msg.subject, text: msg.text }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) console.error(JSON.stringify({ email: 'failed', status: res.status, subject: msg.subject }));

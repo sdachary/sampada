@@ -7,7 +7,7 @@ React 19 + Vite SPA for Sampada — the user interface for the Cloudflare Worker
 - **React 19**, **Vite 8** (`vite.config.js` proxies `/api/worker` → `http://localhost:8787` / `wrangler dev` in dev)
 - **Hand-rolled CSS** — design tokens from [`../docs/design/DESIGN.md`](../docs/design/DESIGN.md), nothing pre-made (no Tailwind, no component library)
 - **recharts** — charts (dashboard, goal projections); **lucide-react** — icons
-- **Cloudflare Pages** — deployment via `wrangler.toml` (`sampada.vayalabs.in`); security headers in `public/_headers`
+- **Cloudflare Pages** — deployment via `wrangler.toml` (`sampada.example.com`); security headers in `public/_headers`
 - **PWA** — service worker (`public/sw.js`), manifest, offline read-only indicator
 
 ## Layout

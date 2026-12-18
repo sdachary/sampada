@@ -1,4 +1,4 @@
-// Shared D1 shim over node:sqlite for the KAN-346 router characterization
+// Shared D1 shim over node:sqlite for the task 346 router characterization
 // suites. node:sqlite binds positionally; D1 binds first, then runs. Both
 // `.all()` on the statement and `.bind(...).all()` are supported because the
 // routers use both forms.

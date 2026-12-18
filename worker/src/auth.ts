@@ -3,7 +3,7 @@
 // The auth *routes* moved to the native Rust worker (`sampada-api-rust`,
 // worker/rust/sampada-worker-rs) on 2026-12-10: WebAuthn ceremonies, OTP and
 // magic-link sign-in all live there now, routed at
-// `sampada.vayalabs.in/api/v1/auth/*`. This file keeps the request guards
+// `sampada.example.com/api/v1/auth/*`. This file keeps the request guards
 // every app router still needs: the origin guard, the session reader and the
 // rate limiter.
 //

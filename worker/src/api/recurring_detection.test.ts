@@ -1,4 +1,4 @@
-// Recurring detection router characterization tests — wave 5 of KAN-346.
+// Recurring detection router characterization tests — wave 5 of task 346.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import router, {

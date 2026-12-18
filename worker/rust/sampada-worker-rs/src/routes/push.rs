@@ -213,7 +213,7 @@ pub async fn send_web_push(
     let vapid_public_key = env.var("VAPID_PUBLIC_KEY").ok().map(|v| format!("{}", v));
     let vapid_private_key = env.var("VAPID_PRIVATE_KEY").ok().map(|v| format!("{}", v));
     let vapid_subject = env.var("VAPID_SUBJECT").ok().map(|v| format!("{}", v))
-        .unwrap_or_else(|| "mailto:notifications@sampada.app".to_string());
+        .unwrap_or_else(|| "mailto:noreply@example.com".to_string());
     
     if vapid_public_key.is_none() || vapid_private_key.is_none() {
         println!("{}", serde_json::json!({ "push": "skipped (VAPID keys not configured)" }));

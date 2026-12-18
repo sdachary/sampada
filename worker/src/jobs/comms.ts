@@ -369,7 +369,7 @@ export function erasurePlan(userId: string, requestId: string, nowIso: string): 
     steps.push({ sql: `DELETE FROM ${table} WHERE user_id = ?`, binds: [userId] });
   }
   steps.push({
-    sql: "UPDATE users SET email = 'deleted-' || id || '@sampada.app', first_name = 'Deleted', last_name = 'User', updated_at = ? WHERE id = ?",
+    sql: "UPDATE users SET email = 'deleted-' || id || '@example.com', first_name = 'Deleted', last_name = 'User', updated_at = ? WHERE id = ?",
     binds: [nowIso, userId],
   });
   steps.push({

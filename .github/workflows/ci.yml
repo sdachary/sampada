@@ -23,6 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Public-tree boundary audit
+        env:
+          # Owner-managed secret: newline-separated production identifiers that
+          # must never appear in the public tree. Empty until provisioned.
+          SAMPADA_FORBIDDEN_VALUES: ${{ secrets.SAMPADA_FORBIDDEN_VALUES }}
+        run: python3 scripts/check-open-core-boundary.py
       - name: gitleaks
         run: docker run -v ${{ github.workspace }}:/repo ghcr.io/gitleaks/gitleaks:latest detect -c /repo/.gitleaks.toml -s /repo
 
@@ -180,6 +186,9 @@ jobs:
         working-directory: frontend
         env:
           VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+      - name: Public-site URL placeholders must be rendered
+        run: "! grep -r '__PUBLIC_SITE_URL__' dist/"
+        working-directory: frontend
       - name: Check bundle size
         run: npm run size
         working-directory: frontend

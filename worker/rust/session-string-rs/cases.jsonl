@@ -669,7 +669,7 @@
 {"fn":"sessionCookieFlags","args":["https://localhost"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
 {"fn":"sessionCookieFlags","args":["http://sub.localhost"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000","post":true}
 {"fn":"sessionCookieFlags","args":["http://localhost.evil.com"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
-{"fn":"sessionCookieFlags","args":["https://sampada.vayalabs.in"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
+{"fn":"sessionCookieFlags","args":["https://sampada.example.com"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
 {"fn":"sessionCookieFlags","args":["http://example.com"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
 {"fn":"sessionCookieFlags","args":["http://127.0.0.1:8787"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
 {"fn":"sessionCookieFlags","args":[null],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
@@ -686,7 +686,7 @@
 {"fn":"sessionCookieFlags","args":["ftp://localhost"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
 {"fn":"sessionCookieFlags","args":["http://localhost."],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
 {"fn":"sessionCookieFlags","args":["http://localhost:8787/"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000","post":true}
-{"fn":"sessionCookieFlags","args":["https://sampada.vayalabs.in/"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
+{"fn":"sessionCookieFlags","args":["https://sampada.example.com/"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
 {"fn":"sessionCookieFlags","args":["ws://localhost"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
 {"fn":"sessionCookieFlags","args":["http://LOCALHOST:8787"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000","post":true}
 {"fn":"sessionCookieFlags","args":["file://"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
@@ -701,7 +701,7 @@
 {"fn":"sha256Hex","args":["é"],"ok":"4a99557e4033c3539de2eb65472017cad5f9557f7a0625a09f1c3f6e2ba69c4c","post":true}
 {"fn":"sha256Hex","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"ok":"2816597888e4a0d3a36b82b83316ab32680eb8f00f8cd3b904d681246d285a0e","post":true}
 {"fn":"sha256Hex","args":["sampada"],"ok":"3387501800a900f92dc65b660f5be4a6992b2b6274d367d439b3c5730b4bf3f5","post":true}
-{"fn":"sessionCookieFlags","args":["https://sampada.vayalabs.in"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
+{"fn":"sessionCookieFlags","args":["https://sampada.example.com"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000; Secure","post":true}
 {"fn":"sessionCookieFlags","args":["http://localhost:8787"],"ok":"HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000","post":true}
 {"fn":"readSessionToken","args":["foo=bar; sampada_session=tok123"],"ok":"tok123","post":true}
 {"fn":"readSessionToken","args":["foo=bar"],"ok":null,"post":true}

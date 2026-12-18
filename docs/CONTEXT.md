@@ -17,7 +17,7 @@
 | File storage | Cloudflare R2 `sampada-storage` (backups / documents) |
 | Auth | Passkeys primary + magic-link recovery (Resend); sessions in D1 |
 | Frontend | React 19 + Vite SPA (`frontend/`), hand-rolled CSS, recharts + lucide-react |
-| Hosting | Cloudflare Pages `sampada.vayalabs.in`; same-origin `/api/worker/*` proxy via Pages Function |
+| Hosting | Cloudflare Pages `sampada.example.com`; same-origin `/api/worker/*` proxy via Pages Function |
 | Background | Worker Cron Triggers (`worker/wrangler.toml`): FX sync, snapshots, deletion checks |
 
 ---
@@ -145,7 +145,7 @@ No Sampada data or routes remain on oradb (verified: no Sampada DB/schema, no Ca
 
 - Worker: `cd worker && npx tsc --noEmit && npm test && npm run deploy`.
 - Frontend: `npm run build` in `frontend/`, deploy directory to Cloudflare Pages.
-- Health: `curl https://sampada.vayalabs.in/api/worker/up` → `{"status":"ok","service":"sampada-api"}`.
+- Health: `curl https://sampada.example.com/api/worker/up` → `{"status":"ok","service":"sampada-api"}`.
 - Runbook: `docs/deployment/DEPLOYMENT.md`.
 
 ---

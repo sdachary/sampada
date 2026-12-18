@@ -1,5 +1,5 @@
-// One embedding interface, two free backends (KAN-318).
-// Tunnel first: the fine-tuned finance model on oradev (KAN-270, premium-gated,
+// One embedding interface, two free backends (task 318).
+// Tunnel first: the fine-tuned finance model on oradev (task 270, premium-gated,
 // CF Access aware). If it is down or slow, Workers AI's bge-small — same 384-d
 // contract, inside the 10k neurons/day free tier — answers instead. No paid
 // embedding API, no queue, no GPU at query time.

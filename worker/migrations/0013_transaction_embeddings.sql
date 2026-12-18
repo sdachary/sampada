@@ -1,4 +1,4 @@
--- 0013: vectors for KAN-316 semantic transaction search.
+-- 0013: vectors for task 316 semantic transaction search.
 -- One row per transaction, scoped by user_id so brute-force queries never
 -- cross tenants. The BLOB is 384 Float32 values (bge-small / finance-v1).
 CREATE TABLE IF NOT EXISTS transaction_embeddings (

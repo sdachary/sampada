@@ -31,9 +31,9 @@ describe('session primitives', () => {
   });
 
   it('marks cookies Secure on https and plain on http+localhost', () => {
-    expect(sessionCookieFlags('https://sampada.vayalabs.in')).toContain('Secure');
+    expect(sessionCookieFlags('https://sampada.example.com')).toContain('Secure');
     expect(sessionCookieFlags('http://localhost:8787')).not.toContain('Secure');
-    expect(sessionCookieFlags('https://sampada.vayalabs.in')).toContain('HttpOnly');
+    expect(sessionCookieFlags('https://sampada.example.com')).toContain('HttpOnly');
   });
 
   it('parses the session cookie and builds the clearing header', () => {
@@ -92,7 +92,7 @@ describe('legal pages', () => {
     expect(res.headers.get('content-type')).toContain('text/html');
     const html = await res.text();
     expect(html).toContain('Sampada');
-    expect(html).toContain('grievance@acharylab.app');
+    expect(html).toContain('grievance@Sampada.app');
   });
 
   it('serves the terms at /terms', async () => {

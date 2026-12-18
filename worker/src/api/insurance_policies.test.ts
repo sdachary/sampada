@@ -1,4 +1,4 @@
-// Insurance policies router characterization tests — wave 7 of KAN-346.
+// Insurance policies router characterization tests — wave 7 of task 346.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import router, { policyJson, type PolicyRow } from './insurance_policies';

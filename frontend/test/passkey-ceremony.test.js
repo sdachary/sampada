@@ -40,7 +40,7 @@ test.beforeAll(async () => {
   // The dev overrides matter: the browser only accepts an RP ID that is a
   // registrable suffix of the page's origin, so the dev origin
   // http://localhost:5173 needs RP_ID=localhost, not the production
-  // vayalabs.in.
+  // example.com.
   authWorkerProc = spawn('npx', ['wrangler', 'dev', '--persist-to', '../../.wrangler/state', '--var', 'ENVIRONMENT:development', '--var', 'RP_ID:localhost', '--var', 'ALLOWED_ORIGINS:http://localhost:5173'], {
     cwd: '../worker/rust/sampada-worker-rs',
     detached: true,

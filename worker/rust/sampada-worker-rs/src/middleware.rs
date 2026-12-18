@@ -103,12 +103,12 @@ mod tests {
 
     #[test]
     fn origin_guard_allows_the_app_and_localhost_only() {
-        let allowed = "https://sampada.vayalabs.in";
-        assert!(origin_allowed("https://sampada.vayalabs.in", allowed));
+        let allowed = "https://sampada.example.com";
+        assert!(origin_allowed("https://sampada.example.com", allowed));
         assert!(origin_allowed("http://localhost:5173", allowed));
         assert!(origin_allowed("http://app.localhost:5173", allowed));
         assert!(!origin_allowed("https://evil.example.com", allowed));
-        assert!(!origin_allowed("https://sampada.vayalabs.in.evil.com", allowed));
+        assert!(!origin_allowed("https://sampada.example.com.evil.com", allowed));
     }
     #[test]
     fn turnstile_fails_closed_in_production_and_open_in_dev() {

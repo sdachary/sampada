@@ -160,7 +160,7 @@ export async function sendWebPush(
       VAPID_PUBLIC_KEY,
       VAPID_PRIVATE_KEY,
       new URL(subscription.endpoint).origin,
-      VAPID_SUBJECT || 'mailto:notifications@sampada.app',
+      VAPID_SUBJECT || 'mailto:noreply@example.com',
     );
     const res = await fetch(subscription.endpoint, {
       method: 'POST',

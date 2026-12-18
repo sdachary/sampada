@@ -8,7 +8,7 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F68220?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![Hosted](https://img.shields.io/badge/Hosted%20SaaS-free%20forever-2fa39a)](https://sampada.vayalabs.in)
+[![Hosted](https://img.shields.io/badge/Hosted%20SaaS-free%20forever-2fa39a)](https://sampada.example.com)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](docs/contributing/CONTRIBUTING.md)
 
 [Features](#what-is-sampada) · [Why Sampada](#why-sampada-vs-other-finance-apps) · [Architecture](#architecture) · [Project Structure](#project-structure) · [Contributing](#contributing)
@@ -128,7 +128,7 @@ The app never blocks you from doing whatever you want with your money — but de
 ## Getting Started
 
 ### For Users
-Sign up at [https://sampada.vayalabs.in](https://sampada.vayalabs.in) — no installation needed.
+Sign up at [https://sampada.example.com](https://sampada.example.com) — no installation needed.
 
 ### For Developers
 
@@ -200,7 +200,7 @@ Sampada is a **Cloudflare Workers API** (Hono/TypeScript + a native Rust auth wo
 | Layer | Stack |
 |---|---|
 | **Frontend** | React 19, Vite 8, React Router 7, Tailwind CSS 4 + design tokens, motion (LazyMotion) animations, Recharts 3, lucide-react, lazy Canvas-2D coin hero (no WebGL chunk) |
-| **API** | Cloudflare Worker `sampada-api-production` (Hono 4 + TypeScript) for app routes; native Rust worker `sampada-api-rust` (`worker` crate, `worker::Router`) for `/api/v1/auth/*` on `sampada.vayalabs.in` and at `https://sampada-api-rust.sdachary-582.workers.dev` |
+| **API** | Cloudflare Worker `sampada-api-production` (Hono 4 + TypeScript) for app routes; native Rust worker `sampada-api-rust` (`worker` crate, `worker::Router`) for `/api/v1/auth/*` on `sampada.example.com` and at `https://your-worker.workers.dev` |
 | **Rust auth port** | `worker/rust/sampada-worker-rs` — WebAuthn registration/authentication, sessions, magic link, OTP, Resend email and Turnstile; D1 via `sqlx-d1`; deployed with its own `wrangler.toml` |
 | **Database** | Cloudflare D1 (SQLite), migrations in `worker/migrations/` |
 | **File storage** | Cloudflare R2 (`sampada-storage`) for backups / documents |
@@ -213,7 +213,7 @@ Sampada is a **Cloudflare Workers API** (Hono/TypeScript + a native Rust auth wo
 | **DPDP Compliance** | Granular consent, full data export, erasure workflow, grievance redressal |
 | **Testing** | Worker: Vitest + `tsc --noEmit`; frontend: oxlint, node --test, Playwright |
 | **CI gates** | gitleaks, worker type-check + Vitest, Rust leaf-port parity/cargo gates; frontend size-limit, Lighthouse CI, mount smoke test (hard gate), axe + visual smoke (warn only) |
-| **Deployment** | Workers via `wrangler deploy` (TypeScript in `worker/`, Rust in `worker/rust/sampada-worker-rs/`); SPA via Cloudflare Pages (`sampada.vayalabs.in`) |
+| **Deployment** | Workers via `wrangler deploy` (TypeScript in `worker/`, Rust in `worker/rust/sampada-worker-rs/`); SPA via Cloudflare Pages (`sampada.example.com`) |
 
 ---
 

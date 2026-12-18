@@ -447,7 +447,7 @@ fn erasure_plan(user_id: &str, request_id: &str, now_iso: &str) -> Vec<ErasureSt
         steps.push(ErasureStep { sql: format!("DELETE FROM {} WHERE user_id = ?", table), binds: vec![user_id.to_string()] });
     }
     steps.push(ErasureStep {
-        sql: "UPDATE users SET email = 'deleted-' || id || '@sampada.app', first_name = 'Deleted', last_name = 'User', updated_at = ? WHERE id = ?".to_string(),
+        sql: "UPDATE users SET email = 'deleted-' || id || '@example.com', first_name = 'Deleted', last_name = 'User', updated_at = ? WHERE id = ?".to_string(),
         binds: vec![now_iso.to_string(), user_id.to_string()],
     });
     steps.push(ErasureStep {

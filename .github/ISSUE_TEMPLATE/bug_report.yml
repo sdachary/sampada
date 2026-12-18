@@ -1,5 +1,5 @@
 name: Bug Report
-description: File a bug report to help us improve Kubera
+description: File a bug report to help us improve Sampada
 labels: ["bug"]
 body:
   - type: markdown
@@ -54,9 +54,9 @@ body:
       placeholder: |
         OS: [e.g. macOS, Ubuntu]
         Browser: [e.g. Chrome, Firefox]
-        Kubera Version: [e.g. 0.1.0]
-        Ruby Version: [e.g. 3.3.0]
-        Rails Version: [e.g. 7.2.0]
+        Sampada Version: [e.g. 0.1.0]
+        Node Version: [e.g. 22]
+        Deployment: [self-hosted / hosted]
     validations:
       required: true
   - type: textarea

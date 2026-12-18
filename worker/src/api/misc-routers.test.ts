@@ -1,4 +1,4 @@
-// Remaining small routers characterization tests — wave 7 of KAN-346.
+// Remaining small routers characterization tests — wave 7 of task 346.
 // Covers categorization rules, client errors, feature flags, notifications,
 // probe, API credentials, conversations/messages and idempotency replay.
 

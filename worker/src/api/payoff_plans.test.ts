@@ -1,4 +1,4 @@
-// Debt payoff plans router characterization tests — wave 7 of KAN-346.
+// Debt payoff plans router characterization tests — wave 7 of task 346.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import router, { planJson, validatePlan, type DebtRow, type PlanRow } from './payoff_plans';

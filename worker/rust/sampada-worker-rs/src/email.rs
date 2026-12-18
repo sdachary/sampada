@@ -1,22 +1,25 @@
 //! Email via Resend's REST API (plain fetch, no SDK).
-//! Mirrors the TypeScript worker: no key means "not sent", never silent success.
+//! Mirrors the TypeScript worker: missing configuration means "not sent", never
+//! silent success.
 
 use crate::error::AppResult;
 
-pub const EMAIL_FROM: &str = "Sampada <hello@vayalabs.in>";
-
 pub struct EmailClient {
     resend_api_key: Option<String>,
+    email_from: Option<String>,
 }
 
 impl EmailClient {
-    pub fn new(resend_api_key: Option<String>) -> Self {
-        Self { resend_api_key }
+    pub fn new(resend_api_key: Option<String>, email_from: Option<String>) -> Self {
+        Self {
+            resend_api_key,
+            email_from,
+        }
     }
 
     pub async fn send(&self, to: &str, subject: &str, text: &str) -> AppResult<bool> {
-        let Some(key) = &self.resend_api_key else {
-            worker::console_log!("email skipped (no RESEND_API_KEY): {}", subject);
+        let (Some(key), Some(from)) = (&self.resend_api_key, &self.email_from) else {
+            worker::console_log!("email skipped (email not configured): {}", subject);
             return Ok(false);
         };
 
@@ -24,7 +27,7 @@ impl EmailClient {
             "https://api.resend.com/emails",
             key,
             serde_json::json!({
-                "from": EMAIL_FROM,
+                "from": from,
                 "to": to,
                 "subject": subject,
                 "text": text,

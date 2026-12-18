@@ -222,7 +222,7 @@ test('age band moves the old-regime basic exemption limit', () => {
 
 test('the saved-profile mapping round-trips without dropping a field', () => {
   // The worker speaks snake_case and the engine speaks camelCase; one mapping
-  // owns both. A silent rename here is exactly how KAN-146 lost its knobs.
+  // owns both. A silent rename here is exactly how task 146 lost its knobs.
   const original = inputs({
     ageBand: '60_TO_79',
     grossIncome: 15_00_000,

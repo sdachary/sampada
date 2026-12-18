@@ -3,7 +3,7 @@ import { api } from '../lib/api'
 import { Card, Button, Input, Select, Textarea, PageHeader, ToastHost } from '../components/ui'
 import { Reveal } from '../lib/motion-primitives'
 
-const DPO_EMAIL = 'grievance@acharylab.app'
+const DPO_EMAIL = 'grievance@Sampada.app'
 
 const GRIEVANCE_TYPES = [
   { value: 'access', label: 'Access my data' },

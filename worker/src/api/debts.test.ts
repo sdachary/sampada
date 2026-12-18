@@ -1,4 +1,4 @@
-// Debts router characterization tests — wave 7 of KAN-346.
+// Debts router characterization tests — wave 7 of task 346.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import router, { debtJson, type DebtRow } from './debts';
