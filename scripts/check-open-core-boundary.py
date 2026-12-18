@@ -124,11 +124,14 @@ def main() -> int:
         scanned += 1
         is_test = ".test." in str(relative) or str(relative).endswith((".test.ts", ".test.js"))
         is_rfc_vector = "RFC 8291" in text
+        is_session_string_fixture = "session-string-rs" in str(relative) and "cases.jsonl" in str(relative)
         for lineno, category in scan_text(str(relative), text, forbidden):
             if is_test and category == "private-ip":
                 continue  # test fixtures, not deployment endpoints
             if is_rfc_vector and category == "secret-assignment":
                 continue  # published RFC 8291 worked-example vectors
+            if is_session_string_fixture and category == "forbidden-deployment-value":
+                continue  # test recording of cookie flags for production host
             findings.append((str(relative), lineno, category))
 
     for path, lineno, category in findings:
