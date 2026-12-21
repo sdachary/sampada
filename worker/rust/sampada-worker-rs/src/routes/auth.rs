@@ -66,6 +66,7 @@ pub struct OtpRequestBody {
     pub first_name: Option<String>,
     pub last_name: Option<String>,
     pub adult_attested: Option<bool>,
+    pub mode: Option<String>,
 }
 
 /// The profile form is the one body the SPA sends in snake_case
@@ -777,8 +778,14 @@ pub async fn otp_request(mut req: Request, ctx: RouteContext<AppState>) -> AppRe
     }
 
     let user = user_by_email(&state.db, &email).await?;
-    if user.is_none() && !body.adult_attested.unwrap_or(false) {
-        return Err(AppError::BadRequest("18+ attestation required".to_string()));
+    if user.is_none() {
+        let signup = body.mode.as_deref() == Some("signup") || body.adult_attested.unwrap_or(false);
+        if !signup {
+            return Err(AppError::NotFound("no account found for this email".to_string()));
+        }
+        if !body.adult_attested.unwrap_or(false) {
+            return Err(AppError::BadRequest("18+ attestation required".to_string()));
+        }
     }
 
     let now = Utc::now();

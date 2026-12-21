@@ -1,5 +1,6 @@
 // Email OTP: request a six-digit code, then verify it into a live session.
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { workerAuth } from '../lib/api'
 import { Button, Input } from './ui'
 import Turnstile from './Turnstile'
@@ -29,9 +30,21 @@ export default function OtpForm({ email, firstName = '', lastName = '', attested
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [notRegistered, setNotRegistered] = useState(false)
   const [notice, setNotice] = useState('')
   const [cooldown, setCooldown] = useState(0)
+  const [sentTo, setSentTo] = useState('')
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY
+
+  useEffect(() => {
+    if (email !== sentTo) {
+      setStep('request')
+      setCode('')
+      setNotice('')
+      setError('')
+      setNotRegistered(false)
+    }
+  }, [email, sentTo])
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -44,6 +57,7 @@ export default function OtpForm({ email, firstName = '', lastName = '', attested
     if (mode === 'signup' && !attested) return setError('Confirm you are 18 or older')
     setBusy(true)
     setError('')
+    setNotRegistered(false)
     try {
       await workerAuth.otpRequest({
         email,
@@ -51,12 +65,19 @@ export default function OtpForm({ email, firstName = '', lastName = '', attested
         firstName: mode === 'signup' ? firstName : undefined,
         lastName: mode === 'signup' ? lastName : undefined,
         adultAttested: mode === 'signup' ? attested : false,
+        mode,
       })
       setStep('code')
-      setNotice('Code sent. It expires in 10 minutes.')
+      setSentTo(email)
+      setNotice(`Code sent to ${email}. It expires in 10 minutes.`)
       setCooldown(60)
     } catch (err) {
-      setError(err.message || 'Could not send code')
+      if (err.status === 404 && mode === 'signin') {
+        setNotRegistered(true)
+        setError('No account found for this email.')
+      } else {
+        setError(err.message || 'Could not send code')
+      }
     } finally {
       setBusy(false)
     }
@@ -67,6 +88,7 @@ export default function OtpForm({ email, firstName = '', lastName = '', attested
     if (!/^\d{6}$/.test(code)) return setError('Enter the six-digit code')
     setBusy(true)
     setError('')
+    setNotRegistered(false)
     try {
       const result = await workerAuth.otpVerify(email, code)
       await onVerified?.(result)
@@ -90,7 +112,12 @@ export default function OtpForm({ email, firstName = '', lastName = '', attested
         >
           {mode === 'signup' ? 'Create account with email code' : 'Email me a sign-in code'}
         </Button>
-        {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+        {error && (
+          <p className="text-sm text-danger" role="alert">
+            {error}{' '}
+            {notRegistered && <Link to="/register" className="text-accent font-medium underline">Sign up</Link>}
+          </p>
+        )}
       </div>
     )
   }
@@ -121,7 +148,12 @@ export default function OtpForm({ email, firstName = '', lastName = '', attested
           {cooldown > 0 ? <CountdownRing seconds={cooldown} /> : 'Resend code'}
         </button>
       </div>
-      {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+      {error && (
+        <p className="text-sm text-danger" role="alert">
+          {error}{' '}
+          {notRegistered && <a href="/register" className="text-accent font-medium underline">Sign up</a>}
+        </p>
+      )}
     </form>
   )
 }
