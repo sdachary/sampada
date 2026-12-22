@@ -12,26 +12,25 @@
 
 | Layer | Technology |
 |-------|-----------|
-| API | Cloudflare Worker `sampada-api-production` — Hono 4 + TypeScript (`worker/`) |
-| Database | Cloudflare D1 `sampada-db` (SQLite), migrations `0001`–`0007` |
+| API | Native Rust Cloudflare Worker `sampada-api-rust` (`worker/rust/sampada-worker-rs/`), 159 routes |
+| Database | Cloudflare D1 `sampada-db` (SQLite), migrations `0001`–`0013` |
 | File storage | Cloudflare R2 `sampada-storage` (backups / documents) |
-| Auth | Passkeys primary + magic-link recovery (Resend); sessions in D1 |
+| Auth | Passkeys primary + magic-link/OTP recovery (Resend); sessions in D1 |
 | Frontend | React 19 + Vite SPA (`frontend/`), hand-rolled CSS, recharts + lucide-react |
-| Hosting | Cloudflare Pages `sampada.example.com`; same-origin `/api/worker/*` proxy via Pages Function |
-| Background | Worker Cron Triggers (`worker/wrangler.toml`): FX sync, snapshots, deletion checks |
+| Hosting | Cloudflare Pages `sampada.vayalabs.in`; same-origin `/api/v1/*` route to the Rust worker |
+| Background | Worker Cron Triggers (`sampada-api-rust`): FX sync, snapshots, deletion checks |
 
 ---
 
 ## Architecture
 
 Hosted, free-forever, multi-tenant personal-finance SaaS ("debt → zero → wealth").
-The SPA calls the Worker through a same-origin Pages Function proxy
-(`frontend/functions/[[path]].js`), which forwards `/api/worker/*` to the Worker
-via the load-bearing `WORKER_URL` binding and hard-404s the retired `/api/auth/*`.
-There is no long-lived origin server, VM, or shared auth service in the request path.
+The SPA calls `/api/v1/*` same-origin; the custom-domain route sends it directly
+to the Rust worker. There is no Pages proxy, Hono worker, long-lived origin
+server, VM, or shared auth service in the request path.
 
 ```
-Browser → Cloudflare Pages SPA → /api/worker/* → Pages Function → Worker → D1 / R2 / Resend
+Browser → Cloudflare Pages SPA → /api/v1/* (route) → Rust Worker → D1 / R2 / AI / Resend
 ```
 
 DPDP compliance is built in (consent records, erasure with 48h cancel window —
@@ -72,7 +71,7 @@ Worker serves `/api/v1/*` under `worker/src/index.ts`; every router uses
 - **Chat**: `conversations` + nested `messages`
 - **Misc**: `ai_settings`, `notifications` (+`mark_all_read`), `api_credentials`, `feature_flags`, `onboarding/{snapshot,complete}`
 - **Tax**: `tax/profile` (GET/PUT — the income-tax simulator's saved profile: JSON in `settings`, key `tax_profile`; no dedicated table)
-- **Ops**: `GET /up` (health, via `/api/worker/up` on Pages)
+- **Ops**: `GET /api/v1/probe/d1` (authenticated D1 probe for Gatus)
 
 ---
 
@@ -106,10 +105,9 @@ See `.env.example`. Production secrets are Worker secrets / SOPS, never committe
 
 - `TURNSTILE_SECRET_KEY` — Turnstile verification for magic-link requests
 - `RESEND_API_KEY` — transactional email
-- `D1_PROBE_TOKEN` — shared secret for the read-only `/up` probe
+- `D1_PROBE_TOKEN` — shared secret for the read-only `/api/v1/probe/d1` probe
 
-Frontend uses `VITE_API_URL=/api/worker` (same-origin). Pages binding `WORKER_URL`
-points at the Worker; if missing, `/api/worker/*` returns `502`.
+Frontend leaves `VITE_API_URL` empty so all calls are same-origin `/api/v1/*`.
 
 ---
 
@@ -143,9 +141,9 @@ No Sampada data or routes remain on oradb (verified: no Sampada DB/schema, no Ca
 
 ## Deployment
 
-- Worker: `cd worker && npx tsc --noEmit && npm test && npm run deploy`.
-- Frontend: `npm run build` in `frontend/`, deploy directory to Cloudflare Pages.
-- Health: `curl https://sampada.example.com/api/worker/up` → `{"status":"ok","service":"sampada-api"}`.
+- Worker: build the wasm and deploy from `worker/rust/sampada-worker-rs` (`sampada-api-rust`).
+- Frontend: `npm run build` in `frontend/`, deployed by Pages Git integration from `main`.
+- Health: `curl https://sampada.vayalabs.in/api/v1/auth/verify` → 401 `{"valid":false}`.
 - Runbook: `docs/deployment/DEPLOYMENT.md`.
 
 ---

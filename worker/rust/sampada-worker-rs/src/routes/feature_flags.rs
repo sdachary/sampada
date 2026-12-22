@@ -29,8 +29,7 @@ pub async fn feature_flags_show(
         return Err(crate::error::AppError::Forbidden(e.to_string()));
     }
 
-    let user = crate::extractors::get_auth_user(&req, &ctx.data).await
-        .map_err(|e| crate::error::AppError::Internal(e.to_string()))?;
+    let user = crate::extractors::get_auth_user(&req, &ctx.data).await?;
 
     let mut flags = std::collections::HashMap::new();
     for key in FEATURE_FLAGS {

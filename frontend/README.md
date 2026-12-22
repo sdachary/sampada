@@ -4,7 +4,7 @@ React 19 + Vite SPA for Sampada — the user interface for the Cloudflare Worker
 
 ## Stack
 
-- **React 19**, **Vite 8** (`vite.config.js` proxies `/api/worker` → `http://localhost:8787` / `wrangler dev` in dev)
+- **React 19**, **Vite 8** (`vite.config.js` proxies `/api/v1` → `http://localhost:8788` / Rust `wrangler dev` in dev)
 - **Hand-rolled CSS** — design tokens from [`../docs/design/DESIGN.md`](../docs/design/DESIGN.md), nothing pre-made (no Tailwind, no component library)
 - **recharts** — charts (dashboard, goal projections); **lucide-react** — icons
 - **Cloudflare Pages** — deployment via `wrangler.toml` (`sampada.example.com`); security headers in `public/_headers`
@@ -43,8 +43,8 @@ npm install      # use the installed Vite version; no lockfile churn
 # terminal 3 — the auth worker (Rust):
 #   cd ../worker/rust/sampada-worker-rs && cargo build --release --lib --target wasm32-unknown-unknown \
 #     && wasm-bindgen --target bundler --out-dir build target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm \
-#     && npx wrangler dev --persist-to ../../.wrangler/state --var ENVIRONMENT:development
-npm run dev      # http://localhost:5173 — /api/worker → :8787, /api/v1/auth → :8788
+#     && npx wrangler dev --var ENVIRONMENT:development
+npm run dev      # http://localhost:5173 — /api/v1 → :8788
 VITE_API_URL=... # set only when not using the local dev proxy; see .env.example
 npm run lint     # oxlint
 npm test         # node --test
@@ -52,15 +52,13 @@ npm run build    # production build to dist/
 npm run size     # size-limit check
 ```
 
-The Vite dev server proxies two paths: `/api/worker/*` to the TypeScript worker
-on `:8787` and `/api/v1/auth/*` to the Rust worker on `:8788` — the same split
-production has (the custom domain routes `/api/v1/auth/*` to the Rust worker,
-Pages proxies `/api/worker/*` to the TypeScript one).
+The Vite dev server proxies `/api/v1/*` to the Rust worker on `:8788` — the
+same path the custom-domain route sends to `sampada-api-rust` in production.
 
 ## CI Gates (run on PR)
 
 ```bash
-npm run lhci      # Lighthouse CI (perf ≥0.85, a11y ≥0.9, LCP/FCP ≤1.5s, TBT ≤250ms)
+npm run lhci      # Lighthouse CI (perf ≥0.85, a11y ≥0.9, FCP ≤2.2s, LCP ≤3.5s, TBT ≤250ms)
 npm run size      # bundle size check (main ≤500 KB, 3D ≤1 MB)
 npx playwright test test/accessibility.test.js
 npx playwright test test/visual-smoke.test.js
@@ -68,7 +66,9 @@ npx playwright test test/visual-smoke.test.js
 
 ## Deploy
 
-Build (`npm run build` → `dist/`) and push the `frontend/` directory with Cloudflare Pages. Pages Functions in `functions/[[path]].js` proxy `/api/worker/*` to the Worker via the `WORKER_URL` binding, so production uses the same-origin default (`VITE_API_URL=/api/worker`); no backend hostname is baked into the build.
+`npm run build` → `dist/`, deployed by Cloudflare Pages Git integration from
+`main`. Keep `VITE_API_URL` empty: the SPA calls `/api/v1/*` same-origin and the
+custom-domain route sends it to the Rust worker; no backend hostname is baked in.
 
 ## Legal pages
 

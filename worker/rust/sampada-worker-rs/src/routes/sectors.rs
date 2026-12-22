@@ -26,14 +26,12 @@ pub async fn sectors_index(
     }
 
     // Require authentication
-    let _user = crate::extractors::get_auth_user(&req, &ctx.data).await
-        .map_err(|e| worker::Error::RustError(e.to_string()))?;
+    let _user = crate::extractors::get_auth_user(&req, &ctx.data).await?;
 
     let db = &ctx.data.db;
     let rows: Vec<SectorRow> = sqlx::query_as::<_, SectorRow>("SELECT id, name, color FROM sectors ORDER BY name ASC")
         .fetch_all(db)
-        .await
-        .map_err(|e| worker::Error::RustError(e.to_string()))?;
+        .await?;
 
     let sectors: Vec<serde_json::Value> = rows
         .into_iter()

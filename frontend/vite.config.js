@@ -35,11 +35,8 @@ export default defineConfig(({ mode }) => {
     ],
     server: {
       proxy: {
-        '/api/worker': { target: 'http://localhost:8787', changeOrigin: true, rewrite: (p) => p.replace(/^\/api\/worker/, '') },
-        // The Rust auth worker owns /api/v1/auth/*. Production routes that
-        // path to it on the configured domain; local development proxies it
-        // to the Rust worker on :8788.
-        '/api/v1/auth': { target: 'http://localhost:8788', changeOrigin: true },
+        // The Rust worker owns the whole /api/v1 surface in dev and prod.
+        '/api/v1': { target: 'http://localhost:8788', changeOrigin: true },
       },
     },
   }

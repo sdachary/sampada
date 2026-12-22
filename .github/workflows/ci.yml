@@ -32,28 +32,8 @@ jobs:
       - name: gitleaks
         run: docker run -v ${{ github.workspace }}:/repo ghcr.io/gitleaks/gitleaks:latest detect -c /repo/.gitleaks.toml -s /repo
 
-  worker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'npm'
-          cache-dependency-path: worker/package-lock.json
-      - name: Install dependencies
-        run: npm ci
-        working-directory: worker
-      - name: Type check
-        run: npm run tsc
-        working-directory: worker
-      - name: Test
-        run: npm test
-        working-directory: worker
-
-  # The Rust ports are gated against recorded cases, but nothing ran that gate:
-  # a wrong Rust digest left all 95 worker tests green. This job is the gate.
+  # The Rust worker owns the whole /api/v1 surface; the leaf ports are gated
+  # against their recorded cases and the full crate is compiled for wasm32.
   rust:
     runs-on: ubuntu-latest
     env:
@@ -115,49 +95,17 @@ jobs:
             (cd "worker/rust/$crate" && rust-anything build . && rust-anything gate .)
             echo "::endgroup::"
           done
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'npm'
-          cache-dependency-path: worker/package-lock.json
-      - name: Install dependencies
-        run: npm ci
-        working-directory: worker
-      - name: Test the worker against the Rust build, not the TypeScript fallback
-        run: npm test
-        working-directory: worker
-        env:
-          # The bridge throws instead of falling back to TypeScript when it
-          # cannot load the Rust module, so this run really uses the wasm.
-          RUST_ANYTHING_MODE: new
-      - name: Build the Workers wasm and check the bundle
+      - name: Test the Rust worker crate
+        run: cargo test --lib
+        working-directory: worker/rust/sampada-worker-rs
+      - name: Build the Workers wasm and dry-run the bundle
         run: |
           set -euo pipefail
-          # The Worker runs the wasm-bindgen "bundler" output; wrangler builds
-          # it before every bundle, so the dry run here is the bundle that
-          # would be deployed.
-          npm run build:rust
-          npx wrangler deploy --dry-run
-        working-directory: worker
-      - name: The Workers build and the gated build must agree
-        run: node scripts/check-rust-parity.mjs
-        working-directory: worker
-      - name: The units must still fall back to the Workers wasm
-        run: |
-          set -euo pipefail
-          # The tool writes the bridge into each unit. Cloudflare Workers have
-          # no filesystem, so the bridge cannot load the nodejs glue there and
-          # the unit has to fall back to the wasm. `rust-anything enable`
-          # rewrites the block and drops that line, and nothing else would
-          # notice: the gate passes either way, because the fallback is only
-          # reached when the nodejs glue cannot load.
-          for unit in session otp crypto; do
-            if ! grep -q 'globalThis.__rustAnything' "worker/src/$unit.ts"; then
-              echo "::error::worker/src/$unit.ts lost the Workers fallback — re-run \`rust-anything enable worker/rust/<crate>\` and put it back"
-              exit 1
-            fi
-          done
+          cargo build --release --lib --target wasm32-unknown-unknown
+          wasm-bindgen --target bundler --out-dir build \
+            target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm
+          npx --yes wrangler@4 deploy --dry-run
+        working-directory: worker/rust/sampada-worker-rs
 
   frontend:
     runs-on: ubuntu-latest

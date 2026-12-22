@@ -145,19 +145,17 @@ curl http://localhost:8787/up          # => {"status":"ok","service":"sampada-ap
 cd worker/rust/sampada-worker-rs
 cargo build --release --lib --target wasm32-unknown-unknown
 wasm-bindgen --target bundler --out-dir build target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm
-npx wrangler dev --persist-to ../../.wrangler/state --var ENVIRONMENT:development
+npx wrangler dev --var ENVIRONMENT:development
 # => http://localhost:8788
 
-# Frontend (terminal 3)
+# Frontend (terminal 2)
 cd frontend
 npm ci
-npm run dev    # http://localhost:5173 — /api/worker → :8787, /api/v1/auth → :8788
+npm run dev    # http://localhost:5173 — /api/v1 → :8788
 ```
 
-The two workers share **one local D1**: `--persist-to ../../.wrangler/state` points
-the Rust worker at the same `.wrangler/state` directory the TypeScript worker
-uses, so the session the Rust worker writes is the session the TypeScript
-worker reads. Apply the schema once, from the worker directory:
+The Rust worker owns the whole `/api/v1` surface and uses one local D1. Apply the
+schema once, from `worker/`:
 
 ```bash
 cd worker && npm run db:migrate:local
@@ -195,17 +193,17 @@ AI is **off by default**. Pick a provider and add your own key under **Settings 
 
 ## Architecture
 
-Sampada is a **Cloudflare Workers API** (Hono/TypeScript + a native Rust auth worker, D1 + R2) + **React 19/Vite SPA frontend**, deployed as a hosted SaaS at the edge. There is no VM, Postgres, Redis, or shared auth service.
+Sampada is a **native Rust Cloudflare Worker API** (D1 + R2 + Workers AI) + **React 19/Vite SPA frontend**, deployed as a hosted SaaS at the edge. There is no Hono/TypeScript worker, Pages proxy, VM, Postgres, Redis, or shared auth service.
 
 | Layer | Stack |
 |---|---|
 | **Frontend** | React 19, Vite 8, React Router 7, Tailwind CSS 4 + design tokens, motion (LazyMotion) animations, Recharts 3, lucide-react, lazy Canvas-2D coin hero (no WebGL chunk) |
-| **API** | Cloudflare Worker `sampada-api-production` (Hono 4 + TypeScript) for app routes; native Rust worker `sampada-api-rust` (`worker` crate, `worker::Router`) for `/api/v1/auth/*` on `sampada.example.com` and at `https://your-worker.workers.dev` |
-| **Rust auth port** | `worker/rust/sampada-worker-rs` — WebAuthn registration/authentication, sessions, magic link, OTP, Resend email and Turnstile; D1 via `sqlx-d1`; deployed with its own `wrangler.toml` |
+| **API** | Native Rust Worker `sampada-api-rust` (`worker` crate, `worker::Router`) serving all 159 `/api/v1/*` routes and cron jobs on `sampada.vayalabs.in/api/v1/*` |
+| **Rust Worker** | `worker/rust/sampada-worker-rs` — auth (WebAuthn, sessions, magic link, OTP, Resend, Turnstile) + all app routers; D1 via `sqlx-d1`; deployed with its own `wrangler.toml` |
 | **Database** | Cloudflare D1 (SQLite), migrations in `worker/migrations/` |
 | **File storage** | Cloudflare R2 (`sampada-storage`) for backups / documents |
-| **Background jobs** | Worker Cron Triggers — deletion checks (every 30 min), price refresh, FX sync (6-hourly), market data import, backups, net-worth snapshots, reminders, security checks |
-| **Auth** | Passkeys primary + magic-link/OTP recovery; D1 sessions, Resend delivery and Turnstile abuse control — all on the Rust worker. The TypeScript worker no longer serves auth: it only reads the `sampada_session` cookie the Rust worker issues. |
+| **Background jobs** | Worker Cron Triggers (`*/30 * * * *`, `0 2,3,4,9 * * *`) — deletion checks, price refresh, FX sync, market data import, backups, net-worth snapshots, reminders, security checks |
+| **Auth** | Passkeys primary + magic-link/OTP recovery; D1 sessions, Resend delivery and Turnstile abuse control — all on the Rust worker. |
 | **AI** | BYOK chat assistant — OpenAI / Gemini / Grok / OpenRouter presets or any OpenAI-compatible endpoint; off by default |
 | **Multi-currency** | Exchange rates from Yahoo Finance, cached in D1, refreshed every 6 hours |
 | **Export** | CSV and JSON export across all financial modules |
@@ -245,7 +243,6 @@ sampada/
 │   │   ├── landing/hero3d/     # Canvas-2D coin hero (landing page only, no WebGL)
 │   │   └── App.jsx             # Router + page transitions
 │   ├── public/                 # Static assets, SW, legal pages, _headers
-│   ├── functions/              # Cloudflare Pages Functions (/api/worker proxy)
 │   ├── test/                   # Playwright tests
 │   ├── package.json
 │   ├── vite.config.js

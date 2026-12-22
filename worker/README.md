@@ -1,10 +1,41 @@
-# sampada-worker
+# Sampada Worker
 
-Cloudflare Worker (Hono) replacing the Rails API; D1 `sampada-db` = 43-table port of `db/schema.rb`.
+Native Rust Cloudflare Worker (`sampada-worker-rs`), the sole API for `/api/v1/*`
+plus the cron jobs. D1 `sampada-db`, R2 `sampada-storage`, and Workers AI are
+bound directly; the SPA calls it same-origin, so there is no Pages proxy and no
+TypeScript worker.
 
-## npm scripts
-- `npm run dev` / `deploy` — local wrangler / deploy to Cloudflare
-- `npm run tsc` — typecheck; `npm test` — vitest
-- `npm run db:migrate:local|remote` — apply D1 migrations
+## Layout
 
-Epic A phase: A1 = scaffold + D1 schema port; chunks 1-3 landed (PR #100 auth/onboarding/journey/push/flags/sectors/reports, PR #101 money CRUD + idempotency, chunk 3 rebalance trio + import_investments); PR #104 mounted the orphaned dashboard + budgets routers. A5.4 cutover landed 2026-11-19 — SPA now calls the worker via `/api/worker`; Rails retained for rollback until A5.5.
+- `migrations/` — forward-only D1 SQL migrations (`0001`–`0013`)
+- `rust/sampada-worker-rs/` — the Worker crate (159 routes, `#[event(scheduled)]`)
+- `rust/{otp,session,decrypt,encrypt}-string-rs/` — Rust leaf ports gated by
+  `rust-anything` against recorded cases
+- `rust/vendor/` — patched `webauthn-rs-core` (wasm clock fix)
+
+## Dev
+
+```bash
+cd rust/sampada-worker-rs
+cargo test
+cargo build --release --lib --target wasm32-unknown-unknown
+wasm-bindgen --target bundler --out-dir build \
+  target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm
+npx wrangler dev            # :8788; frontend/vite.config.js proxies /api/v1 here
+```
+
+## Deploy
+
+Render ignored production config from the encrypted environment file with
+`sops exec env ... python3 scripts/render-production-config.py`, then:
+
+```bash
+cd rust/sampada-worker-rs
+cargo build --release --lib --target wasm32-unknown-unknown
+wasm-bindgen --target bundler --out-dir build \
+  target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm
+npx wrangler deploy --config wrangler.production.toml
+```
+
+Migrations: `npx wrangler d1 migrations apply sampada-db --remote` (use the
+Wrangler OAuth profile; the SOPS Cloudflare token lacks D1 scope).

@@ -78,4 +78,7 @@ declare function __wbg_reset_state(): void;
 
 export function __worker_init_state(): any;
 
-export function fetch(req: Request, env: any, ctx: any): Promise<any>;
+declare function fetch2(req: Request, env: any, ctx: any): Promise<any>;
+export { fetch2 as fetch }
+
+export function scheduled(event: any, env: any, ctx: any): Promise<any>;

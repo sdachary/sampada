@@ -13,7 +13,8 @@ use sqlx::{query, query_as};
 use std::collections::HashMap;
 
 const MAX_DUMP_BYTES: usize = 50 * 1024 * 1024; // 50 MB
-const TOTAL_BUDGET_BYTES: usize = 5 * 1024 * 1024 * 1024; // 5 GB
+// wasm32 has a 32-bit usize (4 GB max): byte budgets > 4 GB must be u64.
+const TOTAL_BUDGET_BYTES: u64 = 5 * 1024 * 1024 * 1024; // 5 GB
 const RETENTION_DAYS: i64 = 30;
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
@@ -21,13 +22,13 @@ const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 struct BackupObject {
     key: String,
     uploaded: chrono::DateTime<chrono::Utc>,
-    size: usize,
+    size: u64,
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
 struct PruneOpts {
     retention_days: i64,
-    total_budget_bytes: usize,
+    total_budget_bytes: u64,
 }
 
 impl Default for PruneOpts {
@@ -44,7 +45,7 @@ impl Default for PruneOpts {
 /// free-tier byte budget.
 fn prune_plan(
     objects: &[BackupObject],
-    incoming_size: usize,
+    incoming_size: u64,
     now: chrono::DateTime<chrono::Utc>,
     opts: PruneOpts,
 ) -> Vec<String> {
@@ -55,7 +56,7 @@ fn prune_plan(
     let expired: Vec<_> = sorted.iter().filter(|o| o.uploaded.timestamp_millis() < cutoff).cloned().collect();
     let kept: Vec<_> = sorted.iter().filter(|o| o.uploaded.timestamp_millis() >= cutoff).cloned().collect();
     
-    let mut total = incoming_size + kept.iter().map(|o| o.size).sum::<usize>();
+    let mut total = incoming_size + kept.iter().map(|o| o.size).sum::<u64>();
     let mut drop = expired.iter().map(|o| o.key.clone()).collect::<Vec<_>>();
     
     for o in kept {
