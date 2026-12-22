@@ -50,3 +50,6 @@ ops-migration-archive/
 .superpowers/
 session-ses_02ae.md
 CLAUDE-PROMPT-*.md
+
+__pycache__/
+*.pyc
