@@ -56,7 +56,6 @@ futures = "0.3"
 otp-string-rs = { path = "../otp-string-rs" }
 session-string-rs = { path = "../session-string-rs" }
 decrypt-string-rs = { path = "../decrypt-string-rs" }
-encrypt-string-rs = { path = "../encrypt-string-rs" }
 
 # `webauthn-rs-core` 0.6.3 reads the clock with `std::time::SystemTime::now()`,
 # which PANICS on `wasm32-unknown-unknown` - the Cloudflare Workers target,
