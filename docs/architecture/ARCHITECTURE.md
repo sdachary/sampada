@@ -2,18 +2,18 @@
 
 ## Overview
 
-Sampada is a **native Rust Cloudflare Worker** (`sampada-api-rust`) behind a
+Sampada is a **native Rust Cloudflare Worker** (`sampada-api-example`) behind a
 **React 19 SPA** on Cloudflare Pages. The Rust worker owns the entire `/api/v1/*`
 surface (159 routes) and the cron jobs. There is no Hono/TypeScript worker, no
 Pages proxy, no Rails app, no Postgres, Redis, or shared auth service. Sampada
 follows a debt-first financial philosophy: **Negative → Zero → Positive**.
 
 ```
-Browser → https://sampada.vayalabs.in (Cloudflare Pages SPA)
+Browser → https://sampada.example.com (Cloudflare Pages SPA)
               │  same-origin /api/v1/*
               ▼
-        Worker sampada-api-rust (native Rust, worker::Router)
-              ├── D1  sampada-db        (SQLite: users, sessions, financial data)
+        Worker sampada-api-example (native Rust, worker::Router)
+              ├── D1  sampada-db-example        (SQLite: users, sessions, financial data)
               ├── R2  sampada-storage   (backups / documents)
               ├── Workers AI            (embeddings)
               └── Resend / Turnstile REST
@@ -116,7 +116,7 @@ encrypted environment file. Frontend uses the same-origin default (empty
 ## Deployment
 
 - Worker: build the wasm and deploy from `worker/rust/sampada-worker-rs`
-  (`sampada-api-rust`, route `sampada.vayalabs.in/api/v1/*`) — see
+  (`sampada-api-example`, route `sampada.example.com/api/v1/*`) — see
   `docs/deployment/DEPLOYMENT.md`.
 - Frontend: `npm run build` in `frontend/`, deployed by Cloudflare Pages Git
   integration from `main`.

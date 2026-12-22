@@ -12,13 +12,13 @@
 
 | Layer | Technology |
 |-------|-----------|
-| API | Native Rust Cloudflare Worker `sampada-api-rust` (`worker/rust/sampada-worker-rs/`), 159 routes |
-| Database | Cloudflare D1 `sampada-db` (SQLite), migrations `0001`–`0013` |
+| API | Native Rust Cloudflare Worker `sampada-api-example` (`worker/rust/sampada-worker-rs/`), 159 routes |
+| Database | Cloudflare D1 `sampada-db-example` (SQLite), migrations `0001`–`0013` |
 | File storage | Cloudflare R2 `sampada-storage` (backups / documents) |
 | Auth | Passkeys primary + magic-link/OTP recovery (Resend); sessions in D1 |
 | Frontend | React 19 + Vite SPA (`frontend/`), hand-rolled CSS, recharts + lucide-react |
-| Hosting | Cloudflare Pages `sampada.vayalabs.in`; same-origin `/api/v1/*` route to the Rust worker |
-| Background | Worker Cron Triggers (`sampada-api-rust`): FX sync, snapshots, deletion checks |
+| Hosting | Cloudflare Pages `sampada.example.com`; same-origin `/api/v1/*` route to the Rust worker |
+| Background | Worker Cron Triggers (`sampada-api-example`): FX sync, snapshots, deletion checks |
 
 ---
 
@@ -141,9 +141,9 @@ No Sampada data or routes remain on oradb (verified: no Sampada DB/schema, no Ca
 
 ## Deployment
 
-- Worker: build the wasm and deploy from `worker/rust/sampada-worker-rs` (`sampada-api-rust`).
+- Worker: build the wasm and deploy from `worker/rust/sampada-worker-rs` (`sampada-api-example`).
 - Frontend: `npm run build` in `frontend/`, deployed by Pages Git integration from `main`.
-- Health: `curl https://sampada.vayalabs.in/api/v1/auth/verify` → 401 `{"valid":false}`.
+- Health: `curl https://sampada.example.com/api/v1/auth/verify` → 401 `{"valid":false}`.
 - Runbook: `docs/deployment/DEPLOYMENT.md`.
 
 ---

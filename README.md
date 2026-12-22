@@ -198,7 +198,7 @@ Sampada is a **native Rust Cloudflare Worker API** (D1 + R2 + Workers AI) + **Re
 | Layer | Stack |
 |---|---|
 | **Frontend** | React 19, Vite 8, React Router 7, Tailwind CSS 4 + design tokens, motion (LazyMotion) animations, Recharts 3, lucide-react, lazy Canvas-2D coin hero (no WebGL chunk) |
-| **API** | Native Rust Worker `sampada-api-rust` (`worker` crate, `worker::Router`) serving all 159 `/api/v1/*` routes and cron jobs on `sampada.vayalabs.in/api/v1/*` |
+| **API** | Native Rust Worker `sampada-api-example` (`worker` crate, `worker::Router`) serving all 159 `/api/v1/*` routes and cron jobs on `sampada.example.com/api/v1/*` |
 | **Rust Worker** | `worker/rust/sampada-worker-rs` — auth (WebAuthn, sessions, magic link, OTP, Resend, Turnstile) + all app routers; D1 via `sqlx-d1`; deployed with its own `wrangler.toml` |
 | **Database** | Cloudflare D1 (SQLite), migrations in `worker/migrations/` |
 | **File storage** | Cloudflare R2 (`sampada-storage`) for backups / documents |

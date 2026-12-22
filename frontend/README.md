@@ -53,7 +53,7 @@ npm run size     # size-limit check
 ```
 
 The Vite dev server proxies `/api/v1/*` to the Rust worker on `:8788` — the
-same path the custom-domain route sends to `sampada-api-rust` in production.
+same path the custom-domain route sends to `sampada-api-example` in production.
 
 ## CI Gates (run on PR)
 
