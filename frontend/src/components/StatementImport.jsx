@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
-import { parseStatement } from '../lib/pdfStatement'
 import { Button, Card, Input, Badge } from './ui'
 
 const MAX_BYTES = 10 * 1024 * 1024
@@ -35,6 +34,8 @@ export default function StatementImport({ onDone, onCancel }) {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
       setProgress('Extracting transactions…')
+      // pdfjs-dist and its 1.3 MB worker are only fetched on a PDF upload.
+      const { parseStatement } = await import('../lib/pdfStatement')
       const { rows: parsed, bank } = await parseStatement(new File([bytes], file.name, { type: 'application/pdf' }))
       if (!parsed.length) throw new Error('No transactions found in this PDF')
       setProgress('Checking for duplicates…')
