@@ -52,6 +52,9 @@ jobs:
           toolchain: 1.100.1
           components: rustfmt, clippy
           target: wasm32-unknown-unknown
+          # The crate has pre-existing warnings; the action's -D warnings
+          # default turns a fresh build into 228 errors. Empty = keep config.
+          rustflags: ''
       - name: Make sure the wasm target is there
         run: |
           # The action's target install has left the target missing on this

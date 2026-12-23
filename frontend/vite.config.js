@@ -33,19 +33,6 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
-    build: {
-      rollupOptions: {
-        output: {
-          // Keep heavy optional libraries out of route chunks so they load
-          // only when their feature is opened and cache independently.
-          manualChunks(id) {
-            if (id.includes('node_modules/pdfjs-dist')) return 'pdfjs'
-            if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) return 'charts'
-            if (id.includes('node_modules/motion')) return 'motion'
-          },
-        },
-      },
-    },
     server: {
       proxy: {
         // The Rust worker owns the whole /api/v1 surface in dev and prod.
