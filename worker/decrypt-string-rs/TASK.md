@@ -1,6 +1,6 @@
 # Port `decryptString` to Rust
 
-`decryptString` (`src/crypto.ts:52`) took 23% of `node --experimental-strip-types /tmp/sampada-decrypt-workload.mjs`. Port it, and only it, in `src/port.rs` of this crate (/home/deepak/Work/sampada/worker/rust/decrypt-string-rs). The bindings, the recorded cases and `rust-anything.json` are generated: leave them as they are.
+`decryptString` (`src/crypto.ts:52`) took 23% of `node --experimental-strip-types /tmp/sampada-decrypt-workload.mjs`. Port it, and only it, in `src/port.rs` of this crate (/home/deepak/Work/sampada/worker/decrypt-string-rs). The bindings, the recorded cases and `rust-anything.json` are generated: leave them as they are.
 
 ## Rules
 

@@ -225,7 +225,8 @@ sampada/
 │   ├── src/                    # routes/, config, db, auth, jobs, middleware
 │   ├── build/                  # shim.mjs + wasm-bindgen output
 │   ├── migrations/             # D1 SQL migrations (0001–0013)
-│   ├── rust/                   # gated leaf Rust ports + patched webauthn-rs-core
+│   ├── {otp,session,decrypt,encrypt}-string-rs/  # gated Rust leaf ports
+│   ├── vendor/                 # patched webauthn-rs-core (wasm clock fix)
 │   └── wrangler.toml           # dev config (wrangler.production.toml is generated)
 ├── frontend/                   # React 19 + Vite SPA (Cloudflare Pages)
 │   ├── src/

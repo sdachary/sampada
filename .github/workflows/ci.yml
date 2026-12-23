@@ -70,8 +70,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             worker/target
-            worker/rust/*/target
-          key: rust-${{ hashFiles('worker/Cargo.lock', 'worker/rust/*/Cargo.lock') }}
+            worker/*/target
+          key: rust-${{ hashFiles('worker/Cargo.lock', 'worker/*/Cargo.lock') }}
       - name: Install wasm-bindgen-cli
         uses: taiki-e/install-action@v2
         with:
@@ -96,7 +96,7 @@ jobs:
           set -euo pipefail
           for crate in otp-string-rs session-string-rs decrypt-string-rs; do
             echo "::group::$crate"
-            (cd "worker/rust/$crate" && rust-anything build . && rust-anything gate .)
+            (cd "worker/$crate" && rust-anything build . && rust-anything gate .)
             echo "::endgroup::"
           done
       - name: Test the Rust worker crate

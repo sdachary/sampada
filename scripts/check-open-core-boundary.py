@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 SKIP_PREFIXES = (
-    "worker/rust/vendor/",
+    "worker/vendor/",
     "worker/build/",
 )
 SKIP_FILES = {

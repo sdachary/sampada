@@ -11,9 +11,9 @@ Pages proxy and no TypeScript worker.
 - `build/` — `shim.mjs` + wasm-bindgen "bundler" output
 - `wrangler.toml` — dev config; `wrangler.production.toml` is generated and ignored
 - `migrations/` — forward-only D1 SQL migrations (`0001`–`0013`)
-- `rust/{otp,session,decrypt,encrypt}-string-rs/` — Rust leaf ports gated by
+- `{otp,session,decrypt,encrypt}-string-rs/` — Rust leaf ports gated by
   `rust-anything` against recorded cases
-- `rust/vendor/` — patched `webauthn-rs-core` (wasm clock fix)
+- `vendor/` — patched `webauthn-rs-core` (wasm clock fix)
 
 ## Dev
 

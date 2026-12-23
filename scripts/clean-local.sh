@@ -27,7 +27,7 @@ done
 
 # Cargo build caches. The committed wasm bundle in
 # worker/build is what deploys; target/ is only a cache.
-for dir in worker/target worker/rust/*/target; do
+for dir in worker/target worker/*/target; do
   if [ -d "$dir" ]; then
     rm -rf "$dir"
     removed "$dir"

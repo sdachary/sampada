@@ -54,9 +54,9 @@ anyhow = "1.0"
 thiserror = "1.0"
 futures = "0.3"
 # Local crates (the leaf ports)
-otp-string-rs = { path = "rust/otp-string-rs" }
-session-string-rs = { path = "rust/session-string-rs" }
-decrypt-string-rs = { path = "rust/decrypt-string-rs" }
+otp-string-rs = { path = "otp-string-rs" }
+session-string-rs = { path = "session-string-rs" }
+decrypt-string-rs = { path = "decrypt-string-rs" }
 
 # `webauthn-rs-core` 0.6.3 reads the clock with `std::time::SystemTime::now()`,
 # which PANICS on `wasm32-unknown-unknown` - the Cloudflare Workers target,
@@ -70,10 +70,10 @@ decrypt-string-rs = { path = "rust/decrypt-string-rs" }
 # with the bug, and PR #607 is a WIP branch at 0.6.2, which cannot satisfy
 # `webauthn-rs` 0.6.3's `webauthn-rs-core = "=0.6.3"` requirement.
 #
-# Delete this patch and the `rust/vendor/webauthn-rs-core` directory when
-# upstream ships the fix. See rust/vendor/webauthn-rs-core/README.md.
+# Delete this patch and the `vendor/webauthn-rs-core` directory when
+# upstream ships the fix. See vendor/webauthn-rs-core/README.md.
 [patch.crates-io]
-webauthn-rs-core = { path = "rust/vendor/webauthn-rs-core" }
+webauthn-rs-core = { path = "vendor/webauthn-rs-core" }
 
 [profile.release]
 lto = true

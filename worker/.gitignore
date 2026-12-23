@@ -8,8 +8,8 @@ dist/
 wrangler.production.toml
 *.node
 
-# The leaf Rust ports under rust/ are gated on demand; encrypt-string-rs has
+# The leaf Rust ports are gated on demand; encrypt-string-rs has
 # never passed `rust-anything gate`, so it must not enter git history.
-rust/encrypt-string-rs/
-rust/*/target/
-rust/*/web/
+encrypt-string-rs/
+*/target/
+*/web/

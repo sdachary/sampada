@@ -44,9 +44,8 @@ sampada/
 │   ├── Cargo.toml, Cargo.lock, src/, build/
 │   ├── wrangler.toml     # dev config (wrangler.production.toml is generated)
 │   ├── migrations/       # D1 SQL migrations (0001–0013)
-│   └── rust/             # gated Rust leaf ports + patched vendor crate
-│       ├── {otp,session,decrypt,encrypt}-string-rs/
-│       └── vendor/       # patched webauthn-rs-core (wasm clock fix)
+│   ├── {otp,session,decrypt,encrypt}-string-rs/  # gated Rust leaf ports
+│   └── vendor/           # patched webauthn-rs-core (wasm clock fix)
 ├── frontend/
 │   ├── src/              # pages/ components/ lib/ styles/
 │   ├── public/           # _headers (CSP/HSTS), sw.js, manifest, legal pages
@@ -94,7 +93,7 @@ Rust route modules live in `worker/src/routes/`:
   hashed single-use token with ~10 min TTL, and send via Resend.
 - Origin guard, session reader (`AppState` / `extractors::get_auth_user`), and rate
   limiting all live in the Rust worker.
-- `webauthn-rs-core` is vendored at `worker/rust/vendor/webauthn-rs-core` and
+- `webauthn-rs-core` is vendored at `worker/vendor/webauthn-rs-core` and
   patched with `[patch.crates-io]`: it reads the clock with
   `std::time::SystemTime::now()`, which **panics on `wasm32-unknown-unknown`**
   (no OS clock) and made `POST /api/v1/auth/register/finish` a 500. The patch
