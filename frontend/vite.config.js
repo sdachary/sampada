@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { transform } from 'esbuild'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { brotliCompressSync, constants } from 'node:zlib'
 import { resolve } from 'node:path'
 
 export default defineConfig(({ mode }) => {
@@ -42,7 +43,10 @@ export default defineConfig(({ mode }) => {
               format: 'esm',
               target: 'es2022',
             })
-            writeFileSync(file, out.code)
+            // Ship only the brotli payload; _headers declares Content-Encoding: br.
+            writeFileSync(file, brotliCompressSync(Buffer.from(out.code), {
+              params: { [constants.BROTLI_PARAM_QUALITY]: 11 },
+            }))
           }
         },
       },

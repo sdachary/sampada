@@ -7,6 +7,10 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+/assets/pdf.worker.min-*
+  Content-Type: application/javascript; charset=utf-8
+  Content-Encoding: br
+  Cache-Control: public, max-age=31536000, immutable
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 /sw.js
