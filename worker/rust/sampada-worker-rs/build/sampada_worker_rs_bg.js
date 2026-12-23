@@ -919,6 +919,10 @@ export function __wbg_next_af5ac6a08bb0a717() { return handleError(function (arg
     const ret = arg0.next();
     return ret;
 }, arguments); }
+export function __wbg_now_463ac581d2fc7ea3() {
+    const ret = Date.now();
+    return ret;
+}
 export function __wbg_now_65b44cb3d28f7f5d() { return handleError(function () {
     const ret = Date.now();
     return ret;

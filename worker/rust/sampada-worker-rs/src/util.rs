@@ -4,6 +4,27 @@ use chrono::Datelike;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+/// wasm32 has no OS clock: `std::time::Instant::now()` and
+/// `std::time::SystemTime::now()` panic there. Use JavaScript `Date.now()`.
+pub fn now_ms() -> u64 {
+    #[cfg(target_arch = "wasm32")]
+    {
+        js_sys::Date::now() as u64
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as u64
+    }
+}
+
+/// A `SystemTime` suitable for cron handlers on both wasm32 and native.
+pub fn system_now() -> std::time::SystemTime {
+    std::time::UNIX_EPOCH + std::time::Duration::from_millis(now_ms())
+}
+
 /// Currency codes supported by the application.
 pub const CURRENCY_CODES: &[&str] = &[
     "INR", "USD", "EUR", "GBP", "JPY", "CNY", "AUD", "CAD", "CHF", "SGD",

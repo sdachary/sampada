@@ -33,7 +33,7 @@ pub async fn probe_d1(
         return Err(AppError::Unauthorized("invalid probe token".into()));
     }
 
-    let start = std::time::Instant::now();
+    let start = crate::util::now_ms();
     let db = &ctx.data.db;
     let user_id = "00000000-0000-0000-0000-000000000000";
 
@@ -100,7 +100,7 @@ pub async fn probe_d1(
     let _ = journey_row;
     let _ = snapshots;
 
-    let query_ms = start.elapsed().as_millis() as u64;
+    let query_ms = crate::util::now_ms().saturating_sub(start);
 
     Ok(Response::from_json(&ProbeResponse { ok: true, query_ms })?)
 }

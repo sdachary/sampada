@@ -44,6 +44,7 @@ getrandom_0_3 = { package = "getrandom", version = "0.3", features = ["wasm_js"]
 # Outbound fetch glue (versions pinned by the lock file / wasm-bindgen CLI).
 wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4.80"
+js-sys = "0.3"
 # Time
 chrono = { version = "0.4", features = ["serde"] }
 # Config

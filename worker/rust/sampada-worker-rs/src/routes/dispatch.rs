@@ -81,16 +81,16 @@ lazy_static::lazy_static! {
 
 /// Run one job, never throwing: cron handlers must not take down the sweep.
 pub async fn run_job(name: &str, env: &worker::Env, now: std::time::SystemTime) -> AppResult<&'static str> {
-    let t0 = std::time::Instant::now();
+    let t0 = crate::util::now_ms();
     match HANDLERS.get(name) {
         Some(handler) => {
             match handler(env, now).await {
                 Ok(()) => {
-                    println!("{}", serde_json::json!({ "job": name, "status": "ok", "ms": t0.elapsed().as_millis() }));
+                    println!("{}", serde_json::json!({ "job": name, "status": "ok", "ms": crate::util::now_ms().saturating_sub(t0) }));
                     Ok("ok")
                 }
                 Err(e) => {
-                    println!("{}", serde_json::json!({ "job": name, "status": "error", "error": e.to_string(), "ms": t0.elapsed().as_millis() }));
+                    println!("{}", serde_json::json!({ "job": name, "status": "error", "error": e.to_string(), "ms": crate::util::now_ms().saturating_sub(t0) }));
                     Ok("error")
                 }
             }
@@ -107,7 +107,7 @@ pub async fn handle_scheduled(cron: &str, env: &worker::Env) -> AppResult<Vec<St
     let now = chrono::Utc::now();
     let jobs = jobs_for_cron(cron, &now);
     for job in &jobs {
-        run_job(job, env, std::time::SystemTime::now()).await?;
+        run_job(job, env, crate::util::system_now()).await?;
     }
     Ok(jobs.iter().map(|s| s.to_string()).collect())
 }
