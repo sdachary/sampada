@@ -2,7 +2,7 @@
 
 This is a local copy of the crates.io crate `webauthn-rs-core` 0.6.3 with a
 two-line change. It is wired in with `[patch.crates-io]` in
-`worker/rust/sampada-worker-rs/Cargo.toml`.
+`worker/Cargo.toml`.
 
 Upstream's own README is kept as `README.upstream.md`; `README.md` is this
 note.
@@ -41,7 +41,7 @@ because upstream has not released it:
 ## Removing it
 
 When upstream ships the fix, drop the `[patch.crates-io]` entry for
-`webauthn-rs-core` from `worker/rust/sampada-worker-rs/Cargo.toml` and delete
+`webauthn-rs-core` from `worker/Cargo.toml` and delete
 this directory.
 
 ## Licence

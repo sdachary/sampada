@@ -28,7 +28,7 @@
 //! `=0.6.3` dependency.
 //!
 //! Remove this copy when upstream ships the fix: drop the `[patch.crates-io]`
-//! entry in `worker/rust/sampada-worker-rs/Cargo.toml` and delete this
+//! entry in `worker/Cargo.toml` and delete this
 //! directory.
 
 #![warn(missing_docs)]

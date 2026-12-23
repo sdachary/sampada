@@ -1,7 +1,8 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { transform } from 'esbuild'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 export default defineConfig(({ mode }) => {
@@ -22,13 +23,26 @@ export default defineConfig(({ mode }) => {
           return html.replaceAll('__PUBLIC_SITE_URL__', publicSiteUrl)
         },
         // public/ files are copied verbatim; substitute there too so sitemap
-        // and robots never carry a tracked production host.
-        closeBundle() {
+        // and robots never carry a tracked production host, and re-minify the
+        // prebuilt pdf.js worker (saves ~67 KB raw on every deploy).
+        async closeBundle() {
           for (const name of ['robots.txt', 'sitemap.xml']) {
             const file = resolve('dist', name)
             if (existsSync(file)) {
               writeFileSync(file, readFileSync(file, 'utf8').replaceAll('__PUBLIC_SITE_URL__', publicSiteUrl))
             }
+          }
+          const assets = resolve('dist', 'assets')
+          if (!existsSync(assets)) return
+          for (const name of readdirSync(assets)) {
+            if (!/^pdf\.worker\.min-.*\.mjs$/.test(name)) continue
+            const file = resolve(assets, name)
+            const out = await transform(readFileSync(file, 'utf8'), {
+              minify: true,
+              format: 'esm',
+              target: 'es2022',
+            })
+            writeFileSync(file, out.code)
           }
         },
       },

@@ -30,7 +30,7 @@ Production identifiers:
 ```bash
 sops exec env /path/to/sampada-prod.env \
   'python3 scripts/render-production-config.py'
-cd worker/rust/sampada-worker-rs
+cd worker
 cargo build --release --lib --target wasm32-unknown-unknown
 wasm-bindgen --target bundler --out-dir build \
   target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm
@@ -86,7 +86,7 @@ curl -sI https://sampada.example.com/ | grep -i content-security-policy
 ```
 
 Do not create test users in production; exercise full auth flows locally
-(`cd worker/rust/sampada-worker-rs && npx wrangler dev` on `:8788`, with
+(`cd worker && npx wrangler dev` on `:8788`, with
 `frontend/vite.config.js` proxying `/api/v1`), then run `./scripts/clean-local.sh`.
 
 ---
@@ -95,7 +95,7 @@ Do not create test users in production; exercise full auth flows locally
 
 - **Frontend:** Cloudflare Pages → previous build.
 - **Worker:** `npx wrangler deployments list` then `npx wrangler rollback` in
-  `worker/rust/sampada-worker-rs/`.
+  `worker/`.
 - **Database:** D1 migrations are forward-only; hotfix via a new migration.
 - **Data:** R2 `sampada-storage` objects and D1 exports are retained as rollback data.
 

@@ -40,12 +40,13 @@ into the bundle.
 
 ```
 sampada/
-├── worker/
+├── worker/               # the Rust Worker crate (159 routes, scheduled handler)
+│   ├── Cargo.toml, Cargo.lock, src/, build/
+│   ├── wrangler.toml     # dev config (wrangler.production.toml is generated)
 │   ├── migrations/       # D1 SQL migrations (0001–0013)
-│   └── rust/
-│       ├── sampada-worker-rs/   # the Worker (159 routes, scheduled handler)
-│       ├── {otp,session,decrypt,encrypt}-string-rs/  # gated Rust leaf ports
-│       └── vendor/              # patched webauthn-rs-core (wasm clock fix)
+│   └── rust/             # gated Rust leaf ports + patched vendor crate
+│       ├── {otp,session,decrypt,encrypt}-string-rs/
+│       └── vendor/       # patched webauthn-rs-core (wasm clock fix)
 ├── frontend/
 │   ├── src/              # pages/ components/ lib/ styles/
 │   ├── public/           # _headers (CSP/HSTS), sw.js, manifest, legal pages
@@ -74,7 +75,7 @@ indexes and later features).
 
 ## Key Modules
 
-Rust route modules live in `worker/rust/sampada-worker-rs/src/routes/`:
+Rust route modules live in `worker/src/routes/`:
 
 - `debts`, `payoff_plans` — avalanche/snowball payoff and simulation
 - `portfolios`, `investments`, `networth` — holdings, prices, rebalance, snapshots
@@ -107,7 +108,7 @@ Rust route modules live in `worker/rust/sampada-worker-rs/src/routes/`:
 
 ## Configuration
 
-Dev defaults are in `worker/rust/sampada-worker-rs/wrangler.toml` (D1, D1/R2/AI
+Dev defaults are in `worker/wrangler.toml` (D1, D1/R2/AI
 bindings, crons, vars); production config is rendered into the ignored
 `wrangler.production.toml` by `scripts/render-production-config.py` from an
 encrypted environment file. Frontend uses the same-origin default (empty
@@ -115,7 +116,7 @@ encrypted environment file. Frontend uses the same-origin default (empty
 
 ## Deployment
 
-- Worker: build the wasm and deploy from `worker/rust/sampada-worker-rs`
+- Worker: build the wasm and deploy from `worker`
   (`sampada-api-example`, route `sampada.example.com/api/v1/*`) — see
   `docs/deployment/DEPLOYMENT.md`.
 - Frontend: `npm run build` in `frontend/`, deployed by Cloudflare Pages Git

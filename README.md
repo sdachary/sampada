@@ -142,7 +142,7 @@ npx wrangler dev                       # http://localhost:8787
 curl http://localhost:8787/up          # => {"status":"ok","service":"sampada-api","rust":[...]}
 
 # Rust auth worker (terminal 2) — its own wrangler.toml, its own port
-cd worker/rust/sampada-worker-rs
+cd worker
 cargo build --release --lib --target wasm32-unknown-unknown
 wasm-bindgen --target bundler --out-dir build target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm
 npx wrangler dev --var ENVIRONMENT:development
@@ -199,7 +199,7 @@ Sampada is a **native Rust Cloudflare Worker API** (D1 + R2 + Workers AI) + **Re
 |---|---|
 | **Frontend** | React 19, Vite 8, React Router 7, Tailwind CSS 4 + design tokens, motion (LazyMotion) animations, Recharts 3, lucide-react, lazy Canvas-2D coin hero (no WebGL chunk) |
 | **API** | Native Rust Worker `sampada-api-example` (`worker` crate, `worker::Router`) serving all 159 `/api/v1/*` routes and cron jobs on `sampada.example.com/api/v1/*` |
-| **Rust Worker** | `worker/rust/sampada-worker-rs` — auth (WebAuthn, sessions, magic link, OTP, Resend, Turnstile) + all app routers; D1 via `sqlx-d1`; deployed with its own `wrangler.toml` |
+| **Rust Worker** | `worker` — auth (WebAuthn, sessions, magic link, OTP, Resend, Turnstile) + all app routers; D1 via `sqlx-d1`; deployed with its own `wrangler.toml` |
 | **Database** | Cloudflare D1 (SQLite), migrations in `worker/migrations/` |
 | **File storage** | Cloudflare R2 (`sampada-storage`) for backups / documents |
 | **Background jobs** | Worker Cron Triggers (`*/30 * * * *`, `0 2,3,4,9 * * *`) — deletion checks, price refresh, FX sync, market data import, backups, net-worth snapshots, reminders, security checks |
@@ -211,7 +211,7 @@ Sampada is a **native Rust Cloudflare Worker API** (D1 + R2 + Workers AI) + **Re
 | **DPDP Compliance** | Granular consent, full data export, erasure workflow, grievance redressal |
 | **Testing** | Worker: Vitest + `tsc --noEmit`; frontend: oxlint, node --test, Playwright |
 | **CI gates** | gitleaks, worker type-check + Vitest, Rust leaf-port parity/cargo gates; frontend size-limit, Lighthouse CI, mount smoke test (hard gate), axe + visual smoke (warn only) |
-| **Deployment** | Workers via `wrangler deploy` (TypeScript in `worker/`, Rust in `worker/rust/sampada-worker-rs/`); SPA via Cloudflare Pages (`sampada.example.com`) |
+| **Deployment** | Workers via `wrangler deploy` (TypeScript in `worker/`, Rust in `worker/`); SPA via Cloudflare Pages (`sampada.example.com`) |
 
 ---
 
@@ -220,20 +220,13 @@ Sampada is a **native Rust Cloudflare Worker API** (D1 + R2 + Workers AI) + **Re
 ```
 sampada/
 ├── .github/                    # CI/CD workflows
-├── worker/                     # Cloudflare Workers — TS app routes + Rust auth
-│   ├── src/
-│   │   ├── index.ts            # route registry (mounts every /api/v1/* router)
-│   │   ├── auth.ts             # originGuard, requireAuth, session reader (auth routes are Rust)
-│   │   ├── api/                # one router per resource (debts, goals, dpdp, …)
-│   │   ├── jobs/               # cron dispatch: backup, comms, data (FX/rates), maintenance, queue
-│   │   └── email.ts            # Resend REST wrapper
-│   ├── migrations/             # D1 SQL migrations (0001–0012)
-│   ├── rust/                   # Native Rust ports + the auth Worker
-│   │   ├── otp-string-rs/ session-string-rs/ decrypt-string-rs/ encrypt-string-rs/
-│   │   └── sampada-worker-rs/  # Rust auth worker: src/, build/, wrangler.toml
-│   ├── scripts/                # build-rust-web.sh, check-rust-parity.mjs (used by CI)
-│   ├── wrangler.toml           # bindings, vars, cron triggers
-│   └── vitest tests            # colocated: worker/src/**/*.test.ts
+├── worker/                     # Native Rust Cloudflare Worker (all /api/v1/* + crons)
+│   ├── Cargo.toml, Cargo.lock  # Rust crate + dependencies
+│   ├── src/                    # routes/, config, db, auth, jobs, middleware
+│   ├── build/                  # shim.mjs + wasm-bindgen output
+│   ├── migrations/             # D1 SQL migrations (0001–0013)
+│   ├── rust/                   # gated leaf Rust ports + patched webauthn-rs-core
+│   └── wrangler.toml           # dev config (wrangler.production.toml is generated)
 ├── frontend/                   # React 19 + Vite SPA (Cloudflare Pages)
 │   ├── src/
 │   │   ├── pages/              # Route pages (Dashboard, Debts, Portfolio, …)

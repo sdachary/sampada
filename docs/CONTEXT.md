@@ -12,7 +12,7 @@
 
 | Layer | Technology |
 |-------|-----------|
-| API | Native Rust Cloudflare Worker `sampada-api-example` (`worker/rust/sampada-worker-rs/`), 159 routes |
+| API | Native Rust Cloudflare Worker `sampada-api-example` (`worker/`), 159 routes |
 | Database | Cloudflare D1 `sampada-db-example` (SQLite), migrations `0001`–`0013` |
 | File storage | Cloudflare R2 `sampada-storage` (backups / documents) |
 | Auth | Passkeys primary + magic-link/OTP recovery (Resend); sessions in D1 |
@@ -141,7 +141,7 @@ No Sampada data or routes remain on oradb (verified: no Sampada DB/schema, no Ca
 
 ## Deployment
 
-- Worker: build the wasm and deploy from `worker/rust/sampada-worker-rs` (`sampada-api-example`).
+- Worker: build the wasm and deploy from `worker` (`sampada-api-example`).
 - Frontend: `npm run build` in `frontend/`, deployed by Pages Git integration from `main`.
 - Health: `curl https://sampada.example.com/api/v1/auth/verify` → 401 `{"valid":false}`.
 - Runbook: `docs/deployment/DEPLOYMENT.md`.

@@ -41,7 +41,7 @@ frontend/
 npm install      # use the installed Vite version; no lockfile churn
 # terminal 2 — the app API worker: cd ../worker && npx wrangler dev
 # terminal 3 — the auth worker (Rust):
-#   cd ../worker/rust/sampada-worker-rs && cargo build --release --lib --target wasm32-unknown-unknown \
+#   cd ../worker && cargo build --release --lib --target wasm32-unknown-unknown \
 #     && wasm-bindgen --target bundler --out-dir build target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm \
 #     && npx wrangler dev --var ENVIRONMENT:development
 npm run dev      # http://localhost:5173 — /api/v1 → :8788

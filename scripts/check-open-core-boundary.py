@@ -16,7 +16,7 @@ from pathlib import Path
 
 SKIP_PREFIXES = (
     "worker/rust/vendor/",
-    "worker/rust/sampada-worker-rs/build/",
+    "worker/build/",
 )
 SKIP_FILES = {
     "package-lock.json",

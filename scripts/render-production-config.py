@@ -115,7 +115,7 @@ pages_build_output_dir = "dist"
 
     frontend_env = f"VITE_PUBLIC_SITE_URL={json.dumps(values['PUBLIC_SITE_URL'])}\n"
 
-    write_private(ROOT / "worker/rust/sampada-worker-rs/wrangler.production.toml", worker_config)
+    write_private(ROOT / "worker/wrangler.production.toml", worker_config)
     write_private(ROOT / "frontend/wrangler.production.toml", pages_config)
     write_private(ROOT / "frontend/.env.production.local", frontend_env)
     print("Rendered 3 ignored production configuration files.")

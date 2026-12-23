@@ -69,8 +69,9 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
+            worker/target
             worker/rust/*/target
-          key: rust-${{ hashFiles('worker/rust/*/Cargo.lock') }}
+          key: rust-${{ hashFiles('worker/Cargo.lock', 'worker/rust/*/Cargo.lock') }}
       - name: Install wasm-bindgen-cli
         uses: taiki-e/install-action@v2
         with:
@@ -100,7 +101,7 @@ jobs:
           done
       - name: Test the Rust worker crate
         run: cargo test --lib
-        working-directory: worker/rust/sampada-worker-rs
+        working-directory: worker
       - name: Build the Workers wasm and dry-run the bundle
         run: |
           set -euo pipefail
@@ -108,7 +109,7 @@ jobs:
           wasm-bindgen --target bundler --out-dir build \
             target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm
           npx --yes wrangler@4 deploy --dry-run
-        working-directory: worker/rust/sampada-worker-rs
+        working-directory: worker
 
   frontend:
     runs-on: ubuntu-latest

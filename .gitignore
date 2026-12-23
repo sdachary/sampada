@@ -29,7 +29,7 @@ docs-installer/
 
 # Production deployment files rendered from an external encrypted environment
 worker/wrangler.production.toml
-worker/rust/sampada-worker-rs/wrangler.production.toml
+worker/wrangler.production.toml
 frontend/wrangler.production.toml
 
 # Local tooling state and decommission archives.

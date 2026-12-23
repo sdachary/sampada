@@ -18,7 +18,7 @@ removed() { printf '  removed %s\n' "$1"; }
 echo "Clearing local development state..."
 
 # Wrangler local state: the local D1 (users, sessions, fixtures), KV, caches.
-for dir in .wrangler worker/.wrangler worker/rust/sampada-worker-rs/.wrangler frontend/.wrangler; do
+for dir in .wrangler worker/.wrangler frontend/.wrangler; do
   if [ -d "$dir" ]; then
     rm -rf "$dir"
     removed "$dir"
@@ -26,8 +26,8 @@ for dir in .wrangler worker/.wrangler worker/rust/sampada-worker-rs/.wrangler fr
 done
 
 # Cargo build caches. The committed wasm bundle in
-# worker/rust/sampada-worker-rs/build is what deploys; target/ is only a cache.
-for dir in worker/rust/*/target; do
+# worker/build is what deploys; target/ is only a cache.
+for dir in worker/target worker/rust/*/target; do
   if [ -d "$dir" ]; then
     rm -rf "$dir"
     removed "$dir"

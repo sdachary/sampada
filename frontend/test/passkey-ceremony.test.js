@@ -42,7 +42,7 @@ test.beforeAll(async () => {
   // http://localhost:5173 needs RP_ID=localhost, not the production
   // example.com.
   authWorkerProc = spawn('npx', ['wrangler', 'dev', '--persist-to', '../../.wrangler/state', '--var', 'ENVIRONMENT:development', '--var', 'RP_ID:localhost', '--var', 'ALLOWED_ORIGINS:http://localhost:5173'], {
-    cwd: '../worker/rust/sampada-worker-rs',
+    cwd: '../worker',
     detached: true,
     stdio: 'pipe',
   })
