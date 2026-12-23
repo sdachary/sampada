@@ -7,7 +7,6 @@ encrypt-string-rs/
 target/
 *.node
 
-# The Workers wasm: the wasm-bindgen "bundler" output the Cloudflare runtime
-# loads. Built by worker/scripts/build-rust-web.sh before every bundle, so it
-# is never stale and never in git.
+# The wasm-bindgen "bundler" output for the leaf crates is built on demand.
+# sampada-worker-rs/build/ (shim + wasm) is tracked and rebuilt before deploy.
 web/
