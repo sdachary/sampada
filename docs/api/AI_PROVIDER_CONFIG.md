@@ -4,8 +4,8 @@ Sampada lets each user switch their AI provider (OpenAI, Gemini, Grok,
 OpenRouter) **at runtime** through per-user `settings` rows in D1 — no redeploy
 required. The implementation lives in the Cloudflare Worker:
 
-- `worker/src/api/ai_settings.ts` — the `/api/v1/ai_settings` router
-- `worker/src/jobs/comms.ts` — `aiResponse`, the job that calls the provider
+- `worker/src/routes/ai_settings.rs` — the `/api/v1/ai_settings` router
+- `worker/src/routes/comms.rs` — `aiResponse`, the job that calls the provider
 - `frontend/src/pages/Settings.jsx` — the **AI Assistant** card
 
 ## The four `settings` keys (per user)
@@ -22,8 +22,8 @@ per user. There is no shared server-side token.
 
 ## Provider presets
 
-`PRESETS` in `worker/src/api/ai_settings.ts` (mirrored as `AI_PRESETS` in
-`worker/src/jobs/comms.ts`):
+`PRESETS` in `worker/src/routes/ai_settings.rs` (mirrored as `AI_PRESETS` in
+`worker/src/routes/comms.rs`):
 
 | Preset       | URI                                                          | Default model        |
 |--------------|--------------------------------------------------------------|----------------------|
@@ -38,7 +38,7 @@ OpenAI-compatible endpoint (a local Ollama server, for example) works.
 ## How AI is enabled/disabled
 
 The assistant is **off by default**. `configuredFor()` in
-`worker/src/api/ai_settings.ts` reports `configured: true` only when all of:
+`worker/src/routes/ai_settings.rs` reports `configured: true` only when all of:
 
 - `ai_provider` is present, **and**
 - `ai_api_key` is present, **and**

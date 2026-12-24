@@ -1,10 +1,10 @@
 # Sampada
 
-> Auto-loaded by OpenCode at session start. Last updated: 2026-11-19.
-> Single source of developer context. The retired Rails app, Postgres, Redis/Sidekiq,
-> and the shared Better-Auth service are no longer part of Sampada. See git history
-> for the pre-cutover Rails source and `docs/architecture/ARCHITECTURE.md` for the
-> current architecture.
+> Auto-loaded by OpenCode at session start. Last updated: 2026-12-23.
+> Single source of developer context. The retired Rails app, Hono/TypeScript worker,
+> Pages proxy, Postgres, Redis/Sidekiq, and shared Better-Auth service are no longer
+> part of Sampada. See git history for pre-cutover sources and
+> `docs/architecture/ARCHITECTURE.md` for the current architecture.
 
 ---
 
@@ -47,7 +47,7 @@ Feature history: `docs/CHANGELOG.md`. Open findings: `SAMPADA_UAT_TRACKER.md`.
 
 | Decision | Choice | Rationale |
 |----------|--------|-----------|
-| Backend | Cloudflare Worker (Hono + D1 + R2) | Serverless cutover complete; oradb dependencies removed |
+| Backend | Native Rust Cloudflare Worker (D1 + R2 + Workers AI) | Full `/api/v1/*` + crons on one Worker; Hono/oradb retired |
 | Auth | Passkeys + magic-link recovery, D1 sessions | One session store, no homelab VM in the auth path |
 | Frontend | React 19 SPA (Vite, hand-rolled CSS, no UI kit) | See `docs/frontend-decision.md` (historical: written pre-cutover) |
 | Hosting | Cloudflare edge (Pages + Workers) | No long-lived process to operate |
@@ -60,8 +60,8 @@ Feature history: `docs/CHANGELOG.md`. Open findings: `SAMPADA_UAT_TRACKER.md`.
 
 ## Routes / API surface
 
-Worker serves `/api/v1/*` under `worker/src/index.ts`; every router uses
-`originGuard` + `requireAuth`. Unauthenticated requests return `401`.
+The Rust worker serves `/api/v1/*` via `worker/src/routes.rs`; handlers run the
+origin guard and `extractors::get_auth_user`. Unauthenticated requests return `401`.
 
 - **Auth**: `/auth/me`, `/auth/profile`, `/auth/passkeys/*`, `/auth/magic-link/{request,verify}`
 - **DPDP**: `/dpdp/{consent,erasure,cancel-deletion,full-export,grievance,deletion-requests}`
@@ -90,10 +90,11 @@ later features): `users`, `sessions`, `magic_links`, `webauthn_credentials`,
 
 ## Coding Conventions
 
-- **Style**: TypeScript in `worker/src/api/*.ts`, 2-space indent, single quotes.
-- **Routers**: `new Hono<AppEnv>()`, `router.use('*', originGuard, requireAuth)`,
-  `success(c, ...)` / `error(c, msg, status, details?)`, SQLite via `c.env.DB.prepare(...)`.
-- **Testing**: Vitest in `worker/` (`npm test`); node:test + Playwright + Lighthouse CI in `frontend/`.
+- **Style**: Rust in `worker/src/routes/*.rs`, 4-space indent; React JSX in `frontend/src/`.
+- **Routes**: registered in `worker/src/routes.rs` via `route!(handler)`; auth via
+  `extractors::get_auth_user`; SQLite via `sqlx` against the D1 `DB` binding.
+- **Testing**: `cargo test --lib` + `rust-anything` leaf-port gates in `worker/`;
+  node:test + Playwright + Lighthouse CI in `frontend/`.
 - **Git**: commits prefixed `sampada: <summary>`, feature branches, PRs to `main` (protected).
 - **Files to avoid editing**: `node_modules/`, `dist/`, generated migrations already applied.
 

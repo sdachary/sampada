@@ -1,26 +1,16 @@
-# Weekly dependency PRs — minor/patch grouped, majors individual, security advisories
-# always separate. Added by the Oct-2026 patch sweep; see
-# wiki/plans/security-patch-sweep-2026-10.md (Wave 4).
+# Weekly dependency PRs — minor/patch grouped, majors individual, security
+# advisories always separate. Only active ecosystems in the repo are tracked:
+# Rust (/worker), frontend npm (/frontend) and GitHub Actions.
 version: 2
 updates:
-  - package-ecosystem: bundler
-    directory: "/"
+  - package-ecosystem: cargo
+    directory: "/worker"
     schedule:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
     groups:
-      bundler--:
-        patterns: ["*"]
-        update-types: ["minor", "patch"]
-  - package-ecosystem: npm
-    directory: "/"
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    groups:
-      npm--:
+      cargo--:
         patterns: ["*"]
         update-types: ["minor", "patch"]
   - package-ecosystem: npm
@@ -31,16 +21,6 @@ updates:
     open-pull-requests-limit: 5
     groups:
       npm--frontend:
-        patterns: ["*"]
-        update-types: ["minor", "patch"]
-  - package-ecosystem: docker
-    directory: "/"
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    groups:
-      docker--:
         patterns: ["*"]
         update-types: ["minor", "patch"]
   - package-ecosystem: github-actions

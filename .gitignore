@@ -29,7 +29,6 @@ docs-installer/
 
 # Production deployment files rendered from an external encrypted environment
 worker/wrangler.production.toml
-worker/wrangler.production.toml
 frontend/wrangler.production.toml
 
 # Local tooling state and decommission archives.
@@ -53,3 +52,6 @@ CLAUDE-PROMPT-*.md
 
 __pycache__/
 *.pyc
+.pytest_cache/
+frontend/playwright-report/
+frontend/test-results/

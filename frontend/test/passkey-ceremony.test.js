@@ -1,19 +1,16 @@
 // The real browser WebAuthn ceremony test of the whole auth stack.
-// Self-contained: local D1 migrations + both workers + vite dev.
+// Self-contained: local D1 migrations + the Rust worker + vite dev.
 // Chromium-only (virtual authenticator via CDP).
 //
-// Two workers, like production: the Rust worker owns /api/v1/auth (port 8788)
-// and the TypeScript worker owns the app routes (port 8787). They share one
-// local D1 through --persist-to, so the session the Rust worker issues is the
-// session the TypeScript worker reads.
+// One Rust worker owns the entire /api/v1 surface (port 8788), matching
+// production; the Vite dev server proxies /api/v1 to it.
 import { test, expect } from '@playwright/test'
 import { execSync, spawn } from 'node:child_process'
 
-const WORKER_PORT = 8787
-const AUTH_WORKER_PORT = 8788
+const WORKER_PORT = 8788
 const VITE_PORT = 5173
 
-let workerProc, authWorkerProc, viteProc
+let workerProc, viteProc
 
 async function waitFor(url, timeoutMs = 120000) {
   const start = Date.now()
@@ -28,20 +25,19 @@ async function waitFor(url, timeoutMs = 120000) {
 }
 
 test.beforeAll(async () => {
-  // The TypeScript worker's build step compiles the Rust leaf crates, so a
-  // cold cargo cache makes the first start slow.
+  // A cold wasm/cargo cache makes the first worker start slow.
   test.setTimeout(300000)
 
-  // Idempotent local D1 migrations (proven A4 pattern). The Rust worker is
-  // pointed at the same state directory, so one migration run covers both.
-  execSync('npm run db:migrate:local', { cwd: '../worker', stdio: 'pipe' })
+  // Idempotent local D1 migrations; wrangler dev uses the same
+  // worker/.wrangler/state directory for its local D1.
+  execSync('npx wrangler d1 migrations apply sampada-db-example --local', {
+    cwd: '../worker',
+    stdio: 'pipe',
+  })
 
-  workerProc = spawn('npx', ['wrangler', 'dev', '--port', String(WORKER_PORT)], { cwd: '../worker', detached: true, stdio: 'pipe' })
-  // The dev overrides matter: the browser only accepts an RP ID that is a
-  // registrable suffix of the page's origin, so the dev origin
-  // http://localhost:5173 needs RP_ID=localhost, not the production
-  // example.com.
-  authWorkerProc = spawn('npx', ['wrangler', 'dev', '--persist-to', '../../.wrangler/state', '--var', 'ENVIRONMENT:development', '--var', 'RP_ID:localhost', '--var', 'ALLOWED_ORIGINS:http://localhost:5173'], {
+  // RP_ID=localhost is a registrable suffix of the dev origin
+  // http://localhost:5173 (wrangler.toml already sets the dev vars).
+  workerProc = spawn('npx', ['wrangler', 'dev', '--port', String(WORKER_PORT)], {
     cwd: '../worker',
     detached: true,
     stdio: 'pipe',
@@ -53,16 +49,15 @@ test.beforeAll(async () => {
   })
 
   const workerUp = await waitFor(`http://localhost:${WORKER_PORT}/up`)
-  const authWorkerUp = await waitFor(`http://localhost:${AUTH_WORKER_PORT}/up`)
   const viteUp = await waitFor(`http://localhost:${VITE_PORT}`)
-  if (!workerUp || !authWorkerUp || !viteUp) {
+  if (!workerUp || !viteUp) {
     console.warn('A5.2: local infra did not come up; skipping passkey ceremony suite')
     test.skip()
   }
 })
 
 test.afterAll(async () => {
-  for (const proc of [workerProc, authWorkerProc, viteProc]) {
+  for (const proc of [workerProc, viteProc]) {
     if (proc) {
       try { process.kill(-proc.pid, 'SIGTERM') } catch {}
     }

@@ -9,17 +9,21 @@ Sampada follows one rule: **debt first, then wealth.** Every contribution should
 1. Fork the repo
 2. Create a feature branch (`git checkout -b feat/my-feature`)
 3. Make your changes
-4. Run tests (`bundle exec rspec`)
-5. Run RuboCop (`bundle exec rubocop`)
-6. Open a PR
+4. Run the verification gates:
+   ```bash
+   cd worker && cargo test --lib && cargo build --release --lib --target wasm32-unknown-unknown
+   cd ../frontend && npm run lint && npm test && npm run build && npm run size
+   ```
+5. Open a PR to `main` (CI runs Rust gates, wasm dry-run, frontend tests/lint/size/Lighthouse, and the public-tree boundary + gitleaks checks)
 
 ## Secrets
 
-Secrets live in `secrets.enc.env`, encrypted via sops — see `.sops.yaml`.
-This is the **only** secret store. The old Rails encrypted-credentials path
-(`config/credentials.yml.enc`) has been removed; do not add secrets there. For local
-development, copy `.env.example` to `.env` and fill in non-secret defaults; secrets are
-decrypted into `.env` at deploy time by `deploy.sh`.
+Production identifiers and secrets live in SOPS-encrypted env files (never in git)
+and Cloudflare Worker secrets. Worker local dev reads `worker/.dev.vars` (gitignored;
+copy `worker/.dev.vars.example`), and `scripts/render-production-config.py` renders
+the ignored `wrangler.production.toml` from an encrypted environment. Do not add
+secrets, production hostnames, credential files, or database dumps to the tree —
+`SAMPADA_FORBIDDEN_VALUES` guards the public tree in CI.
 
 ## What We Accept
 
@@ -41,11 +45,10 @@ decrypted into `.env` at deploy time by `deploy.sh`.
 
 ## Code Standards
 
-- Ruby 3.3+, Rails 8.1+ (API-only)
-- RSpec for tests (with FactoryBot and SimpleCov)
-- React 19 SPA (`frontend/`) with hand-rolled CSS — no ViewComponents, no Tailwind
-- RuboCop with sampada config (see `.rubocop.yml`)
-- No external bank sync — all data is user-entered
+- Native Rust Cloudflare Worker in `worker/` (4-space indent, `cargo fmt` / `cargo clippy`)
+- React 19 SPA in `frontend/` (Vite, hand-rolled CSS with design tokens, oxlint)
+- `cargo test --lib` for Worker logic; `node:test` + Playwright + Lighthouse CI for the frontend
+- No external bank sync — all data is user-entered or imported locally in the browser
 
 ## First Time?
 

@@ -54,8 +54,7 @@ export function credentialToJSON(credential) {
 
 export function jsonToCredentialOptions(json) {
   if (!json) return null
-  // The WebAuthn JSON serialization wraps the options in `publicKey`; the
-  // TypeScript worker returned them flat. Accept both.
+  // Accept both the `publicKey`-wrapped WebAuthn JSON and flat options.
   const options = { ...(json.publicKey || json) }
 
   if (options.challenge) options.challenge = base64urlToBuffer(options.challenge)

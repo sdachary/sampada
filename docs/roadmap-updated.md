@@ -1,5 +1,9 @@
 # Sampada Roadmap
 
+> **HISTORICAL (pre-cutover).** Rails/Docker-era roadmap kept for history; the live
+> stack is a native Rust Cloudflare Worker + React SPA — see
+> `docs/architecture/ARCHITECTURE.md`.
+
 **From debt → zero → wealth.** The roadmap follows the same philosophy: debt first, then wealth.
 
 ## ✅ Completed

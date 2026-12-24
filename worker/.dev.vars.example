@@ -1,4 +1,11 @@
-ENCRYPTION_KEY="<32-byte base64>"
-RP_ID="<localhost in dev, example.com in prod>"
+# Local dev secrets for the Rust worker (gitignored: worker/.dev.vars).
+# Non-secret defaults (ENVIRONMENT, RP_ID, RP_NAME, ALLOWED_ORIGINS) already
+# live in worker/wrangler.toml.
+ENVIRONMENT="development"
+RP_ID="localhost"
 RP_NAME="Sampada"
-ALLOWED_ORIGINS="<comma-separated origins allowed to call state-changing routes>"
+ALLOWED_ORIGINS="http://localhost:5173"
+RESEND_API_KEY=""
+EMAIL_FROM="Sampada <noreply@example.com>"
+TURNSTILE_SECRET_KEY=""
+D1_PROBE_TOKEN=""

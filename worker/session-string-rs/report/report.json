@@ -63,6 +63,6 @@
     }
   ],
   "machine": "Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz, 8 cores, Linux",
-  "markdown": "/home/deepak/Work/sampada/worker/rust/session-string-rs/report/REPORT.md",
-  "svg": "/home/deepak/Work/sampada/worker/rust/session-string-rs/report/card.svg"
+  "markdown": "/home/deepak/Work/sampada/worker/session-string-rs/report/REPORT.md",
+  "svg": "/home/deepak/Work/sampada/worker/session-string-rs/report/card.svg"
 }

@@ -56,15 +56,14 @@ The app never blocks you from doing whatever you want with your money — but de
 
 | Version | Milestone |
 |---|---|
-| v0.1 | First release — web app foundation (the Rails stack, since replaced by the Hono Worker) |
+| v0.1 | First release — web app foundation (the Rails stack, since replaced by the native Rust Worker) |
 | v0.2 | Debt Payoff Module (avalanche/snowball, EMI calendar) |
 | v0.3 | Dividend SIP Planner (monthly contribution + income projection) |
 | v0.4 | Portfolio Rebalancing (Modern Portfolio Theory) |
 | v0.5 | Recurring Expense Tracker (calendar + notifications) |
 | v1.0 | Security audit & standalone architecture |
 | Phase 5 | Legacy Rails-era optimization — superseded by the Worker cutover (2026-11) |
-| Phase 6 | Route registry cleanup — one `worker/src/index.ts` mounts every `/api/v1/*` router |
-| Worker cutover | Rails app deleted; the full `/api/v1/*` surface runs on the Hono Worker + D1, with the auth routes now on the native Rust worker |
+| Worker cutover | Rails app deleted; the full `/api/v1/*` surface and crons run on one native Rust Worker + D1 (Hono retired 2026-12) |
 | v2.0 | Multi-Currency & International Markets (32 currencies, live exchange rates) |
 | v2.1 | Advanced AI — chat assistant, cash flow forecasting, anomaly detection; user-defined category rules |
 | v2.2 | Reporting & Export — CSV/JSON, annual reports, goal charts |
@@ -132,21 +131,16 @@ Sign up at [https://sampada.example.com](https://sampada.example.com) — no ins
 
 ### For Developers
 
-The API runs on two Cloudflare Workers: the TypeScript worker serves the app routes, and a native Rust worker serves `/api/v1/auth/*`. The frontend is a Vite SPA on Cloudflare Pages.
+The API is one native Rust Cloudflare Worker serving all `/api/v1/*` routes and the
+cron jobs; the frontend is a Vite SPA on Cloudflare Pages calling it same-origin.
 
 ```bash
-# Worker — the app API (terminal 1)
-cd worker
-npm ci
-npx wrangler dev                       # http://localhost:8787
-curl http://localhost:8787/up          # => {"status":"ok","service":"sampada-api","rust":[...]}
-
-# Rust auth worker (terminal 2) — its own wrangler.toml, its own port
+# Rust worker (terminal 1)
 cd worker
 cargo build --release --lib --target wasm32-unknown-unknown
 wasm-bindgen --target bundler --out-dir build target/wasm32-unknown-unknown/release/sampada_worker_rs.wasm
-npx wrangler dev --var ENVIRONMENT:development
-# => http://localhost:8788
+npx wrangler dev                       # http://localhost:8788
+curl http://localhost:8788/up          # => {"status":"ok","service":"sampada-api",...}
 
 # Frontend (terminal 2)
 cd frontend
@@ -154,18 +148,18 @@ npm ci
 npm run dev    # http://localhost:5173 — /api/v1 → :8788
 ```
 
-The Rust worker owns the whole `/api/v1` surface and uses one local D1. Apply the
-schema once, from `worker/`:
+Apply the local D1 schema once, from `worker/`:
 
 ```bash
-cd worker && npm run db:migrate:local
+cd worker && npx wrangler d1 migrations apply sampada-db-example --local
 ```
 
 `ENVIRONMENT=development` in dev makes the Turnstile check open (no secret
 configured); in production it fails closed.
 
-The Rust auth worker has its own config and is deployed separately from `worker/`.
-That build needs the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.130 (the version pinned in `Cargo.lock`). See `.env.example` and `docs/deployment/DEPLOYMENT.md` for configuration and deploy.
+The Worker build needs the `wasm32-unknown-unknown` target and `wasm-bindgen-cli`
+0.2.130 (pinned in `Cargo.lock`). See `.env.example` and
+`docs/deployment/DEPLOYMENT.md` for configuration and deploy.
 
 Most of the work happens in the cloud, so the laptop does not need to carry
 local dev data or build caches. Clear them whenever:
@@ -209,9 +203,9 @@ Sampada is a **native Rust Cloudflare Worker API** (D1 + R2 + Workers AI) + **Re
 | **Export** | CSV and JSON export across all financial modules |
 | **Households** | Multi-user sharing with role-based access control |
 | **DPDP Compliance** | Granular consent, full data export, erasure workflow, grievance redressal |
-| **Testing** | Worker: Vitest + `tsc --noEmit`; frontend: oxlint, node --test, Playwright |
-| **CI gates** | gitleaks, worker type-check + Vitest, Rust leaf-port parity/cargo gates; frontend size-limit, Lighthouse CI, mount smoke test (hard gate), axe + visual smoke (warn only) |
-| **Deployment** | Workers via `wrangler deploy` (TypeScript in `worker/`, Rust in `worker/`); SPA via Cloudflare Pages (`sampada.example.com`) |
+| **Testing** | Worker: `cargo test --lib` + `rust-anything` leaf-port gates; frontend: oxlint, node --test, Playwright |
+| **CI gates** | gitleaks, public-tree boundary audit, Rust leaf-port gates + `cargo test --lib` + wasm dry-run; frontend size-limit, Lighthouse CI, mount smoke test (hard gate), axe + visual smoke (warn only) |
+| **Deployment** | Rust Worker via `wrangler deploy` from `worker/`; SPA via Cloudflare Pages (`sampada.example.com`) |
 
 ---
 

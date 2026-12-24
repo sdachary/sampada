@@ -58,6 +58,5 @@ curl -X POST https://api.example.com/api/v1/transactions/embeddings/backfill \
 
 ```sh
 cd worker
-npm run tsc
-npx vitest run src/api/search.test.ts   # ranking, tenant isolation, fallback, rate limit
+cargo test --lib
 ```

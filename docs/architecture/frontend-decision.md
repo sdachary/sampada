@@ -1,7 +1,8 @@
 # Frontend Decision: React 19 SPA + Rails API
 
 > **HISTORICAL (pre-cutover).** Written when the API was Rails. The React 19 SPA
-> decision still stands, but the backend is now a Cloudflare Worker (Hono + D1).
+> decision still stands, but the backend is now a native Rust Cloudflare Worker
+> (D1 + R2 + Workers AI) — see `docs/architecture/ARCHITECTURE.md`.
 > Live architecture: `docs/architecture/ARCHITECTURE.md`.
 
 ## Decision
