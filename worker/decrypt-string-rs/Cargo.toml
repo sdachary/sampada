@@ -14,7 +14,7 @@ wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
-aes-gcm = "0.10"
+aes-gcm = "0.11"
 getrandom = { version = "0.2", features = ["js"] }
 
 [profile.release]

@@ -34,7 +34,7 @@ reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
 lazy_static = "1.4"
 # Web Push crypto
 p256 = { version = "0.13", features = ["pkcs8", "ecdsa", "ecdh"] }
-aes-gcm = "0.10"
+aes-gcm = "0.11"
 hkdf = "0.12"
 base64 = "0.21"
 url = "2.5"
