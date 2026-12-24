@@ -13,6 +13,7 @@ on:
       - '*.md'
       - 'docs/**'
       - '.github/**'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -52,9 +53,10 @@ jobs:
           toolchain: 1.100.1
           components: rustfmt, clippy
           target: wasm32-unknown-unknown
-          # The crate has pre-existing warnings; the action's -D warnings
-          # default turns a fresh build into 228 errors. Empty = keep config.
+          # The crate has pre-existing warnings; v1's -D warnings and v2's
+          # build-warnings=deny turn a fresh build into 228 errors. Empty = keep config.
           rustflags: ''
+          build-warnings: ''
       - name: Make sure the wasm target is there
         run: |
           # The action's target install has left the target missing on this
