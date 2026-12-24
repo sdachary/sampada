@@ -15,6 +15,8 @@ pub struct DashboardResponse {
     pub total_investments: f64,
     pub total_cash: f64,
     pub monthly_expenses: f64,
+    pub monthly_income: f64,
+    pub monthly_emi: f64,
     pub net_worth: f64,
     pub debt_free_date: Option<String>,
     pub wealth_score: Option<f64>,
@@ -221,6 +223,25 @@ pub async fn dashboard_get(
         })
         .collect();
 
+    let income_row: Option<SumRow> = query_as(
+        "SELECT COALESCE(SUM(amount), 0) AS total FROM transactions
+         WHERE user_id = ? AND transaction_type = 'income'
+           AND recurring = 1 AND recurring_frequency = 'monthly'"
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await?;
+    let monthly_income = num(income_row.and_then(|r| r.total));
+
+    let emi_row: Option<SumRow> = query_as(
+        "SELECT COALESCE(SUM(COALESCE(emi_amount, 0)), 0) AS total
+         FROM debts WHERE user_id = ? AND status = 'active'"
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await?;
+    let monthly_emi = num(emi_row.and_then(|r| r.total));
+
     let base_currency = user.currency.clone().unwrap_or_else(|| "INR".to_string());
     let currency_symbol = crate::util::symbol_for(Some(&base_currency));
 
@@ -229,6 +250,8 @@ pub async fn dashboard_get(
         total_investments,
         total_cash: round2(total_cash),
         monthly_expenses: round2(monthly_expenses.unwrap_or(0.0)),
+        monthly_income: round2(monthly_income),
+        monthly_emi: round2(monthly_emi),
         net_worth,
         debt_free_date: journey_row.as_ref().and_then(|(zd, _, _)| zd.clone()),
         wealth_score: journey_row.as_ref().and_then(|(_, ws, _)| *ws),

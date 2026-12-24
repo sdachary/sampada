@@ -14,6 +14,8 @@ pub struct OnboardingSnapshotResponse {
     pub money_in: f64,
     pub money_out: f64,
     pub total_owed: f64,
+    pub monthly_income: f64,
+    pub monthly_emi: f64,
     pub checklist: Checklist,
     pub onboarded: bool,
     pub currency_symbol: &'static str,
@@ -64,6 +66,25 @@ pub async fn onboarding_snapshot(
     .await
     .map_err(AppError::Database)?;
 
+    let monthly_income_row: Option<(Option<f64>,)> = query_as(
+        "SELECT COALESCE(SUM(amount), 0) AS t FROM transactions
+         WHERE user_id = ? AND transaction_type = 'income'
+           AND recurring = 1 AND recurring_frequency = 'monthly'"
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await
+    .map_err(AppError::Database)?;
+
+    let monthly_emi_row: Option<(Option<f64>,)> = query_as(
+        "SELECT COALESCE(SUM(COALESCE(emi_amount, 0)), 0) AS t
+         FROM debts WHERE user_id = ? AND status = 'active'"
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await
+    .map_err(AppError::Database)?;
+
     let debts_count_row: Option<(Option<i64>,)> = query_as(
         "SELECT COUNT(*) AS n FROM debts WHERE user_id = ?"
     )
@@ -106,6 +127,8 @@ pub async fn onboarding_snapshot(
         money_in,
         money_out,
         total_owed,
+        monthly_income: num(monthly_income_row.and_then(|r| r.0)),
+        monthly_emi: num(monthly_emi_row.and_then(|r| r.0)),
         checklist: Checklist {
             loans: debts_count_row.and_then(|r| r.0).unwrap_or(0) > 0,
             investments: portfolios_count_row.and_then(|r| r.0).unwrap_or(0) > 0,

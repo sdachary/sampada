@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { Stat, Progress, Button, Card, Skeleton, EmptyState, ToastHost, toast, PageHeader } from '../components/ui'
 import QuickLogSheet from '../components/QuickLogSheet'
 import useOnline from '../lib/useOnline'
-import { Plus, AlertCircle, CreditCard } from 'lucide-react'
+import { Plus, CreditCard } from 'lucide-react'
 import { fmtINR } from '../lib/amounts'
 import { Reveal } from '../lib/motion-primitives'
 
@@ -165,6 +165,45 @@ export default function Dashboard() {
           <Stat label="Monthly expenses" value={fmtINR(data?.monthly_expenses || 0)} />
           <Stat label="Wealth score" value={(data?.wealth_score || 0).toFixed(1)} tooltip="Composite score (0–10) based on debt-to-income ratio, savings rate, investment diversity, and emergency fund coverage" />
         </div>
+      </Reveal>
+
+      <Reveal delay={220}>
+        {/* Monthly cash-flow insight from quick setup (salary + loan EMIs) */}
+        <Card className="card-shell card-core--pad-lg space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-2xs font-semibold uppercase tracking-wider text-muted">Your monthly picture</p>
+            <Link to="/onboarding" className="text-xs font-medium text-accent underline">Update numbers</Link>
+          </div>
+          {(data?.monthly_income || 0) > 0 || (data?.monthly_emi || 0) > 0 ? (
+            <>
+              <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
+                <div>
+                  <p className="text-sm text-muted">Monthly salary</p>
+                  <p className="fin font-display text-lg font-semibold">{fmtINR(data?.monthly_income || 0)}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted">Loan EMIs</p>
+                  <p className="fin font-display text-lg font-semibold">{fmtINR(data?.monthly_emi || 0)}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted">Left after EMIs</p>
+                  <p className="fin font-display text-lg font-semibold">
+                    {fmtINR(Math.max(0, (data?.monthly_income || 0) - (data?.monthly_emi || 0)))}
+                  </p>
+                </div>
+              </div>
+              <p className="text-sm text-muted leading-relaxed">
+                {data?.monthly_income > 0
+                  ? <>EMIs are <strong className="text-ink">{Math.round(((data?.monthly_emi || 0) / data.monthly_income) * 100)}%</strong> of your salary. Pay the highest-interest loan first, then invest the surplus.</>
+                  : <>No monthly salary set yet — add it in quick setup to see your EMI-to-income insight.</>}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-muted">
+              Add your salary and loan EMIs in <Link to="/onboarding" className="text-accent underline">quick setup</Link> to see how much is left each month, without needing a PDF or spreadsheet.
+            </p>
+          )}
+        </Card>
       </Reveal>
 
       <Reveal delay={250}>

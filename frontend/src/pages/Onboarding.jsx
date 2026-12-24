@@ -4,6 +4,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/useAuth'
 import { echoAmount } from '../lib/amounts'
 import InsuranceFormModal from '../components/InsuranceFormModal'
+import QuickSetupForm from '../components/QuickSetupForm'
 import glossary from '../i18n/en.json'
 import { Card, Button } from '../components/ui'
 import { Reveal } from '../lib/motion-primitives'
@@ -43,6 +44,13 @@ export default function Onboarding() {
           <h1 className="font-display text-2xl font-bold">Welcome to Sampada</h1>
           <p className="text-muted text-base mt-2">Set up your money in a few minutes. Skip anytime — you can come back.</p>
         </div>
+      </Reveal>
+
+      <Reveal delay={25}>
+        <QuickSetupForm
+          currencySymbol={sym}
+          onSaved={() => api.onboardingSnapshot().then(setSnapshot).catch(() => {})}
+        />
       </Reveal>
 
       <Reveal delay={50}>
@@ -146,7 +154,7 @@ export default function Onboarding() {
       <Reveal delay={250}>
         {/* actions */}
         <div className="flex gap-2">
-          <Button variant="primary" className="flex-1">
+          <Button variant="primary" className="flex-1" onClick={finish}>
             {remaining.length === 0 ? 'Finish setup' : 'Mark setup complete'}
           </Button>
           <Button variant="ghost" onClick={finish}>Skip for now</Button>
