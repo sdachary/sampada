@@ -51,7 +51,7 @@ name = "webauthn_rs_core"
 path = "src/lib.rs"
 
 [dependencies.base64]
-version = "0.21"
+version = "0.23"
 
 [dependencies.crypto-glue]
 version = "^0.2.3"
