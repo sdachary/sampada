@@ -21,7 +21,7 @@ serde_json = "1.0"
 uuid = { version = "1.0", features = ["serde", "v4", "js"] }
 # Crypto
 sha2 = "0.10"
-rand = { version = "0.9", features = ["std"] }
+rand = { version = "0.10", features = ["std"] }
 rand_core = "0.6"
 # Regex for recurring detection merchant normalization
 regex = "1.10"
