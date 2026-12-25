@@ -70,8 +70,9 @@ export default function Budgets() {
                     <span>{fmtINR(+b.spent || 0)}</span>
                     <span className={`font-medium ${over ? statusColors.over : b.on_track ? statusColors.track : statusColors.near}`}>{pct.toFixed(0)}%</span>
                   </div>
-                  <div className="text-[11px] text-faint text-center py-1 border-t border-border-soft">
-                    {over ? 'Over budget' : b.on_track ? 'On track' : 'Nearing limit'}
+                  <div className="flex justify-between items-center text-[11px] text-faint pt-1 border-t border-border-soft">
+                    <span>{over ? 'Over budget' : b.on_track ? 'On track' : 'Nearing limit'}</span>
+                    <button type="button" className="text-accent font-medium hover:underline" onClick={() => setModal(b)}>Edit</button>
                   </div>
                 </Card>
               )
@@ -104,6 +105,9 @@ export default function Budgets() {
                   <span>{pct.toFixed(0)}% used</span>
                   <span>{b.on_track ? <span className="text-success">on track</span> : <span className="text-danger">over budget</span>}</span>
                   <span>{fmtINR(+b.remaining || 0)} left</span>
+                </div>
+                <div className="flex gap-2 mt-2 pt-2 border-t border-border-soft">
+                  <Button variant="ghost" size="sm" onClick={() => setModal(b)}>Edit</Button>
                 </div>
               </Card>
             )

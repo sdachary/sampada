@@ -186,15 +186,15 @@ export default function Dashboard() {
                   <p className="fin font-display text-lg font-semibold">{fmtINR(data?.monthly_emi || 0)}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted">Left after EMIs</p>
+                  <p className="text-sm text-muted">Left after expenses + EMIs</p>
                   <p className="fin font-display text-lg font-semibold">
-                    {fmtINR(Math.max(0, (data?.monthly_income || 0) - (data?.monthly_emi || 0)))}
+                    {fmtINR(Math.max(0, (data?.monthly_income || 0) - (data?.monthly_expenses || 0) - (data?.monthly_emi || 0)))}
                   </p>
                 </div>
               </div>
               <p className="text-sm text-muted leading-relaxed">
                 {data?.monthly_income > 0
-                  ? <>EMIs are <strong className="text-ink">{Math.round(((data?.monthly_emi || 0) / data.monthly_income) * 100)}%</strong> of your salary. Pay the highest-interest loan first, then invest the surplus.</>
+                  ? <>EMIs are <strong className="text-ink">{Math.round(((data?.monthly_emi || 0) / data.monthly_income) * 100)}%</strong> of your salary{(data?.monthly_expenses || 0) > 0 ? <> and expenses take <strong className="text-ink">{Math.round(((data.monthly_expenses || 0) / data.monthly_income) * 100)}%</strong></> : null}. Pay the highest-interest loan first, then invest the surplus.</>
                   : <>No monthly salary set yet — add it in quick setup to see your EMI-to-income insight.</>}
               </p>
             </>

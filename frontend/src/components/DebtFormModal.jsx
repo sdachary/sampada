@@ -3,7 +3,7 @@ import { ResponsiveModal, Field, ConfirmDialog } from './ui'
 import { useModalForm } from '../lib/useModalForm'
 
 const CATEGORIES = ['credit_card', 'loan', 'personal', 'mortgage', 'education', 'other']
-const STATUSES = ['active', 'paid_default', 'paid_off', 'frozen']
+const STATUSES = ['active', 'paid', 'settled']
 
 export default function DebtFormModal({ debt, onClose, onSave }) {
   const isEdit = !!debt

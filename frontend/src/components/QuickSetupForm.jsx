@@ -1,11 +1,11 @@
-// Guided first-run setup: enter salary, monthly expenses and loans/EMIs directly
+// Guided setup: enter/update salary, monthly expenses and loans/EMIs directly
 // (no PDF/CSV needed) and see a debt-first insight immediately.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { echoAmount } from '../lib/amounts'
 import { Button, Card, Field, toast } from './ui'
 
-const emptyLoan = () => ({ name: '', amount: '', emi_amount: '', interest_rate: '' })
+const emptyLoan = () => ({ id: null, name: '', amount: '', emi_amount: '', interest_rate: '' })
 const positive = (v) => {
   const n = Number(v)
   return Number.isFinite(n) && n > 0 ? n : 0
@@ -17,6 +17,38 @@ export default function QuickSetupForm({ currencySymbol = '₹', onSaved }) {
   const [loans, setLoans] = useState([emptyLoan()])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [ids, setIds] = useState({ salaryId: null, expenseId: null })
+
+  // Prefill from existing data so users can edit/update anytime.
+  useEffect(() => {
+    let dead = false
+    ;(async () => {
+      try {
+        const [debts, incomeRes, expenseRes] = await Promise.all([
+          api.request('/api/v1/debts').catch(() => []),
+          api.request('/api/v1/transactions?transaction_type=income&per=100').catch(() => ({})),
+          api.request('/api/v1/transactions?transaction_type=expense&per=100').catch(() => ({})),
+        ])
+        if (dead) return
+        const list = (res) => Array.isArray(res?.transactions) ? res.transactions : Array.isArray(res) ? res : []
+        const salaryTx = list(incomeRes).find(t => t.recurring && String(t.description || '').toLowerCase().includes('salary'))
+        const expenseTx = list(expenseRes).find(t => t.recurring && String(t.description || '').toLowerCase() === 'monthly expenses')
+        if (salaryTx) { setSalary(String(salaryTx.amount ?? '')); setIds(s => ({ ...s, salaryId: salaryTx.id })) }
+        if (expenseTx) { setExpenses(String(expenseTx.amount ?? '')); setIds(s => ({ ...s, expenseId: expenseTx.id })) }
+        const activeDebts = (Array.isArray(debts) ? debts : []).filter(d => d.status === 'active' || !d.status)
+        if (activeDebts.length) {
+          setLoans(activeDebts.map(d => ({
+            id: d.id,
+            name: d.name || '',
+            amount: d.amount ?? '',
+            emi_amount: d.emi_amount ?? '',
+            interest_rate: d.interest_rate ?? '',
+          })))
+        }
+      } catch { /* first-run: empty form is fine */ }
+    })()
+    return () => { dead = true }
+  }, [])
 
   const monthlyIncome = positive(salary)
   const monthlyExpenses = positive(expenses)
@@ -40,43 +72,39 @@ export default function QuickSetupForm({ currencySymbol = '₹', onSaved }) {
     const today = new Date().toISOString().slice(0, 10)
     try {
       if (monthlyIncome > 0) {
-        await api.request('/api/v1/transactions', {
-          method: 'POST',
-          body: JSON.stringify({
-            description: 'Monthly salary',
-            amount: monthlyIncome,
-            transaction_type: 'income',
-            transaction_date: today,
-            recurring: true,
-            recurring_frequency: 'monthly',
-          }),
+        const body = {
+          description: 'Monthly salary', amount: monthlyIncome, transaction_type: 'income',
+          transaction_date: today, recurring: true, recurring_frequency: 'monthly',
+        }
+        const saved = await api.request(ids.salaryId ? `/api/v1/transactions/${ids.salaryId}` : '/api/v1/transactions', {
+          method: ids.salaryId ? 'PATCH' : 'POST', body: JSON.stringify(body),
         })
+        if (saved?.id) setIds(s => ({ ...s, salaryId: saved.id }))
       }
       if (monthlyExpenses > 0) {
-        await api.request('/api/v1/transactions', {
-          method: 'POST',
-          body: JSON.stringify({
-            description: 'Monthly expenses',
-            amount: monthlyExpenses,
-            transaction_type: 'expense',
-            transaction_date: today,
-            recurring: true,
-            recurring_frequency: 'monthly',
-          }),
+        const body = {
+          description: 'Monthly expenses', amount: monthlyExpenses, transaction_type: 'expense',
+          transaction_date: today, recurring: true, recurring_frequency: 'monthly',
+        }
+        const saved = await api.request(ids.expenseId ? `/api/v1/transactions/${ids.expenseId}` : '/api/v1/transactions', {
+          method: ids.expenseId ? 'PATCH' : 'POST', body: JSON.stringify(body),
         })
+        if (saved?.id) setIds(s => ({ ...s, expenseId: saved.id }))
       }
+      const nextLoans = []
       for (const loan of namedLoans) {
-        await api.request('/api/v1/debts', {
-          method: 'POST',
-          body: JSON.stringify({
-            name: loan.name.trim(),
-            amount: positive(loan.amount),
-            emi_amount: positive(loan.emi_amount) || null,
-            interest_rate: positive(loan.interest_rate) || null,
-            status: 'active',
-          }),
+        const body = {
+          name: loan.name.trim(), amount: positive(loan.amount),
+          emi_amount: positive(loan.emi_amount) || null,
+          interest_rate: positive(loan.interest_rate) || null,
+          status: 'active',
+        }
+        const saved = await api.request(loan.id ? `/api/v1/debts/${loan.id}` : '/api/v1/debts', {
+          method: loan.id ? 'PATCH' : 'POST', body: JSON.stringify(body),
         })
+        nextLoans.push({ ...loan, id: saved?.id || loan.id })
       }
+      if (nextLoans.length) setLoans(nextLoans)
       toast('Setup saved — your insights are ready ✓')
       onSaved?.()
     } catch (err) {
@@ -89,10 +117,10 @@ export default function QuickSetupForm({ currencySymbol = '₹', onSaved }) {
   return (
     <Card className="card-shell card-core--pad-lg space-y-4">
       <div>
-        <p className="text-base font-semibold text-ink">Start with your numbers</p>
+        <p className="text-base font-semibold text-ink">Your numbers (edit anytime)</p>
         <p className="text-sm text-muted mt-1">
-          Type your monthly salary and loans below — no PDF or spreadsheet needed.
-          We turn them into a clear debt-first plan on your dashboard.
+          Type or update your monthly salary and loans below — no PDF or spreadsheet needed.
+          Save to refresh your dashboard insights instantly.
         </p>
       </div>
 

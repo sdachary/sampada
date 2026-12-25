@@ -268,7 +268,7 @@ export default function Transactions() {
                   </div>
                   <div className="flex gap-2 mt-2">
                     <Button variant="ghost" size="sm" onClick={() => openModal(t)} disabled={!isOnline}>Edit</Button>
-                    <Button variant="ghost" size="sm" onClick={() => { if (confirm(`Delete "${t.description}"?`)) { api.request(`/api/v1/transactions/${t.id}`, { method: 'DELETE' }).then(() => load(filter || '')) } }} disabled={!isOnline} className="text-muted">Delete</Button>
+                    <Button variant="ghost" size="sm" onClick={async () => { if (!confirm(`Delete "${t.description}"?`)) return; try { await api.request(`/api/v1/transactions/${t.id}`, { method: 'DELETE' }); load(filter || '') } catch (e) { alert(e.message) } }} disabled={!isOnline} className="text-muted">Delete</Button>
                   </div>
                 </Card>
               ))}

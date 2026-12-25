@@ -163,6 +163,9 @@ export default function Recurring() {
                     </span>
                   )}
                 </div>
+                <div className="flex gap-2 mt-2 pt-2 border-t border-border-soft">
+                  <Button variant="ghost" size="sm" onClick={() => setModal(e)}>Edit</Button>
+                </div>
               </Card>
             </Reveal>
           ))}

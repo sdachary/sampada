@@ -49,7 +49,7 @@ export default function Onboarding() {
       <Reveal delay={25}>
         <QuickSetupForm
           currencySymbol={sym}
-          onSaved={() => api.onboardingSnapshot().then(setSnapshot).catch(() => {})}
+          onSaved={async () => { try { setSnapshot(await api.onboardingSnapshot()) } catch {} }}
         />
       </Reveal>
 
@@ -142,7 +142,7 @@ export default function Onboarding() {
               </Button>
             ))}
           </div>
-          {glossaryTerm && (
+          {glossaryTerm && glossary[glossaryTerm] && (
             <Card className="card-shell card-core--pad-base">
               <p className="text-base font-semibold text-ink">{glossary[glossaryTerm].plain}</p>
               <p className="text-sm text-muted mt-1">e.g. {glossary[glossaryTerm].example}</p>
