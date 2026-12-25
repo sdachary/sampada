@@ -131,14 +131,25 @@ pub async fn dashboard_get(
     let user = get_auth_user(&req, &ctx.data).await?;
     let user_id = &user.id;
     let db = &ctx.data.db;
-    // Monthly expenses
+    // Monthly expenses (recurring_expenses table + recurring monthly expense transactions from quick setup)
     let monthly_expenses: Option<SumRow> = query_as(&format!(
         "SELECT {MONTHLY_EXPENSES_SQL} AS total FROM recurring_expenses WHERE user_id = ? AND active = 1"
     ))
     .bind(user_id)
     .fetch_optional(db)
     .await?;
-    let monthly_expenses = monthly_expenses.and_then(|r| r.total);
+    let recurring_expenses_total = monthly_expenses.and_then(|r| r.total).unwrap_or(0.0);
+    let tx_expenses_row: Option<SumRow> = query_as(
+        "SELECT COALESCE(SUM(amount), 0) AS total FROM transactions
+         WHERE user_id = ? AND transaction_type = 'expense'
+           AND recurring = 1 AND recurring_frequency = 'monthly'"
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await?;
+    let tx_monthly_expenses = num(tx_expenses_row.and_then(|r| r.total));
+    // max avoids double-counting if the same expense exists in both places
+    let monthly_expenses = recurring_expenses_total.max(tx_monthly_expenses);
 
     // Parallel queries for the main dashboard - await immediately to avoid type inference issues
     let debt_row: Option<SumRow> = query_as(
@@ -249,7 +260,7 @@ pub async fn dashboard_get(
         total_debt,
         total_investments,
         total_cash: round2(total_cash),
-        monthly_expenses: round2(monthly_expenses.unwrap_or(0.0)),
+        monthly_expenses: round2(monthly_expenses),
         monthly_income: round2(monthly_income),
         monthly_emi: round2(monthly_emi),
         net_worth,

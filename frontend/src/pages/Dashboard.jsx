@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { Stat, Progress, Button, Card, Skeleton, EmptyState, ToastHost, toast, PageHeader } from '../components/ui'
 import QuickLogSheet from '../components/QuickLogSheet'
+import TransactionFormModal from '../components/TransactionFormModal'
 import useOnline from '../lib/useOnline'
 import { Plus, CreditCard } from 'lucide-react'
 import { fmtINR } from '../lib/amounts'
@@ -15,9 +16,11 @@ export default function Dashboard() {
   const { isOnline } = useOnline()
   const [data, setData] = useState(null)
   const [projection, setProjection] = useState(null)
+  const [recent, setRecent] = useState([])
   const [loading, setLoading] = useState(true)
   const [hideAmt, setHideAmt] = useState(true)
   const [quickOpen, setQuickOpen] = useState(false)
+  const [editTxn, setEditTxn] = useState(null)
 
   // Keyboard shortcut: Alt+Q to open quick log
   useEffect(() => {
@@ -35,8 +38,12 @@ export default function Dashboard() {
     return Promise.all([
       api.dashboard(),
       api.request('/api/v1/dashboard/projection'),
-    ]).then(([d, p]) => { setData(d); setProjection(p) })
-      .catch(() => {}).finally(() => setLoading(false))
+      api.request('/api/v1/transactions?per=5').catch(() => null),
+    ]).then(([d, p, tx]) => {
+      setData(d)
+      setProjection(p)
+      setRecent(Array.isArray(tx?.transactions) ? tx.transactions : [])
+    }).catch(() => {}).finally(() => setLoading(false))
   }, [])
 
   useEffect(() => { load() }, [load])
@@ -172,9 +179,9 @@ export default function Dashboard() {
         <Card className="card-shell card-core--pad-lg space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-2xs font-semibold uppercase tracking-wider text-muted">Your monthly picture</p>
-            <Link to="/onboarding" className="text-xs font-medium text-accent underline">Update numbers</Link>
+            <Link to="/onboarding" className="text-xs font-medium text-accent underline">Edit salary / EMIs</Link>
           </div>
-          {(data?.monthly_income || 0) > 0 || (data?.monthly_emi || 0) > 0 ? (
+          {(data?.monthly_income || 0) > 0 || (data?.monthly_emi || 0) > 0 || (data?.monthly_expenses || 0) > 0 ? (
             <>
               <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
                 <div>
@@ -271,6 +278,40 @@ export default function Dashboard() {
       </Reveal>
 
       <Reveal delay={350}>
+        {/* Recent transactions — quick edit/delete */}
+        <Card className="card-shell card-core--pad-lg">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-2xs font-semibold uppercase tracking-wider text-muted">Recent transactions</p>
+            <Link to="/dashboard/transactions" className="text-xs font-medium text-accent underline">View all</Link>
+          </div>
+          {recent.length === 0 ? (
+            <p className="text-sm text-muted">No transactions yet. Use + to log one.</p>
+          ) : (
+            <div className="space-y-2">
+              {recent.map(t => (
+                <div key={t.id} className="flex items-center justify-between gap-3 py-2 border-b border-border-soft last:border-b-0">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-ink truncate">{t.description}</p>
+                    <p className="text-xs text-muted">{t.transaction_date}{t.merchant ? ` · ${t.merchant}` : ''}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`fin text-sm font-semibold whitespace-nowrap ${t.transaction_type === 'expense' ? 'text-danger' : 'text-success'}`}>
+                      {t.transaction_type === 'expense' ? '-' : '+'}{fmtINR(+t.amount)}
+                    </span>
+                    <Button variant="ghost" size="sm" onClick={() => setEditTxn(t)} disabled={!isOnline}>Edit</Button>
+                    <Button variant="ghost" size="sm" className="text-muted" disabled={!isOnline} onClick={async () => {
+                      if (!confirm(`Delete "${t.description}"?`)) return
+                      try { await api.request(`/api/v1/transactions/${t.id}`, { method: 'DELETE' }); load() } catch (e) { alert(e.message) }
+                    }}>Delete</Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </Reveal>
+
+      <Reveal delay={380}>
         {/* Quick actions */}
         <div className="flex gap-2 flex-wrap">
           <Link to="/dashboard/transactions">
@@ -314,6 +355,13 @@ export default function Dashboard() {
         onSaved={handleQuickSaved}
         online={isOnline}
       />
+      {editTxn && (
+        <TransactionFormModal
+          transaction={editTxn}
+          onClose={() => setEditTxn(null)}
+          onSave={() => { setEditTxn(null); load() }}
+        />
+      )}
       <ToastHost />
     </div>
   )

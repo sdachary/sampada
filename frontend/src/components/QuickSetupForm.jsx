@@ -61,9 +61,21 @@ export default function QuickSetupForm({ currencySymbol = '₹', onSaved }) {
   const updateLoan = (i, key, value) =>
     setLoans((prev) => prev.map((loan, j) => (j === i ? { ...loan, [key]: value } : loan)))
 
+  const removeLoan = async (i) => {
+    const loan = loans[i]
+    if (loan?.id) {
+      if (!confirm(`Remove loan "${loan.name || 'this loan'}"?`)) return
+      try { await api.request(`/api/v1/debts/${loan.id}`, { method: 'DELETE' }) } catch (e) { setError(e.message); return }
+    }
+    setLoans((prev) => {
+      const next = prev.filter((_, j) => j !== i)
+      return next.length ? next : [emptyLoan()]
+    })
+  }
+
   const save = async () => {
     const namedLoans = loans.filter((l) => l.name.trim())
-    if (monthlyIncome <= 0 && namedLoans.length === 0) {
+    if (monthlyIncome <= 0 && namedLoans.length === 0 && !ids.salaryId && !ids.expenseId) {
       setError('Enter your monthly salary or at least one loan to see insights.')
       return
     }
@@ -80,6 +92,9 @@ export default function QuickSetupForm({ currencySymbol = '₹', onSaved }) {
           method: ids.salaryId ? 'PATCH' : 'POST', body: JSON.stringify(body),
         })
         if (saved?.id) setIds(s => ({ ...s, salaryId: saved.id }))
+      } else if (ids.salaryId) {
+        await api.request(`/api/v1/transactions/${ids.salaryId}`, { method: 'DELETE' })
+        setIds(s => ({ ...s, salaryId: null }))
       }
       if (monthlyExpenses > 0) {
         const body = {
@@ -90,6 +105,9 @@ export default function QuickSetupForm({ currencySymbol = '₹', onSaved }) {
           method: ids.expenseId ? 'PATCH' : 'POST', body: JSON.stringify(body),
         })
         if (saved?.id) setIds(s => ({ ...s, expenseId: saved.id }))
+      } else if (ids.expenseId) {
+        await api.request(`/api/v1/transactions/${ids.expenseId}`, { method: 'DELETE' })
+        setIds(s => ({ ...s, expenseId: null }))
       }
       const nextLoans = []
       for (const loan of namedLoans) {
@@ -165,11 +183,9 @@ export default function QuickSetupForm({ currencySymbol = '₹', onSaved }) {
                   onChange={(e) => updateLoan(i, 'interest_rate', e.target.value)} />
               </Field>
             </div>
-            {loans.length > 1 && (
-              <Button variant="ghost" size="sm" onClick={() => setLoans((prev) => prev.filter((_, j) => j !== i))}>
-                Remove loan
-              </Button>
-            )}
+            <Button variant="ghost" size="sm" onClick={() => removeLoan(i)}>
+              Remove loan
+            </Button>
           </div>
         ))}
       </div>
