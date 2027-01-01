@@ -2,6 +2,7 @@
 
 use chrono::Datelike;
 use serde::{Deserialize, Serialize};
+use sha2::{Sha256, Digest};
 use std::collections::HashMap;
 
 /// wasm32 has no OS clock: `std::time::Instant::now()` and
@@ -296,6 +297,15 @@ pub fn nf(v: Option<f64>) -> Option<f64> {
 /// Alias for num (coerce to number, null/undefined -> 0).
 pub fn n(v: Option<f64>) -> f64 {
     num(v)
+}
+
+/// Compute idempotency key hash: SHA256 hex of "user:method:path:key".
+/// Includes user id so the same method:path key is unique per user.
+pub fn idempotency_key_hash(user_id: &str, method: &str, path: &str, key: &str) -> String {
+    let input = format!("{}:{}:{}:{}", user_id, method, path, key);
+    let mut hasher = Sha256::new();
+    hasher.update(input.as_bytes());
+    hex::encode(hasher.finalize())
 }
 
 /// Round to 4 decimal places.

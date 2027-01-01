@@ -42,7 +42,7 @@ CI pins Rust 1.100.1 (`.github/workflows/ci.yml`).
 
 **Done when:** the migration is safe to run twice on local D1.
 
-## [ ] 3. Make offline replay idempotent
+## [x] 3. Make offline replay idempotent
 - The queue sends `Idempotency-Key`. `migrations/0006_idempotency_keys.sql` creates a table, but no code in `worker/src` uses it.
 - The table has `key_hash`, `status` (pending/done), `response_json` and `expires_at`. It has no user column, so include the user id in the hash (`user:method:path:key`).
 - For mutating requests with the header: reserve the key before running the handler, store the response, and return it on a repeat.
