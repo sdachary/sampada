@@ -225,7 +225,7 @@ pub async fn debts_create(
     let id = random_uuid();
 
     let mut sets = Vec::new();
-    let mut values: Vec<String> = vec![id.clone(), user_id.clone(), name.unwrap().to_string(), now.clone(), now.clone()];
+    let mut values: Vec<Option<String>> = [id.clone(), user_id.clone(), name.unwrap().to_string(), now.clone(), now.clone()].into_iter().map(Some).collect();
 
     let numeric_keys: HashSet<&str> = ["amount", "interest_rate", "emi_amount", "paid_amount"].into_iter().collect();
 
@@ -233,11 +233,11 @@ pub async fn debts_create(
         if let Some(v) = body.get(key) {
             sets.push(key.to_string());
             if v.is_null() {
-                values.push("NULL".to_string());
+                values.push(None);
             } else if numeric_keys.contains(key) {
-                values.push(v.as_f64().unwrap().to_string());
+                values.push(Some(crate::util::require_num(v, key)?));
             } else {
-                values.push(v.as_str().unwrap().to_string());
+                values.push(Some(crate::util::require_str(v, key)?));
             }
         }
     }
@@ -283,7 +283,7 @@ async fn update_debt_inner(
     }
 
     let mut sets = Vec::new();
-    let mut values: Vec<String> = Vec::new();
+    let mut values: Vec<Option<String>> = Vec::new();
 
     let numeric_keys: HashSet<&str> = ["amount", "interest_rate", "emi_amount", "paid_amount"].into_iter().collect();
 
@@ -291,18 +291,18 @@ async fn update_debt_inner(
         if let Some(v) = body.get(key) {
             sets.push(format!("{} = ?", key));
             if v.is_null() {
-                values.push("NULL".to_string());
+                values.push(None);
             } else if numeric_keys.contains(key) {
-                values.push(v.as_f64().unwrap().to_string());
+                values.push(Some(crate::util::require_num(v, key)?));
             } else {
-                values.push(v.as_str().unwrap().to_string());
+                values.push(Some(crate::util::require_str(v, key)?));
             }
         }
     }
 
     if !sets.is_empty() {
         sets.push("updated_at = ?".to_string());
-        values.push(now_iso());
+        values.push(Some(now_iso()));
 
         let sql = format!("UPDATE debts SET {} WHERE id = ?", sets.join(", "));
         let mut q = query(&sql);

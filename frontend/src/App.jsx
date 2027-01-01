@@ -42,7 +42,7 @@ const Styleguide = import.meta.env.DEV ? lazy(() => import('./pages/Styleguide.j
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return null
+  if (loading) return <div className="p-6" aria-busy="true"><div className="skeleton skeleton-title" /></div>
   return user ? children : <Navigate to="/login" replace />
 }
 
@@ -90,7 +90,6 @@ export default function App() {
             <Route path="conversations" element={<Conversations />} />
             <Route path="reports" element={<Reports />} />
             <Route path="exports" element={<Exports />} />
-            <Route path="goals" element={<Goals />} />
             <Route path="settings" element={<Settings />} />
             <Route path="privacy" element={<Privacy />} />
           </Route>

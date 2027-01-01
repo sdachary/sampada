@@ -150,28 +150,28 @@ pub async fn api_credentials_update(
     let Some(existing) = existing else { return Err(AppError::NotFound("Record not found".into())); };
 
     let mut sets = Vec::new();
-    let mut values: Vec<String> = Vec::new();
+    let mut values: Vec<Option<String>> = Vec::new();
 
     if let Some(p) = source.get("provider").and_then(|v| v.as_str()) {
         sets.push("provider = ?".to_string());
-        values.push(p.to_string());
+        values.push(Some(p.to_string()));
     }
     if let Some(label_val) = source.get("label") {
         sets.push("label = ?".to_string());
         if label_val.is_null() {
-            values.push("NULL".to_string());
+            values.push(None);
         } else {
-            values.push(label_val.as_str().unwrap_or("").to_string());
+            values.push(Some(label_val.as_str().unwrap_or("").to_string()));
         }
     }
     if let Some(ev) = source.get("encrypted_value").and_then(|v| v.as_str()) {
         sets.push("encrypted_value = ?".to_string());
-        values.push(ev.to_string());
+        values.push(Some(ev.to_string()));
     }
 
     if !sets.is_empty() {
         sets.push("updated_at = ?".to_string());
-        values.push(now_iso());
+        values.push(Some(now_iso()));
         let sql = format!("UPDATE api_credentials SET {} WHERE id = ?", sets.join(", "));
         let mut q = query(&sql);
         for v in &values { q = q.bind(v); }

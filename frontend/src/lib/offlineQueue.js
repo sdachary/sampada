@@ -53,7 +53,27 @@ async function removeEntry(db, id) {
 }
 
 // GETs are never queued, so every entry is a JSON mutation.
-export async function drain() {
+let draining = null
+
+// One replay at a time: overlapping runs would send the same write twice.
+export function drain() {
+  draining ||= replay().finally(() => { draining = null })
+  return draining
+}
+
+// Queued writes belong to the signed-in user and must not outlive the session.
+export async function clearQueue() {
+  const db = await open()
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).clear()
+    tx.oncomplete = resolve
+    tx.onerror = () => reject(tx.error)
+  })
+  await dispatch()
+}
+
+async function replay() {
   const db = await open()
   const entries = await new Promise((resolve, reject) => {
     const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll()

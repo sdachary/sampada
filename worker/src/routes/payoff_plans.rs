@@ -399,15 +399,15 @@ pub async fn payoff_plans_update(
     }
 
     let mut sets = Vec::new();
-    let mut values: Vec<String> = Vec::new();
+    let mut values: Vec<Option<String>> = Vec::new();
 
     if let Some(v) = source.get("name") {
         sets.push("name = ?".to_string());
-        values.push(v.as_str().filter(|s| !s.is_empty()).unwrap_or("").to_string());
+        values.push(Some(v.as_str().filter(|s| !s.is_empty()).unwrap_or("").to_string()));
     }
     if let Some(v) = source.get("strategy") {
         sets.push("strategy = ?".to_string());
-        values.push(v.as_str().unwrap().to_string());
+        values.push(Some(crate::util::require_str(v, "strategy")?));
     }
     if source.get("extra_payment").is_some() {
         let extra = source.get("extra_payment").unwrap();
@@ -417,12 +417,12 @@ pub async fn payoff_plans_update(
             extra.as_f64().filter(|&n| n.is_finite())
         };
         sets.push("extra_payment = ?".to_string());
-        values.push(n.map(|n| n.to_string()).unwrap_or("NULL".to_string()));
+        values.push(n.map(|n| n.to_string()));
     }
 
     if !sets.is_empty() {
         sets.push("updated_at = ?".to_string());
-        values.push(now_iso());
+        values.push(Some(now_iso()));
 
         let sql = format!("UPDATE debt_payoffs SET {} WHERE id = ?", sets.join(", "));
         let mut q = query(&sql);

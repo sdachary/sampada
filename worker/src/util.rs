@@ -307,3 +307,28 @@ pub fn round4(n: f64) -> f64 {
 pub fn parse_metadata(raw: Option<&str>) -> Option<serde_json::Value> {
     raw.and_then(|s| serde_json::from_str(s).ok())
 }
+/// A JSON number for an update column; bad input is a 400, never a panic.
+pub fn require_num(v: &serde_json::Value, key: &str) -> crate::error::AppResult<String> {
+    v.as_f64()
+        .map(|n| n.to_string())
+        .ok_or_else(|| crate::error::AppError::BadRequest(format!("{key} must be a number")))
+}
+
+/// A JSON string for an update column.
+pub fn require_str(v: &serde_json::Value, key: &str) -> crate::error::AppResult<String> {
+    v.as_str()
+        .map(str::to_string)
+        .ok_or_else(|| crate::error::AppError::BadRequest(format!("{key} must be a string")))
+}
+
+#[cfg(test)]
+mod update_value_tests {
+    use super::*;
+
+    #[test]
+    fn wrong_types_are_errors_not_panics() {
+        assert!(require_num(&serde_json::json!("12"), "amount").is_err());
+        assert!(require_str(&serde_json::json!(12), "name").is_err());
+        assert_eq!(require_num(&serde_json::json!(12.5), "amount").unwrap(), "12.5");
+    }
+}

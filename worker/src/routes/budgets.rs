@@ -327,19 +327,19 @@ pub async fn budgets_create(
     let id = random_uuid();
 
     let mut sets = Vec::new();
-    let mut values: Vec<String> = vec![id.clone(), user_id.clone(), now.clone(), now.clone()];
+    let mut values: Vec<Option<String>> = [id.clone(), user_id.clone(), now.clone(), now.clone()].into_iter().map(Some).collect();
 
     for key in PERMITTED {
         if let Some(v) = body.get(key) {
             if v.is_null() {
                 sets.push(key.to_string());
-                values.push("NULL".to_string());
+                values.push(None);
             } else if *key == "monthly_limit" {
                 sets.push(key.to_string());
-                values.push(v.as_f64().unwrap().to_string());
+                values.push(Some(crate::util::require_num(v, key)?));
             } else {
                 sets.push(key.to_string());
-                values.push(v.as_str().unwrap().to_string());
+                values.push(Some(crate::util::require_str(v, key)?));
             }
         }
     }
@@ -387,7 +387,7 @@ async fn update_budget_inner(
     let Some(existing) = existing else { return Err(AppError::NotFound("Record not found".into())); };
 
     let mut sets = Vec::new();
-    let mut values: Vec<String> = Vec::new();
+    let mut values: Vec<Option<String>> = Vec::new();
 
     for key in PERMITTED {
         if let Some(v) = body.get(key) {
@@ -395,17 +395,17 @@ async fn update_budget_inner(
                 sets.push(format!("{} = NULL", key));
             } else if *key == "monthly_limit" {
                 sets.push(format!("{} = ?", key));
-                values.push(v.as_f64().unwrap().to_string());
+                values.push(Some(crate::util::require_num(v, key)?));
             } else {
                 sets.push(format!("{} = ?", key));
-                values.push(v.as_str().unwrap().to_string());
+                values.push(Some(crate::util::require_str(v, key)?));
             }
         }
     }
 
     if !sets.is_empty() {
         sets.push("updated_at = ?".to_string());
-        values.push(now_iso());
+        values.push(Some(now_iso()));
 
         let sql = format!("UPDATE budgets SET {} WHERE id = ?", sets.join(", "));
         let mut q = query(&sql);

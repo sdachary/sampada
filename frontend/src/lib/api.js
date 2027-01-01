@@ -5,9 +5,14 @@ const API = import.meta.env.VITE_API_URL || ''
 async function request(path, options = {}) {
   let res
   try {
+    // FormData must set its own multipart boundary. Only reads time out:
+    // aborting a write can't tell us whether the server already applied it.
+    const isForm = options.body instanceof FormData
+    const isRead = !options.method || options.method === 'GET'
     res = await fetch(`${API}${path}`, {
-      headers: { 'Content-Type': 'application/json', ...options.headers },
       ...options,
+      headers: { ...(isForm ? {} : { 'Content-Type': 'application/json' }), ...options.headers },
+      signal: options.signal || (isRead ? AbortSignal.timeout(30000) : undefined),
     })
   } catch (err) {
     // Mutating call with no network while offline — queue it for replay.
@@ -30,7 +35,10 @@ async function request(path, options = {}) {
 
 async function requestRaw(path, options = {}) {
   const res = await fetch(`${API}${path}`, { ...options })
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText)
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.message || body.error || res.statusText)
+  }
   return res
 }
 
@@ -47,16 +55,16 @@ async function workerRequest(path, options = {}) {
   const timeoutId = setTimeout(() => controller.abort(), 15000)
   try {
     const res = await fetch(`${WORKER_AUTH_URL}${path}`, {
-      headers: { 'Content-Type': 'application/json', ...options.headers },
       credentials: 'include', // sampada_session cookie
       ...options,
+      headers: { 'Content-Type': 'application/json', ...options.headers },
       signal: controller.signal,
     })
     if (!res.ok) {
       const error = await res.json().catch(() => ({}))
       throw new Error(error.message || error.error || res.statusText)
     }
-    return res.status === 204 ? null : res.json()
+    return res.status === 204 ? null : await res.json()
   } finally {
     clearTimeout(timeoutId)
   }

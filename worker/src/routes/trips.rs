@@ -490,7 +490,7 @@ pub async fn trips_create(
     let id = random_uuid();
 
     let mut columns = vec!["name".to_string()];
-    let mut values: Vec<String> = vec![name.to_string()];
+    let mut values: Vec<Option<String>> = [name.to_string()].into_iter().map(Some).collect();
 
     for key in TRIP_KEYS {
         if *key == "name" { continue; }
@@ -498,14 +498,14 @@ pub async fn trips_create(
             columns.push(key.to_string());
             if *key == "total_budget" {
                 if v.is_null() || v.as_str().map_or(true, |s| s.trim().is_empty()) {
-                    values.push("NULL".to_string());
+                    values.push(None);
                 } else {
-                    values.push(v.as_f64().unwrap().to_string());
+                    values.push(Some(crate::util::require_num(v, key)?));
                 }
             } else if v.is_null() {
-                values.push("NULL".to_string());
+                values.push(None);
             } else {
-                values.push(v.as_str().unwrap().to_string());
+                values.push(Some(crate::util::require_str(v, key)?));
             }
         }
     }
@@ -642,26 +642,26 @@ pub async fn trips_update(
     }
 
     let mut sets = Vec::new();
-    let mut values: Vec<String> = Vec::new();
+    let mut values: Vec<Option<String>> = Vec::new();
     for key in TRIP_KEYS {
         if let Some(v) = body.get(key) {
             sets.push(format!("{} = ?", key));
             if *key == "total_budget" {
                 if v.is_null() || v.as_str().map_or(true, |s| s.trim().is_empty()) {
-                    values.push("NULL".to_string());
+                    values.push(None);
                 } else {
-                    values.push(v.as_f64().unwrap().to_string());
+                    values.push(Some(crate::util::require_num(v, key)?));
                 }
             } else if v.is_null() {
-                values.push("NULL".to_string());
+                values.push(None);
             } else {
-                values.push(v.as_str().unwrap().to_string());
+                values.push(Some(crate::util::require_str(v, key)?));
             }
         }
     }
     if !sets.is_empty() {
         sets.push("updated_at = ?".to_string());
-        values.push(now_iso());
+        values.push(Some(now_iso()));
         let sql = format!("UPDATE trips SET {} WHERE id = ?", sets.join(", "));
         let mut q = query(&sql);
         for v in &values { q = q.bind(v); }

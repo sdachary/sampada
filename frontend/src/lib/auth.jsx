@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useLocation } from 'react-router-dom'
 import { workerAuth } from './api'
+import { clearQueue, drain } from './offlineQueue'
 import { mapWorkerUser, AuthContext } from './auth-context'
 
 export function AuthProvider({ children }) {
@@ -31,8 +32,14 @@ export function AuthProvider({ children }) {
     if (pathname.startsWith('/dashboard') && !checked && !checking) checkAuth()
   }, [pathname, checked, checking, checkAuth])
 
+  // Replay writes left over from a tab closed while offline.
+  useEffect(() => {
+    if (user && navigator.onLine) drain().catch(() => {})
+  }, [user?.id])
+
   const logout = async () => {
     try { await workerAuth.logout() } catch {}
+    await clearQueue().catch(() => {})
     setUser(null)
   }
 

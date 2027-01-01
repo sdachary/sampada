@@ -531,16 +531,16 @@ pub async fn households_update(
     }
 
     let mut sets = Vec::new();
-    let mut values: Vec<String> = Vec::new();
+    let mut values: Vec<Option<String>> = Vec::new();
     for key in ["name", "currency", "description"] {
         if let Some(v) = body.get(key) {
             sets.push(format!("{} = ?", key));
-            values.push(if v.is_null() { "NULL".to_string() } else { v.as_str().unwrap_or("").to_string() });
+            values.push((!v.is_null()).then(|| v.as_str().unwrap_or("").to_string()));
         }
     }
     if !sets.is_empty() {
         sets.push("updated_at = ?".to_string());
-        values.push(now_iso());
+        values.push(Some(now_iso()));
         let sql = format!("UPDATE households SET {} WHERE id = ?", sets.join(", "));
         let mut q = query(&sql);
         for v in &values { q = q.bind(v); }
