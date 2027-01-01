@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "test": "node --test test/rebalance.test.ts test/tax.test.ts test/calc.test.ts test/sw-cache.test.js",
+    "test": "node --test test/rebalance.test.ts test/tax.test.ts test/calc.test.ts test/sw-cache.test.js test/bulkEntry.test.js",
     "preview": "vite preview",
     "size": "size-limit",
     "lhci": "lhci autorun"

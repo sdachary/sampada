@@ -6,6 +6,7 @@ import { fmtINR } from '../lib/amounts'
 import { Button, Card, EmptyState, Badge, Select, Skeleton } from '../components/ui'
 import { Reveal } from '../lib/motion-primitives'
 import { fetchFlags, enabled } from '../lib/flags'
+import BulkEntry from '../components/BulkEntry'
 import StatementImport from '../components/StatementImport'
 
 export default function Transactions() {
@@ -146,6 +147,9 @@ export default function Transactions() {
             {importing ? 'Importing…' : 'Import CSV'}
           </Button>
           <input type="file" accept=".csv,text/csv" hidden onChange={handleImport} disabled={importing} />
+          <Button variant="secondary" disabled={!isOnline} onClick={() => setImportMode(importMode === 'bulk' ? null : 'bulk')}>
+            {importMode === 'bulk' ? 'Close sheet' : 'Paste or type many'}
+          </Button>
           {pdfFlag && (
             <Button variant="secondary" onClick={() => setImportMode(importMode === 'pdf' ? null : 'pdf')}>
               {importMode === 'pdf' ? 'Close import' : 'Import PDF'}
@@ -154,6 +158,8 @@ export default function Transactions() {
           {txns.length > 0 && <span className="text-2xs text-faint">{txns.length} txns</span>}
         </div>
       </Reveal>
+
+      {importMode === 'bulk' && <BulkEntry onSaved={refresh} />}
 
       {importMode === 'pdf' && pdfFlag && (
         <Reveal delay={125}>

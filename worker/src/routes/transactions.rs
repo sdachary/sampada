@@ -552,7 +552,7 @@ pub async fn transactions_bulk_create(
         .await
         .map_err(AppError::Database)?
         .into_iter()
-        .map(|r| (r.0, r.1.to_lowercase()))
+        .map(|r| (r.1.to_lowercase(), r.0))
         .collect();
     let cat_map: HashMap<String, String> = cats.into_iter().collect();
 
@@ -579,10 +579,9 @@ pub async fn transactions_bulk_create(
         // Use an async block instead of closure to allow await
         let result: Result<(), String> = async {
             let date_cell = get_cell("date").ok_or("no date information")?;
-            let ts = date_cell.parse::<chrono::DateTime<chrono::Utc>>()
+            let date = chrono::NaiveDate::parse_from_str(date_cell, "%Y-%m-%d")
+                .or_else(|_| date_cell.parse::<chrono::DateTime<chrono::Utc>>().map(|t| t.date_naive()))
                 .map_err(|_| "invalid date")?
-                .timestamp_millis();
-            let date = chrono::DateTime::from_timestamp_millis(ts).unwrap()
                 .format("%Y-%m-%d").to_string();
 
             let desc_cell = get_cell("description");
