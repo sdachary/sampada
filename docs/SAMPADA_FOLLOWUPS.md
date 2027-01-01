@@ -32,7 +32,7 @@ CI pins Rust 1.100.1 (`.github/workflows/ci.yml`).
 
 **Done when:** log in, browse, log out, go offline: no financial data is readable from Cache Storage.
 
-## [ ] 2. Clean up rows holding the text 'NULL'
+## [x] 2. Clean up rows holding the text 'NULL'
 - First write read-only `SELECT` counts for `debts`, `budgets`, `trips`, `debt_payoffs`, `households`, `api_credentials`, and show me the results.
 - Then add `worker/migrations/0014_fix_text_null.sql`.
   - Nullable columns: set to real `NULL`.
