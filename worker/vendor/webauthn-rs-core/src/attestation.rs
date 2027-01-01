@@ -114,7 +114,7 @@ pub(crate) mod android_key_attestation {
             use der_parser::{der::*, error::BerError};
             parse_der_container(|i: &[u8], hdr: Header| {
                 if hdr.tag() != Tag::Sequence {
-                    return Err(nom::Err::Failure(BerError::BerTypeError));
+                    return Err(nom::Err::Error(BerError::BerTypeError));
                 }
 
                 let mut all_applications = false;
@@ -166,7 +166,7 @@ pub(crate) mod android_key_attestation {
             use der_parser::{der::*, error::BerError};
             parse_der_container(|i: &[u8], hdr: Header| {
                 if hdr.tag() != Tag::Sequence {
-                    return Err(nom::Err::Failure(BerError::BerTypeError));
+                    return Err(nom::Err::Error(BerError::BerTypeError));
                 }
                 let (i, attestation_version) = parse_der_integer(i)?;
                 let _attestation_version = attestation_version.as_i64()?;
@@ -284,12 +284,12 @@ impl AttestationX509Extension for AppleAnonymousNonce {
         use der_parser::{der::*, error::BerError};
         parse_der_container(|i: &[u8], hdr: Header| {
             if hdr.tag() != Tag::Sequence {
-                return Err(nom::Err::Failure(BerError::BerTypeError));
+                return Err(nom::Err::Error(BerError::BerTypeError));
             }
             let (i, tagged_nonce) = parse_der_tagged_explicit(1, parse_der_octetstring)(i)?;
             let (class, _tag, nonce) = tagged_nonce.as_tagged()?;
             if class != Class::ContextSpecific {
-                return Err(nom::Err::Failure(BerError::BerTypeError));
+                return Err(nom::Err::Error(BerError::BerTypeError));
             }
             let nonce = nonce
                 .as_slice()?
