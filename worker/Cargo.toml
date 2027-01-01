@@ -10,7 +10,7 @@ resolver = "2"
 # Native Cloudflare Workers router — no tokio, no hyper, no tower
 worker = { version = "0.9", features = ["http", "d1", "queue"] }
 # SQLx with D1 — no runtime-tokio
-sqlx = { version = "0.9", features = ["chrono", "uuid", "json", "macros"] }
+sqlx = { version = "0.8", features = ["chrono", "uuid", "json", "macros"] }
 sqlx-d1 = "0.5"
 # WebAuthn — pure Rust, no tokio
 webauthn-rs = { version = "0.6", features = ["danger-allow-state-serialisation", "danger-credential-internals"] }

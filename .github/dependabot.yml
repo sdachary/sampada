@@ -13,6 +13,19 @@ updates:
       cargo--:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      - dependency-type: "direct"
+        update-type: "patch"
+        major: "0"
+      - dependency-type: "direct"
+        update-type: "minor"
+        major: "0"
+      - dependency-type: "direct"
+        update-type: "patch"
+        major: "1"
+      - dependency-type: "direct"
+        update-type: "minor"
+        major: "1"
   - package-ecosystem: npm
     directory: "/frontend"
     schedule:

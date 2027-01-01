@@ -10,15 +10,8 @@ export default function BulkEntry({ onSaved }) {
   const [rows, setRows] = useState([blank()])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const [idempotencyKey, setIdempotencyKey] = useState('')
   const filled = rows.filter(r => r.date || r.description || r.amount)
   const bad = filled.filter(r => Object.keys(rowErrors(r)).length).length
-
-  // Generate idempotency key if not present
-  const generateKey = () => {
-    const key = 'bulk-' + Date.now().toString(36) + Math.random().toString(36).slice(2)
-    setIdempotencyKey(key)
-  }
 
   const load = (text) => {
     const next = toRows(text)
@@ -33,8 +26,6 @@ export default function BulkEntry({ onSaved }) {
   const edit = (i, key, value) => setRows(rows.map((r, j) => (j === i ? { ...r, [key]: value } : r)))
 
   const save = async () => {
-    // Use existing idempotency key or generate a new one
-    const key = idempotencyKey || generateKey()
     setBusy(true)
     let left = filled, saved = 0
     const failed = []
@@ -42,17 +33,13 @@ export default function BulkEntry({ onSaved }) {
       while (left.length) {
         const batch = left.slice(0, CHUNK)
         const res = await api.request('/api/v1/transactions/bulk_create', {
-          method: 'POST',
-          headers: { 'Idempotency-Key': key },
-          body: JSON.stringify({ transactions_csv: toCsv(batch) }),
+          method: 'POST', body: JSON.stringify({ transactions_csv: toCsv(batch) }),
         })
         saved += res.imported
         for (const e of res.errors || []) failed.push({ ...batch[e.row - 2], serverError: e.error })
         left = left.slice(CHUNK)
       }
       setMessage(`Saved ${saved}.${failed.length ? ` ${failed.length} need fixing.` : ''}`)
-      // Retain the key so a subsequent retry can reuse it
-      if (!idempotencyKey) setIdempotencyKey(key)
     } catch (e) {
       setMessage(`Saved ${saved}, then stopped: ${e.message}. Check the list before retrying.`)
     }
@@ -93,7 +80,7 @@ export default function BulkEntry({ onSaved }) {
                   </td>
                 </tr>
               )
-            })}
+            })
           </tbody>
         </table>
       </div>

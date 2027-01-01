@@ -1,0 +1,292 @@
+From a15888d4ba1c8d36cb431d5ff4b2e64d2ab5d7b4 Mon Sep 17 00:00:00 2001
+From: sdachary <sdachary@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 04:24:53 +0000
+Subject: [PATCH] feat: paste-or-type bulk transaction sheet; fix CSV date and
+ category import
+
+---
+ frontend/package.json                 |  2 +-
+ frontend/src/components/BulkEntry.jsx | 94 +++++++++++++++++++++++++++
+ frontend/src/lib/bulkEntry.js         | 75 +++++++++++++++++++++
+ frontend/src/pages/Transactions.jsx   |  6 ++
+ frontend/test/bulkEntry.test.js       | 14 ++++
+ worker/src/routes/transactions.rs     |  7 +-
+ 6 files changed, 193 insertions(+), 5 deletions(-)
+ create mode 100644 frontend/src/components/BulkEntry.jsx
+ create mode 100644 frontend/src/lib/bulkEntry.js
+ create mode 100644 frontend/test/bulkEntry.test.js
+
+diff --git a/frontend/package.json b/frontend/package.json
+index c2e8640..e33ee5e 100644
+--- a/frontend/package.json
++++ b/frontend/package.json
+@@ -8,7 +8,7 @@
+     "dev": "vite",
+     "build": "vite build",
+     "lint": "oxlint",
+-    "test": "node --test test/rebalance.test.ts test/tax.test.ts test/calc.test.ts test/sw-cache.test.js",
++    "test": "node --test test/rebalance.test.ts test/tax.test.ts test/calc.test.ts test/sw-cache.test.js test/bulkEntry.test.js",
+     "preview": "vite preview",
+     "size": "size-limit",
+     "lhci": "lhci autorun"
+diff --git a/frontend/src/components/BulkEntry.jsx b/frontend/src/components/BulkEntry.jsx
+new file mode 100644
+index 0000000..1296cc6
+--- /dev/null
++++ b/frontend/src/components/BulkEntry.jsx
+@@ -0,0 +1,94 @@
++import { useState } from 'react'
++import { api } from '../lib/api'
++import { FIELDS, toRows, rowErrors, toCsv } from '../lib/bulkEntry'
++import { Button, Card } from './ui'
++
++const blank = () => ({ date: '', description: '', amount: '', type: 'expense', category: '' })
++const CHUNK = 40
++
++export default function BulkEntry({ onSaved }) {
++  const [rows, setRows] = useState([blank()])
++  const [busy, setBusy] = useState(false)
++  const [message, setMessage] = useState('')
++  const filled = rows.filter(r => r.date || r.description || r.amount)
++  const bad = filled.filter(r => Object.keys(rowErrors(r)).length).length
++
++  const load = (text) => {
++    const next = toRows(text)
++    if (next.length) setRows([...filled, ...next])
++  }
++  const paste = (e) => {
++    const text = e.clipboardData.getData('text')
++    if (!/[\t\n]/.test(text)) return
++    e.preventDefault()
++    load(text)
++  }
++  const edit = (i, key, value) => setRows(rows.map((r, j) => (j === i ? { ...r, [key]: value } : r)))
++
++  const save = async () => {
++    setBusy(true)
++    let left = filled, saved = 0
++    const failed = []
++    try {
++      while (left.length) {
++        const batch = left.slice(0, CHUNK)
++        const res = await api.request('/api/v1/transactions/bulk_create', {
++          method: 'POST', body: JSON.stringify({ transactions_csv: toCsv(batch) }),
++        })
++        saved += res.imported
++        for (const e of res.errors || []) failed.push({ ...batch[e.row - 2], serverError: e.error })
++        left = left.slice(CHUNK)
++      }
++      setMessage(`Saved ${saved}.${failed.length ? ` ${failed.length} need fixing.` : ''}`)
++    } catch (e) {
++      setMessage(`Saved ${saved}, then stopped: ${e.message}. Check the list before retrying.`)
++    }
++    const remaining = [...failed, ...left]
++    setRows(remaining.length ? remaining : [blank()])
++    setBusy(false)
++    if (saved) onSaved()
++  }
++
++  return (
++    <Card className="card-shell card-core--pad-base">
++      <p className="text-sm text-muted mb-2">Type below, or copy cells from Excel and paste into any box. Columns: date, description, amount, type, category.</p>
++      <input type="file" accept=".csv,.tsv,.txt" aria-label="Open a CSV file"
++        onChange={async e => { const f = e.target.files[0]; e.target.value = ''; if (f) load(await f.text()) }} />
++      <div className="overflow-x-auto mt-2" onPaste={paste}>
++        <table className="w-full text-sm min-w-[640px]">
++          <tbody>
++            {rows.map((row, i) => {
++              const errors = row.date || row.description || row.amount ? rowErrors(row) : {}
++              return (
++                <tr key={i}>
++                  {FIELDS.map(f => (
++                    <td key={f} className="p-1 align-top">
++                      {f === 'type' ? (
++                        <select className="w-full bg-transparent border border-border-soft rounded p-1" aria-label={`Row ${i + 1} type`} value={row.type} onChange={e => edit(i, f, e.target.value)}>
++                          <option value="expense">Expense</option><option value="income">Income</option>
++                        </select>
++                      ) : (
++                        <input className={`w-full bg-transparent border rounded p-1 ${errors[f] ? 'border-danger' : 'border-border-soft'}`}
++                          aria-label={`Row ${i + 1} ${f}`} aria-invalid={!!errors[f]} placeholder={f} value={row[f]} onChange={e => edit(i, f, e.target.value)} />
++                      )}
++                      {errors[f] && <span className="text-2xs text-danger">{errors[f]}</span>}
++                    </td>
++                  ))}
++                  <td className="p-1">
++                    <Button size="sm" variant="ghost" aria-label={`Remove row ${i + 1}`} onClick={() => setRows(rows.length > 1 ? rows.filter((_, j) => j !== i) : [blank()])}>×</Button>
++                    {row.serverError && <span className="text-2xs text-danger">{row.serverError}</span>}
++                  </td>
++                </tr>
++              )
++            })}
++          </tbody>
++        </table>
++      </div>
++      <div className="flex gap-2 items-center mt-2 flex-wrap">
++        <Button size="sm" variant="ghost" onClick={() => setRows([...rows, blank()])}>Add row</Button>
++        <Button size="sm" onClick={save} loading={busy} disabled={busy || !filled.length || bad > 0}>Save {filled.length} entries</Button>
++        <span className="text-xs text-muted" role="status">{bad ? `Fix ${bad} highlighted row(s) first.` : message}</span>
++      </div>
++    </Card>
++  )
++}
+diff --git a/frontend/src/lib/bulkEntry.js b/frontend/src/lib/bulkEntry.js
+new file mode 100644
+index 0000000..a0f325f
+--- /dev/null
++++ b/frontend/src/lib/bulkEntry.js
+@@ -0,0 +1,75 @@
++export const FIELDS = ['date', 'description', 'amount', 'type', 'category']
++const ALIASES = {
++  date: /date/i, description: /desc|narration|particular|detail/i,
++  amount: /^amount|^amt|debit|withdraw/i, type: /^type|dr.?\/?cr/i, category: /categ/i,
++}
++const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ')
++
++/** Excel/Sheets paste is tab separated; files are comma separated with quotes. */
++export function parseTable(text) {
++  const sep = text.split('\n')[0].includes('\t') ? '\t' : ','
++  const rows = [[]]
++  let cell = '', quoted = false
++  for (let i = 0; i < text.length; i++) {
++    const c = text[i]
++    if (quoted) {
++      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++ }
++      else if (c === '"') quoted = false
++      else cell += c
++    } else if (c === '"' && !cell) quoted = true
++    else if (c === sep) { rows.at(-1).push(cell); cell = '' }
++    else if (c === '\n') { rows.at(-1).push(cell); cell = ''; rows.push([]) }
++    else if (c !== '\r') cell += c
++  }
++  rows.at(-1).push(cell)
++  return rows.filter(r => r.some(v => v.trim()))
++}
++
++/** Day comes first (05/01/2026 is 5 January). Returns '' if not a real date. */
++export function toISODate(value) {
++  const s = String(value).trim()
++  let y, m, d, p
++  if ((p = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) [, y, m, d] = p
++  else if ((p = s.match(/^(\d{1,2})[-/. ]([a-z]{3}|\d{1,2})[a-z]*[-/. ](\d{2}|\d{4})$/i))) {
++    [, d, m, y] = p
++    if (isNaN(m)) m = MONTHS.indexOf(m.toLowerCase()) + 1
++  } else return ''
++  if (String(y).length === 2) y = `20${y}`
++  const date = new Date(Date.UTC(+y, m - 1, +d))
++  return date.getUTCMonth() === m - 1 && date.getUTCDate() === +d ? date.toISOString().slice(0, 10) : ''
++}
++
++const toNumber = (v) => {
++  const s = String(v).replace(/₹|rs\.?|inr|,|\s/gi, '').replace(/^\((.*)\)$/, '-$1')
++  return s ? Number(s) : NaN
++}
++
++export function toRows(text) {
++  const table = parseTable(text)
++  if (!table.length) return []
++  const head = table[0].map(h => h.trim())
++  const found = FIELDS.map(f => head.findIndex(h => ALIASES[f].test(h)))
++  const hasHeader = found[0] >= 0 && found[2] >= 0
++  const index = hasHeader ? found : FIELDS.map((_, i) => i)
++  return table.slice(hasHeader ? 1 : 0).map(cells => {
++    const row = Object.fromEntries(FIELDS.map((f, i) => [f, (cells[index[i]] || '').trim()]))
++    row.type = /^(income|cr|credit)$/i.test(row.type) ? 'income' : 'expense'
++    row.date = toISODate(row.date) || row.date
++    return row
++  })
++}
++
++export function rowErrors(row) {
++  const errors = {}
++  if (!toISODate(row.date)) errors.date = 'Use DD/MM/YYYY'
++  if (!row.description.trim()) errors.description = 'Add a description'
++  const n = toNumber(row.amount)
++  if (!Number.isFinite(n) || n === 0) errors.amount = 'Enter a number other than 0'
++  return errors
++}
++
++// The server splits on newlines and expects a full timestamp for the date.
++const quote = (v) => `"${String(v).replace(/[\r\n]+/g, ' ').replace(/"/g, '""')}"`
++export const toCsv = (rows) => [FIELDS.join(','), ...rows.map(r => [
++  `${toISODate(r.date)}T00:00:00Z`, r.description, Math.abs(toNumber(r.amount)), r.type, r.category,
++].map(quote).join(','))].join('\n')
+diff --git a/frontend/src/pages/Transactions.jsx b/frontend/src/pages/Transactions.jsx
+index a6df126..8543113 100644
+--- a/frontend/src/pages/Transactions.jsx
++++ b/frontend/src/pages/Transactions.jsx
+@@ -6,6 +6,7 @@ import { fmtINR } from '../lib/amounts'
+ import { Button, Card, EmptyState, Badge, Select, Skeleton } from '../components/ui'
+ import { Reveal } from '../lib/motion-primitives'
+ import { fetchFlags, enabled } from '../lib/flags'
++import BulkEntry from '../components/BulkEntry'
+ import StatementImport from '../components/StatementImport'
+ 
+ export default function Transactions() {
+@@ -146,6 +147,9 @@ export default function Transactions() {
+             {importing ? 'Importing…' : 'Import CSV'}
+           </Button>
+           <input type="file" accept=".csv,text/csv" hidden onChange={handleImport} disabled={importing} />
++          <Button variant="secondary" disabled={!isOnline} onClick={() => setImportMode(importMode === 'bulk' ? null : 'bulk')}>
++            {importMode === 'bulk' ? 'Close sheet' : 'Paste or type many'}
++          </Button>
+           {pdfFlag && (
+             <Button variant="secondary" onClick={() => setImportMode(importMode === 'pdf' ? null : 'pdf')}>
+               {importMode === 'pdf' ? 'Close import' : 'Import PDF'}
+@@ -155,6 +159,8 @@ export default function Transactions() {
+         </div>
+       </Reveal>
+ 
++      {importMode === 'bulk' && <BulkEntry onSaved={refresh} />}
++
+       {importMode === 'pdf' && pdfFlag && (
+         <Reveal delay={125}>
+           <StatementImport
+diff --git a/frontend/test/bulkEntry.test.js b/frontend/test/bulkEntry.test.js
+new file mode 100644
+index 0000000..43a13fc
+--- /dev/null
++++ b/frontend/test/bulkEntry.test.js
+@@ -0,0 +1,14 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { toRows, toCsv, rowErrors } from '../src/lib/bulkEntry.js'
++
++test('Excel paste with headers, Indian dates and amounts', () => {
++  const [row] = toRows('Date\tNarration\tAmount\n05/01/2026\tRent\t₹12,500')
++  assert.deepEqual(rowErrors(row), {})
++  assert.match(toCsv([row]), /"2026-01-05T00:00:00Z","Rent","12500","expense"/)
++})
++
++test('impossible dates and zero amounts are flagged', () => {
++  const [row] = toRows('31/02/2026,Tea,0')
++  assert.deepEqual(Object.keys(rowErrors(row)), ['date', 'amount'])
++})
+diff --git a/worker/src/routes/transactions.rs b/worker/src/routes/transactions.rs
+index 011cf6c..d94ebd4 100644
+--- a/worker/src/routes/transactions.rs
++++ b/worker/src/routes/transactions.rs
+@@ -552,7 +552,7 @@ pub async fn transactions_bulk_create(
+         .await
+         .map_err(AppError::Database)?
+         .into_iter()
+-        .map(|r| (r.0, r.1.to_lowercase()))
++        .map(|r| (r.1.to_lowercase(), r.0))
+         .collect();
+     let cat_map: HashMap<String, String> = cats.into_iter().collect();
+ 
+@@ -579,10 +579,9 @@ pub async fn transactions_bulk_create(
+         // Use an async block instead of closure to allow await
+         let result: Result<(), String> = async {
+             let date_cell = get_cell("date").ok_or("no date information")?;
+-            let ts = date_cell.parse::<chrono::DateTime<chrono::Utc>>()
++            let date = chrono::NaiveDate::parse_from_str(date_cell, "%Y-%m-%d")
++                .or_else(|_| date_cell.parse::<chrono::DateTime<chrono::Utc>>().map(|t| t.date_naive()))
+                 .map_err(|_| "invalid date")?
+-                .timestamp_millis();
+-            let date = chrono::DateTime::from_timestamp_millis(ts).unwrap()
+                 .format("%Y-%m-%d").to_string();
+ 
+             let desc_cell = get_cell("description");
+-- 
+2.43.0
+
