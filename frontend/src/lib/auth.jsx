@@ -4,6 +4,14 @@ import { workerAuth } from './api'
 import { clearQueue, drain } from './offlineQueue'
 import { mapWorkerUser, AuthContext } from './auth-context'
 
+function clearApiCache() {
+  const sw = navigator.serviceWorker
+  if (!sw) return
+  const post = (worker) => worker?.postMessage({ type: 'CLEAR_API_CACHE' })
+  if (sw.controller) post(sw.controller)
+  else sw.ready.then((reg) => post(reg.active)).catch(() => {})
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [checked, setChecked] = useState(false)
@@ -19,8 +27,13 @@ export function AuthProvider({ children }) {
     try {
       const result = await workerAuth.me()
       setUser(result?.user ? mapWorkerUser(result.user) : null)
-    } catch {
-      setUser(null)
+    } catch (err) {
+      // Only an expired/rejected session means logged out; a network error or
+      // 5xx leaves the cached user in place for an offline/read-only state.
+      if (err?.status === 401) {
+        clearApiCache()
+        setUser(null)
+      }
     } finally {
       setChecking(false)
       setChecked(true)
@@ -39,6 +52,7 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     try { await workerAuth.logout() } catch {}
+    clearApiCache()
     await clearQueue().catch(() => {})
     setUser(null)
   }

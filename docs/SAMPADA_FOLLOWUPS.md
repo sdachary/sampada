@@ -17,7 +17,7 @@ CI pins Rust 1.100.1 (`.github/workflows/ci.yml`).
 
 ---
 
-## [ ] 0. Apply and verify the first patch
+## [x] 0. Apply and verify the first patch
 - If the branch lacks it: `git am 0001-*.patch` on `fix/null-writes-and-offline-safety`.
 - Run all checks, including the WASM build (not run when the patch was made).
 - On local D1 (`wrangler dev`, port 8788): create a debt with a due date, clear it, and confirm `SELECT typeof(due_date)` returns `null`.
@@ -25,7 +25,7 @@ CI pins Rust 1.100.1 (`.github/workflows/ci.yml`).
 
 **Done when:** checks pass and both manual tests behave as described.
 
-## [ ] 1. Clear cached API data on logout (privacy)
+## [x] 1. Clear cached API data on logout (privacy)
 - `frontend/public/sw.js` caches `/api` responses for offline reading, and `logout` in `src/lib/auth.jsx` doesn't remove them.
 - Remove cached `/api/` entries on logout and on an expired session (401 from `/me`). Keep the app shell and hashed assets.
 - Make sure a request still in flight can't refill the cache after logout.

@@ -62,7 +62,9 @@ async function workerRequest(path, options = {}) {
     })
     if (!res.ok) {
       const error = await res.json().catch(() => ({}))
-      throw new Error(error.message || error.error || res.statusText)
+      const err = new Error(error.message || error.error || res.statusText)
+      err.status = res.status
+      throw err
     }
     return res.status === 204 ? null : await res.json()
   } finally {

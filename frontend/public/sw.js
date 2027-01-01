@@ -1,5 +1,17 @@
 const CACHE_NAME = 'sampada-v4';
 const SHELL_URLS = ['/', '/manifest.webmanifest'];
+// Bumped whenever private /api/ entries are purged, so an in-flight fetch
+// that started before logout cannot write its response back into the cache.
+let apiCacheEpoch = 0;
+
+async function clearApiCache() {
+  apiCacheEpoch += 1;
+  const cache = await caches.open(CACHE_NAME);
+  const keys = await cache.keys();
+  await Promise.all(
+    keys.filter((req) => new URL(req.url).pathname.startsWith('/api/')).map((req) => cache.delete(req))
+  );
+}
 
 // ponytail: precache only the shell. Hashed assets are cached on first use;
 // fetching every asset here duplicated the whole first page load.
@@ -27,6 +39,9 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+  if (event.data && event.data.type === 'CLEAR_API_CACHE') {
+    event.waitUntil(clearApiCache());
+  }
 });
 
 async function fetchWithTimeout(request, ms) {
@@ -51,13 +66,14 @@ self.addEventListener('fetch', (event) => {
         status: 503,
         headers: { 'Content-Type': 'application/json' },
       });
+    const epoch = apiCacheEpoch;
     event.respondWith(
       fetchWithTimeout(event.request, 3000).then(async (response) => {
         if (response === undefined) {
           const cached = await caches.match(event.request);
           return cached || offline();
         }
-        if (response.ok) {
+        if (response.ok && epoch === apiCacheEpoch) {
           const cache = await caches.open(CACHE_NAME);
           cache.put(event.request, response.clone());
         }
