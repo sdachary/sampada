@@ -89,7 +89,7 @@ features = [
 ]
 
 [dependencies.thiserror]
-version = "^1.0.69"
+version = "^2.0.21"
 
 [dependencies.tracing]
 version = "^0.1.43"
