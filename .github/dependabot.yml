@@ -14,18 +14,25 @@ updates:
         patterns: ["*"]
         update-types: ["minor", "patch"]
     ignore:
-      - dependency-type: "direct"
+      - dependency-name: "sqlx"
+        dependency-type: "direct"
         update-type: "patch"
         major: "0"
-      - dependency-type: "direct"
+      - dependency-name: "sqlx"
+        dependency-type: "direct"
         update-type: "minor"
         major: "0"
-      - dependency-type: "direct"
+      - dependency-name: "sqlx"
+        dependency-type: "direct"
         update-type: "patch"
         major: "1"
-      - dependency-type: "direct"
+      - dependency-name: "sqlx"
+        dependency-type: "direct"
         update-type: "minor"
         major: "1"
+      - dependency-name: "nom"
+        dependency-type: "direct"
+        update-type: "version-update:semver-major"
   - package-ecosystem: npm
     directory: "/frontend"
     schedule:
