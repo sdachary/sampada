@@ -53,7 +53,7 @@ export function toRows(text) {
   const index = hasHeader ? found : FIELDS.map((_, i) => i)
   return table.slice(hasHeader ? 1 : 0).map(cells => {
     const row = Object.fromEntries(FIELDS.map((f, i) => [f, (cells[index[i]] || '').trim()]))
-    row.type = /^(income|cr|credit)$/i.test(row.type) ? 'income' : 'expense'
+    row.type = row.type ? (/^(income|cr|credit)$/i.test(row.type) ? 'income' : row.type.toLowerCase()) : 'expense'
     row.date = toISODate(row.date) || row.date
     return row
   })
@@ -65,6 +65,7 @@ export function rowErrors(row) {
   if (!row.description.trim()) errors.description = 'Add a description'
   const n = toNumber(row.amount)
   if (!Number.isFinite(n) || n === 0) errors.amount = 'Enter a number other than 0'
+  if (row.type && !['income', 'expense'].includes(row.type.toLowerCase())) errors.type = 'Use income or expense'
   return errors
 }
 
@@ -73,3 +74,8 @@ const quote = (v) => `"${String(v).replace(/[\r\n]+/g, ' ').replace(/"/g, '""')}
 export const toCsv = (rows) => [FIELDS.join(','), ...rows.map(r => [
   `${toISODate(r.date)}T00:00:00Z`, r.description, Math.abs(toNumber(r.amount)), r.type, r.category,
 ].map(quote).join(','))].join('\n')
+
+/** Stable per-batch idempotency key: same session + batch index on retry. */
+export const makeBatchKey = (sessionKey, batchIndex) => `${sessionKey}-${batchIndex}`
+export const newIdempotencyKey = () =>
+  globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`

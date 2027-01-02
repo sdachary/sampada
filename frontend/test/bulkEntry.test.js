@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { toRows, toCsv, rowErrors } from '../src/lib/bulkEntry.js'
+import { toRows, toCsv, rowErrors, makeBatchKey, newIdempotencyKey } from '../src/lib/bulkEntry.js'
 
 // Test 1: Unknown category is preserved in the row (the server handles it)
 test('unknown category is parsed', () => {
@@ -25,4 +25,18 @@ test('Excel paste with headers, Indian dates and amounts', () => {
   const [row] = toRows('Date\tNarration\tAmount\n05/01/2026\tRent\t₹12,500')
   assert.deepEqual(rowErrors(row), {})
   assert.match(toCsv([row]), /"2026-01-05T00:00:00Z","Rent","12500","expense"/)
+})
+
+test('unknown type is preserved and flagged, not silently coerced to income or expense', () => {
+  const [row] = toRows('2026-01-05,Rent,12500,transfer,Rent')
+  assert.equal(row.type, 'transfer')
+  assert.equal(rowErrors(row).type, 'Use income or expense')
+  assert.match(toCsv([row]), /"2026-01-05T00:00:00Z","Rent","12500","transfer"/)
+})
+
+test('idempotency key is stable per batch on retry and distinct per batch', () => {
+  const session = newIdempotencyKey()
+  assert.ok(session && typeof session === 'string')
+  assert.equal(makeBatchKey(session, 0), makeBatchKey(session, 0))
+  assert.notEqual(makeBatchKey(session, 0), makeBatchKey(session, 1))
 })

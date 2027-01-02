@@ -3,6 +3,7 @@
 //! This crate replaces the Hono/TypeScript worker with a native Rust
 //! implementation using Cloudflare's native `worker::Router`.
 
+pub mod bulk_entry;
 pub mod config;
 pub mod crypto;
 pub mod db;

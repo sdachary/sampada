@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../lib/api'
-import { FIELDS, toRows, rowErrors, toCsv } from '../lib/bulkEntry'
+import { FIELDS, toRows, rowErrors, toCsv, makeBatchKey, newIdempotencyKey } from '../lib/bulkEntry'
 import { Button, Card } from './ui'
 
 const blank = () => ({ date: '', description: '', amount: '', type: 'expense', category: '' })
@@ -27,19 +27,34 @@ export default function BulkEntry({ onSaved }) {
 
   const save = async () => {
     setBusy(true)
-    let left = filled, saved = 0
+    let left = filled, saved = 0, flagged = 0
     const failed = []
+    const sessionKey = newIdempotencyKey()
     try {
-      while (left.length) {
+      for (let batchIndex = 0; left.length; batchIndex++) {
         const batch = left.slice(0, CHUNK)
-        const res = await api.request('/api/v1/transactions/bulk_create', {
-          method: 'POST', body: JSON.stringify({ transactions_csv: toCsv(batch) }),
-        })
-        saved += res.imported
+        const key = makeBatchKey(sessionKey, batchIndex)
+        let res
+        // Retry transport failures with the same Idempotency-Key so a retry
+        // cannot insert a second copy of a batch the server already committed.
+        for (let attempt = 0; ; attempt++) {
+          try {
+            res = await api.request('/api/v1/transactions/bulk_create', {
+              method: 'POST',
+              headers: { 'Idempotency-Key': key },
+              body: JSON.stringify({ transactions_csv: toCsv(batch) }),
+            })
+            break
+          } catch (err) {
+            if (attempt >= 2 || err.status === 400 || err.status === 409) throw err
+          }
+        }
+        saved += res.imported || 0
+        flagged += (res.duplicates || []).length
         for (const e of res.errors || []) failed.push({ ...batch[e.row - 2], serverError: e.error })
         left = left.slice(CHUNK)
       }
-      setMessage(`Saved ${saved}.${failed.length ? ` ${failed.length} need fixing.` : ''}`)
+      setMessage(`Saved ${saved}.${flagged ? ` ${flagged} likely duplicate(s) flagged.` : ''}${failed.length ? ` ${failed.length} need fixing.` : ''}`)
     } catch (e) {
       setMessage(`Saved ${saved}, then stopped: ${e.message}. Check the list before retrying.`)
     }

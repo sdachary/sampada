@@ -7,6 +7,7 @@ import { Button, Card, EmptyState, Badge, Select, Skeleton } from '../components
 import { Reveal } from '../lib/motion-primitives'
 import { fetchFlags, enabled } from '../lib/flags'
 import BulkEntry from '../components/BulkEntry'
+import { newIdempotencyKey } from '../lib/bulkEntry'
 import StatementImport from '../components/StatementImport'
 
 export default function Transactions() {
@@ -20,13 +21,14 @@ export default function Transactions() {
   const [importResult, setImportResult] = useState(null)
   const [importPreview, setImportPreview] = useState(null)
   const [pendingCsv, setPendingCsv] = useState('')
+  const [pendingKey, setPendingKey] = useState('')
   const [pdfFlag, setPdfFlag] = useState(false)
   const [importMode, setImportMode] = useState(null)
 
-  const postCsv = async (text, dryRun) => {
+  const postCsv = async (text, dryRun, key = newIdempotencyKey()) => {
     const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/v1/transactions/bulk_create`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
       body: JSON.stringify({ transactions_csv: text, dry_run: dryRun }),
     })
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText)
@@ -42,8 +44,10 @@ export default function Transactions() {
     setImportPreview(null)
     try {
       const text = await file.text()
-      const data = await postCsv(text, true)
+      const key = newIdempotencyKey()
+      const data = await postCsv(text, true, key)
       setPendingCsv(text)
+      setPendingKey(key)
       setImportPreview(data)
     } catch (err) {
       setImportResult({ error: err.message })
@@ -55,10 +59,11 @@ export default function Transactions() {
   const confirmImport = async () => {
     setImporting(true)
     try {
-      const data = await postCsv(pendingCsv, false)
+      const data = await postCsv(pendingCsv, false, pendingKey)
       setImportResult(data)
       setImportPreview(null)
       setPendingCsv('')
+      setPendingKey('')
       load(filter || '')
     } catch (err) {
       setImportResult({ error: err.message })
