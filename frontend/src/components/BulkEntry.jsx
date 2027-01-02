@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../lib/api'
-import { FIELDS, toRows, rowErrors, toCsv, makeBatchKey, newIdempotencyKey } from '../lib/bulkEntry'
+import { FIELDS, toRows, rowErrors, toCsv, makeBatchKey, newIdempotencyKey, allowDuplicateRows } from '../lib/bulkEntry'
 import { Button, Card } from './ui'
 
 const blank = () => ({ date: '', description: '', amount: '', type: 'expense', category: '' })
@@ -29,11 +29,14 @@ export default function BulkEntry({ onSaved }) {
     setBusy(true)
     let left = filled, saved = 0, flagged = 0
     const failed = []
+    // A fresh session key per save gives the confirmed "Save anyway" attempt
+    // a new Idempotency-Key, while retries of one batch reuse the same key.
     const sessionKey = newIdempotencyKey()
     try {
       for (let batchIndex = 0; left.length; batchIndex++) {
         const batch = left.slice(0, CHUNK)
         const key = makeBatchKey(sessionKey, batchIndex)
+        const allowDuplicates = allowDuplicateRows(batch)
         let res
         // Retry transport failures with the same Idempotency-Key so a retry
         // cannot insert a second copy of a batch the server already committed.
@@ -42,7 +45,10 @@ export default function BulkEntry({ onSaved }) {
             res = await api.request('/api/v1/transactions/bulk_create', {
               method: 'POST',
               headers: { 'Idempotency-Key': key },
-              body: JSON.stringify({ transactions_csv: toCsv(batch) }),
+              body: JSON.stringify({
+                transactions_csv: toCsv(batch),
+                allow_duplicates: allowDuplicates,
+              }),
             })
             break
           } catch (err) {
@@ -50,8 +56,16 @@ export default function BulkEntry({ onSaved }) {
           }
         }
         saved += res.imported || 0
-        flagged += (res.duplicates || []).length
-        for (const e of res.errors || []) failed.push({ ...batch[e.row - 2], serverError: e.error })
+        flagged += (res.duplicates || []).filter(d => !d.allowed).length
+        for (const e of res.errors || []) {
+          const source = batch[e.row - 2]
+          if (!source) continue
+          failed.push({
+            ...source,
+            serverError: e.error,
+            duplicateReason: e.error.includes('likely duplicate') ? e.error : undefined,
+          })
+        }
         left = left.slice(CHUNK)
       }
       setMessage(`Saved ${saved}.${flagged ? ` ${flagged} likely duplicate(s) flagged.` : ''}${failed.length ? ` ${failed.length} need fixing.` : ''}`)
@@ -92,6 +106,14 @@ export default function BulkEntry({ onSaved }) {
                   <td className="p-1">
                     <Button size="sm" variant="ghost" aria-label={`Remove row ${i + 1}`} onClick={() => setRows(rows.length > 1 ? rows.filter((_, j) => j !== i) : [blank()])}>×</Button>
                     {row.serverError && <span className="text-2xs text-danger">{row.serverError}</span>}
+                    {row.duplicateReason && (
+                      <label className="flex items-center gap-1 text-2xs text-warning mt-1">
+                        <input type="checkbox" aria-label={`Save row ${i + 1} anyway`}
+                          checked={!!row.saveAnyway}
+                          onChange={e => edit(i, 'saveAnyway', e.target.checked)} />
+                        Save anyway
+                      </label>
+                    )}
                   </td>
                 </tr>
               )

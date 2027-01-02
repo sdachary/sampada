@@ -22,14 +22,15 @@ export default function Transactions() {
   const [importPreview, setImportPreview] = useState(null)
   const [pendingCsv, setPendingCsv] = useState('')
   const [pendingKey, setPendingKey] = useState('')
+  const [allowDuplicateRows, setAllowDuplicateRows] = useState([])
   const [pdfFlag, setPdfFlag] = useState(false)
   const [importMode, setImportMode] = useState(null)
 
-  const postCsv = async (text, dryRun, key = newIdempotencyKey()) => {
+  const postCsv = async (text, dryRun, key = newIdempotencyKey(), allowDuplicates = []) => {
     const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/v1/transactions/bulk_create`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
-      body: JSON.stringify({ transactions_csv: text, dry_run: dryRun }),
+      body: JSON.stringify({ transactions_csv: text, dry_run: dryRun, allow_duplicates: allowDuplicates }),
     })
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText)
     return res.json()
@@ -48,6 +49,7 @@ export default function Transactions() {
       const data = await postCsv(text, true, key)
       setPendingCsv(text)
       setPendingKey(key)
+      setAllowDuplicateRows([])
       setImportPreview(data)
     } catch (err) {
       setImportResult({ error: err.message })
@@ -59,11 +61,12 @@ export default function Transactions() {
   const confirmImport = async () => {
     setImporting(true)
     try {
-      const data = await postCsv(pendingCsv, false, pendingKey)
+      const data = await postCsv(pendingCsv, false, newIdempotencyKey(), allowDuplicateRows)
       setImportResult(data)
       setImportPreview(null)
       setPendingCsv('')
       setPendingKey('')
+      setAllowDuplicateRows([])
       load(filter || '')
     } catch (err) {
       setImportResult({ error: err.message })
@@ -187,7 +190,7 @@ export default function Transactions() {
                 <Button size="sm" onClick={confirmImport} loading={importing} disabled={!importPreview.imported}>
                   Import {importPreview.imported} row{importPreview.imported === 1 ? '' : 's'}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => { setImportPreview(null); setPendingCsv('') }}>Cancel</Button>
+                <Button size="sm" variant="ghost" onClick={() => { setImportPreview(null); setPendingCsv(''); setAllowDuplicateRows([]) }}>Cancel</Button>
               </div>
             </div>
             <div className="overflow-x-auto">
@@ -208,6 +211,19 @@ export default function Transactions() {
                 </tbody>
               </table>
             </div>
+            {importPreview.duplicates?.length > 0 && (
+              <div className="mt-2 space-y-1">
+                {importPreview.duplicates.map(d => (
+                  <label key={d.row} className="flex items-center gap-2 text-xs text-warning">
+                    <input type="checkbox" aria-label={`Save duplicate row ${d.row} anyway`}
+                      checked={allowDuplicateRows.includes(d.row)}
+                      onChange={e => setAllowDuplicateRows(rows =>
+                        e.target.checked ? [...new Set([...rows, d.row])] : rows.filter(n => n !== d.row))} />
+                    Row {d.row}: likely duplicate — Save anyway
+                  </label>
+                ))}
+              </div>
+            )}
             {importPreview.errors?.length > 0 && (
               <p className="text-xs text-danger mt-2">{importPreview.errors.slice(0, 3).map(e => `Row ${e.row}: ${e.error}`).join(' · ')}</p>
             )}
