@@ -6,7 +6,7 @@ use crate::state::AppState;
 use crate::error::{AppError, AppResult};
 use crate::extractors::get_auth_user;
 use crate::crypto::{random_uuid, cast_decimal, cast_date, cast_boolean_like, ruby_to_i};
-use crate::util::{num, round2, symbol_for, now_iso, parse_csv_line, CURRENCY_CODES};
+use crate::util::{num, round2, symbol_for, now_iso, parse_csv_line, idempotency_key_hash, CURRENCY_CODES};
 use crate::vectors::{index_transactions, delete_vector, IndexableTxn};
 use serde::{Deserialize, Serialize};
 use sqlx::{query, query_as};
@@ -59,15 +59,11 @@ pub struct BulkCreateResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dry_run: Option<bool>,
     pub imported: i64,
-    pub errors: Vec<BulkError>,
+    pub errors: Vec<crate::bulk_entry::BulkError>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duplicates: Option<Vec<crate::bulk_entry::BulkDuplicate>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub preview: Option<Vec<serde_json::Value>>,
-}
-
-#[derive(Serialize)]
-pub struct BulkError {
-    pub row: i64,
-    pub error: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -535,6 +531,12 @@ pub async fn transactions_bulk_create(
     mut req: Request,
     ctx: RouteContext<AppState>,
 ) -> AppResult<Response> {
+    use crate::bulk_entry::{
+        idempotency_decision, validate_bulk_csv, IdempotencyDecision, IdempotencyRecord,
+        BULK_CREATE_PATH,
+    };
+    use worker::d1::D1Type;
+
     let user = get_auth_user(&req, &ctx.data).await?;
     let user_id = &user.id;
     let db = &ctx.data.db;
@@ -542,130 +544,186 @@ pub async fn transactions_bulk_create(
     let body: BulkCreateBody = req.json().await?;
     let csv_text = body.transactions_csv.or(body.csv);
     let dry_run = body.dry_run.unwrap_or(false);
-
     let csv_text = csv_text.ok_or_else(|| AppError::ValidationFailed(vec!["csv required".into()]))?;
 
-    // Build category map
-    let cats: Vec<(String, String)> = query_as::<_, (String, String)>("SELECT id, name FROM budget_categories WHERE user_id = ?")
-        .bind(user_id)
-        .fetch_all(db)
+    let idempotency_key = req.headers().get("Idempotency-Key").ok().flatten();
+    if !dry_run && idempotency_key.is_none() {
+        return Err(AppError::BadRequest("Idempotency-Key header is required for bulk create".into()));
+    }
+    let key_hash = idempotency_key
+        .as_deref()
+        .map(|k| idempotency_key_hash(user_id, "POST", BULK_CREATE_PATH, k));
+
+    // Idempotency replay or in-progress guard. A `done` record returns the exact
+    // stored response without writing any rows.
+    if let Some(ref hash) = key_hash {
+        let row: Option<(String, String, String)> = query_as(
+            "SELECT status, response_json, expires_at FROM idempotency_keys WHERE key_hash = ?",
+        )
+        .bind(hash)
+        .fetch_optional(db)
         .await
-        .map_err(AppError::Database)?
-        .into_iter()
-        .map(|r| (r.1.to_lowercase(), r.0))
-        .collect();
-    let cat_map: HashMap<String, String> = cats.into_iter().collect();
-
-    let lines: Vec<&str> = csv_text.split('\n').collect();
-    if lines.is_empty() { return Err(AppError::ValidationFailed(vec!["csv required".into()])) }
-
-    let headers = parse_csv_line(lines[0]);
-    let col = |name: &str| headers.iter().position(|h| h == name);
-
-    let mut imported = 0;
-    let mut indexed = Vec::new();
-    let mut preview = Vec::new();
-    let mut errors = Vec::new();
-    let mut data_idx = 0;
-
-    for (i, line) in lines.iter().enumerate().skip(1) {
-        if line.trim().is_empty() { continue; }
-        let row = data_idx;
-        data_idx += 1;
-        let cells = parse_csv_line(line);
-
-        let get_cell = |name: &str| col(name).and_then(|c| cells.get(c)).map(|s| s.trim());
-
-        // Use an async block instead of closure to allow await
-        let result: Result<(), String> = async {
-            let date_cell = get_cell("date").ok_or("no date information")?;
-            let date = chrono::NaiveDate::parse_from_str(date_cell, "%Y-%m-%d")
-                .or_else(|_| date_cell.parse::<chrono::DateTime<chrono::Utc>>().map(|t| t.date_naive()))
-                .map_err(|_| "invalid date")?
-                .format("%Y-%m-%d").to_string();
-
-            let desc_cell = get_cell("description");
-            let desc = desc_cell.filter(|s| !s.trim().is_empty())
-                .unwrap_or(&format!("Imported {}", row + 1))
-                .to_string();
-
-            let amt_cell = get_cell("amount").ok_or("can't convert nil into BigDecimal")?;
-            let amount = amt_cell.parse::<f64>()
-                .map_err(|_| format!("invalid value for BigDecimal(): \"{}\"", amt_cell))?;
-
-            let type_cell = get_cell("type").unwrap_or("expense").to_lowercase();
-            let t0 = if type_cell == "income" || type_cell == "expense" { type_cell } else { "income".to_string() };
-
-            let cat_cell = get_cell("category").unwrap_or("");
-            let cat_id = cat_map.get(&cat_cell.to_lowercase()).cloned();
-
-            let cur_cell = get_cell("currency").unwrap_or("INR").to_string();
-            if !CURRENCY_CODES.contains(&cur_cell.as_str()) {
-                return Err("Currency code is not included in the list".into());
+        .map_err(AppError::Database)?;
+        let record = row.map(|(status, response_json, expires_at)| IdempotencyRecord {
+            status,
+            response_json,
+            created_at: String::new(),
+            expires_at,
+        });
+        match idempotency_decision(record.as_ref()) {
+            IdempotencyDecision::Replay(json) => {
+                let value: serde_json::Value =
+                    serde_json::from_str(&json).map_err(AppError::Serialization)?;
+                let mut headers = worker::Headers::new();
+                headers.set("Idempotency-Replayed", "true")?;
+                return Ok(Response::from_json(&value)?.with_headers(headers));
             }
-            if amount == 0.0 { return Err("Amount must be other than 0".into()); }
-
-            let recurring = get_cell("recurring")
-                .map(|s| ["true", "yes", "1"].contains(&s.to_lowercase().as_str()))
-                .unwrap_or(false);
-
-            if dry_run {
-                preview.push(serde_json::json!({
-                    "row": row + 2, "date": date, "description": desc, "amount": amount,
-                    "type": t0, "category": get_cell("category").unwrap_or(""),
-                    "currency": cur_cell, "recurring": recurring
-                }));
-            } else {
-                let now = now_iso();
-                let id = random_uuid();
-                query(
-                    "INSERT INTO transactions (id, description, amount, transaction_type, transaction_date,
-                     currency_code, budget_category_id, merchant, notes, recurring, user_id, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-                )
-                .bind(&id)
-                .bind(&desc)
-                .bind(amount)
-                .bind(&t0)
-                .bind(&date)
-                .bind(&cur_cell)
-                .bind(&cat_id)
-                .bind(get_cell("merchant"))
-                .bind(get_cell("notes"))
-                .bind(if recurring { 1 } else { 0 })
-                .bind(user_id)
-                .bind(&now)
-                .bind(&now)
-                .execute(db)
-                .await
-                .map_err(|e| e.to_string())?;
-
-                indexed.push(IndexableTxn {
-                    id: id.clone(),
-                    description: desc,
-                    merchant: get_cell("merchant").map(|s| s.to_string()),
-                    budget_category_id: cat_id,
-                });
+            IdempotencyDecision::InProgress => {
+                return Err(AppError::Conflict(
+                    "bulk create already in progress for this Idempotency-Key".into(),
+                ));
             }
-            imported += 1;
-            Ok(())
-        }.await;
-
-        if let Err(e) = result {
-            errors.push(BulkError { row: row + 2, error: e });
+            IdempotencyDecision::Proceed => {}
         }
     }
 
-    if !dry_run {
-        index_transactions(&ctx.data, user_id, indexed).await;
+    let cats: Vec<(String, String)> = query_as::<_, (String, String)>(
+        "SELECT id, name FROM budget_categories WHERE user_id = ?",
+    )
+    .bind(user_id)
+    .fetch_all(db)
+    .await
+    .map_err(AppError::Database)?
+    .into_iter()
+    .map(|r| (r.1.to_lowercase(), r.0))
+    .collect();
+    let cat_map: HashMap<String, String> = cats.into_iter().collect();
+
+    // Load existing (date, amount, description) keys for duplicate flagging.
+    // ponytail: capped at 5000 recent rows; raise or index when users exceed it.
+    let txns: Vec<(String, String, String, String)> = query_as(
+        "SELECT id, transaction_date, CAST(amount AS TEXT) AS amount, description FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 5000",
+    )
+    .bind(user_id)
+    .fetch_all(db)
+    .await
+    .map_err(AppError::Database)?;
+    let mut existing: HashMap<(String, i64, String), String> = HashMap::new();
+    for (id, date, amount, desc) in txns {
+        let Ok(amount) = amount.parse::<f64>() else { continue };
+        existing.insert(
+            (
+                date,
+                (amount * 100.0).round() as i64,
+                desc.trim().to_lowercase(),
+            ),
+            id,
+        );
+    }
+
+    let validation = validate_bulk_csv(&csv_text, &cat_map, &existing, dry_run);
+    if dry_run {
+        return Ok(Response::from_json(&BulkCreateResponse {
+            dry_run: Some(true),
+            imported: 0,
+            errors: validation.errors,
+            duplicates: Some(validation.duplicates),
+            preview: Some(validation.preview),
+        })?);
+    }
+
+    let d1 = ctx.env.d1("DB")?;
+    let now = now_iso();
+    let expires_at = (chrono::Utc::now() + chrono::Duration::hours(24)).to_rfc3339();
+
+    // Claim the key before writing so a concurrent retry gets 409 instead of
+    // inserting a second copy. D1 batch below commits rows and the `done`
+    // marker atomically; on failure the claim is released.
+    if let Some(ref hash) = key_hash {
+        let args = [
+            D1Type::Text(hash),
+            D1Type::Text(&now),
+            D1Type::Text(&expires_at),
+        ];
+        let claimed = d1
+            .prepare("INSERT OR IGNORE INTO idempotency_keys (key_hash, status, response_json, created_at, expires_at) VALUES (?, 'pending', '', ?, ?)")
+            .bind_refs(&args)?
+            .run()
+            .await?;
+        if claimed.meta()?.and_then(|m| m.changes).unwrap_or(0) == 0 {
+            return Err(AppError::Conflict(
+                "bulk create already in progress for this Idempotency-Key".into(),
+            ));
+        }
+    }
+
+    let insert_sql = "INSERT INTO transactions (id, description, amount, transaction_type, transaction_date, currency_code, budget_category_id, merchant, notes, recurring, user_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    let mut statements = Vec::with_capacity(validation.inserts.len() + 1);
+    let mut inserted = Vec::with_capacity(validation.inserts.len());
+    for row in &validation.inserts {
+        let id = random_uuid();
+        let args: Vec<D1Type> = vec![
+            D1Type::Text(&id),
+            D1Type::Text(&row.description),
+            D1Type::Real(row.amount),
+            D1Type::Text(&row.transaction_type),
+            D1Type::Text(&row.transaction_date),
+            D1Type::Text(&row.currency_code),
+            row.budget_category_id.as_deref().map_or(D1Type::Null, D1Type::Text),
+            row.merchant.as_deref().map_or(D1Type::Null, D1Type::Text),
+            row.notes.as_deref().map_or(D1Type::Null, D1Type::Text),
+            D1Type::Integer(if row.recurring { 1 } else { 0 }),
+            D1Type::Text(user_id),
+            D1Type::Text(&now),
+            D1Type::Text(&now),
+        ];
+        statements.push(d1.prepare(insert_sql).bind_refs(&args)?);
+        inserted.push((
+            id,
+            row.description.clone(),
+            row.merchant.clone(),
+            row.budget_category_id.clone(),
+        ));
     }
 
     let response = BulkCreateResponse {
-        dry_run: if dry_run { Some(true) } else { None },
-        imported,
-        errors,
-        preview: if dry_run { Some(preview) } else { None },
+        dry_run: None,
+        imported: inserted.len() as i64,
+        errors: validation.errors,
+        duplicates: Some(validation.duplicates),
+        preview: None,
     };
+    let response_json = serde_json::to_string(&response).map_err(AppError::Serialization)?;
+    if let Some(ref hash) = key_hash {
+        let args = [D1Type::Text(&response_json), D1Type::Text(hash)];
+        statements.push(
+            d1.prepare("UPDATE idempotency_keys SET status = 'done', response_json = ? WHERE key_hash = ?")
+                .bind_refs(&args)?,
+        );
+    }
+
+    if let Err(e) = d1.batch(statements).await {
+        if let Some(ref hash) = key_hash {
+            let _ = d1
+                .prepare("DELETE FROM idempotency_keys WHERE key_hash = ?")
+                .bind_refs(&[D1Type::Text(hash)])?
+                .run()
+                .await;
+        }
+        return Err(AppError::Worker(e));
+    }
+
+    let indexed: Vec<IndexableTxn> = inserted
+        .into_iter()
+        .map(|(id, description, merchant, budget_category_id)| IndexableTxn {
+            id,
+            description,
+            merchant,
+            budget_category_id,
+        })
+        .collect();
+    index_transactions(&ctx.data, user_id, indexed).await;
+
     Ok(Response::from_json(&response)?)
 }
 
