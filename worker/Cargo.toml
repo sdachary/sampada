@@ -33,7 +33,7 @@ reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
 # Lazy static for handler registry
 lazy_static = "1.4"
 # Web Push crypto
-p256 = { version = "0.13", features = ["pkcs8", "ecdsa", "ecdh"] }
+p256 = { version = "0.14", features = ["pkcs8", "ecdsa", "ecdh"] }
 aes-gcm = "0.10"
 hkdf = "0.12"
 base64 = "0.23"
