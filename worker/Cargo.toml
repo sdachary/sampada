@@ -8,7 +8,7 @@ resolver = "2"
 
 [dependencies]
 # Native Cloudflare Workers router — no tokio, no hyper, no tower
-worker = { version = "0.9", features = ["http", "d1", "queue"] }
+worker = { version = "0.10", features = ["http", "d1", "queue"] }
 # SQLx with D1 — no runtime-tokio
 sqlx = { version = "0.8", features = ["chrono", "uuid", "json", "macros"] }
 sqlx-d1 = "0.5"
