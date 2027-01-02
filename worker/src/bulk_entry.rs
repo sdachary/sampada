@@ -20,6 +20,7 @@ pub struct BulkDuplicate {
     pub row: i64,
     pub reason: String,
     pub existing_id: Option<String>,
+    pub allowed: bool,
 }
 
 /// A validated CSV row ready to be inserted into D1.
@@ -87,6 +88,7 @@ pub fn validate_bulk_csv(
     csv_text: &str,
     cat_map: &HashMap<String, String>,
     existing: &HashMap<(String, i64, String), String>,
+    allow_duplicates: &HashSet<i64>,
     dry_run: bool,
 ) -> BulkValidation {
     let mut out = BulkValidation::default();
@@ -154,14 +156,27 @@ pub fn validate_bulk_csv(
             }
 
             let key = dup_key(&date, amount, &desc);
-            if let Some(existing_id) = existing.get(&key) {
-                return Err(format!(
-                    "likely duplicate of existing transaction {} (date, amount, description)",
-                    existing_id
-                ));
-            }
-            if !seen.insert(key) {
-                return Err("likely duplicate of another row in this batch (date, amount, description)".into());
+            let existing_id = existing.get(&key).cloned();
+            let is_in_batch_dup = !seen.insert(key);
+            if existing_id.is_some() || is_in_batch_dup {
+                let reason = match &existing_id {
+                    Some(id) => format!(
+                        "likely duplicate of existing transaction {} (date, amount, description)",
+                        id
+                    ),
+                    None => "likely duplicate of another row in this batch (date, amount, description)".into(),
+                };
+                let csv_row = row + 2;
+                let allowed = allow_duplicates.contains(&csv_row);
+                out.duplicates.push(BulkDuplicate {
+                    row: csv_row,
+                    reason: reason.clone(),
+                    existing_id,
+                    allowed,
+                });
+                if !allowed {
+                    return Err(reason);
+                }
             }
 
             let recurring = get_cell("recurring")
@@ -200,13 +215,6 @@ pub fn validate_bulk_csv(
                 }
             }
             Err(error) => {
-                if error.starts_with("likely duplicate") {
-                    out.duplicates.push(BulkDuplicate {
-                        row: row + 2,
-                        reason: error.clone(),
-                        existing_id: None,
-                    });
-                }
                 out.errors.push(BulkError { row: row + 2, error });
             }
         }
@@ -244,7 +252,7 @@ mod tests {
         }
         assert_eq!(idempotency_decision(stored.as_ref()), IdempotencyDecision::Proceed);
 
-        let v = validate_bulk_csv(csv, &cat_map(), existing, false);
+        let v = validate_bulk_csv(csv, &cat_map(), existing, &HashSet::new(), false);
         let response = serde_json::json!({
             "imported": v.inserts.len(),
             "errors": v.errors,
@@ -281,7 +289,7 @@ mod tests {
     #[test]
     fn unknown_type_is_rejected_not_saved_as_income() {
         let csv = "date,description,amount,type,category\n2026-01-05,Tea,50,transfer,Rent";
-        let v = validate_bulk_csv(csv, &cat_map(), &HashMap::new(), false);
+        let v = validate_bulk_csv(csv, &cat_map(), &HashMap::new(), &HashSet::new(), false);
         assert!(v.inserts.is_empty());
         assert!(v.errors.iter().any(|e| e.error.contains("unknown transaction type: transfer")));
     }
@@ -289,12 +297,12 @@ mod tests {
     #[test]
     fn unknown_category_is_reported_not_dropped_silently() {
         let csv = "date,description,amount,type,category\n2026-01-05,Tea,50,expense,Mystery";
-        let v = validate_bulk_csv(csv, &cat_map(), &HashMap::new(), false);
+        let v = validate_bulk_csv(csv, &cat_map(), &HashMap::new(), &HashSet::new(), false);
         assert!(v.inserts.is_empty());
         assert!(v.errors.iter().any(|e| e.error.contains("unknown category: Mystery")));
 
         let known = "date,description,amount,type,category\n2026-01-05,Tea,50,expense,Rent";
-        let v = validate_bulk_csv(known, &cat_map(), &HashMap::new(), false);
+        let v = validate_bulk_csv(known, &cat_map(), &HashMap::new(), &HashSet::new(), false);
         assert_eq!(v.inserts.len(), 1);
         assert_eq!(v.inserts[0].budget_category_id.as_deref(), Some("cat-rent"));
     }
@@ -311,10 +319,37 @@ mod tests {
                    2026-01-05,Rent,12500,expense,\n\
                    2026-01-04,Groceries,90,expense,\n\
                    2026-01-06,Coffee,120,expense,";
-        let v = validate_bulk_csv(csv, &cat_map(), &existing, true);
+        let v = validate_bulk_csv(csv, &cat_map(), &existing, &HashSet::new(), true);
         assert_eq!(v.duplicates.len(), 2, "both the in-batch and DB duplicates are flagged");
         assert_eq!(v.preview.len(), 2, "only the two unique rows are previewed");
         assert!(v.errors.iter().all(|e| e.error.contains("likely duplicate")));
+    }
+
+    #[test]
+    fn duplicate_can_be_saved_on_purpose_only_with_save_anyway() {
+        let csv = "date,description,amount,type,category\n\
+                   2026-01-05,Tea,20,expense,\n\
+                   2026-01-05,Tea,20,expense,";
+        // Rows without the explicit choice stay rejected.
+        let rejected = validate_bulk_csv(csv, &cat_map(), &HashMap::new(), &HashSet::new(), false);
+        assert_eq!(rejected.inserts.len(), 1);
+        assert_eq!(rejected.errors.len(), 1);
+        assert!(rejected.errors[0].error.contains("likely duplicate"));
+        assert_eq!(rejected.duplicates.len(), 1);
+        assert!(!rejected.duplicates[0].allowed);
+
+        // Row 3 flagged with "Save anyway" is saved.
+        let allowed = validate_bulk_csv(
+            csv,
+            &cat_map(),
+            &HashMap::new(),
+            &HashSet::from([3]),
+            false,
+        );
+        assert_eq!(allowed.inserts.len(), 2);
+        assert!(allowed.errors.is_empty());
+        assert_eq!(allowed.duplicates.len(), 1);
+        assert!(allowed.duplicates[0].allowed);
     }
 
     #[test]

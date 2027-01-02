@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { toRows, toCsv, rowErrors, makeBatchKey, newIdempotencyKey } from '../src/lib/bulkEntry.js'
+import { toRows, toCsv, rowErrors, makeBatchKey, newIdempotencyKey, allowDuplicateRows } from '../src/lib/bulkEntry.js'
 
 // Test 1: Unknown category is preserved in the row (the server handles it)
 test('unknown category is parsed', () => {
@@ -39,4 +39,13 @@ test('idempotency key is stable per batch on retry and distinct per batch', () =
   assert.ok(session && typeof session === 'string')
   assert.equal(makeBatchKey(session, 0), makeBatchKey(session, 0))
   assert.notEqual(makeBatchKey(session, 0), makeBatchKey(session, 1))
+})
+
+test('only rows marked Save anyway are sent as allow_duplicates', () => {
+  const batch = [
+    { date: '2026-01-05', description: 'Tea', amount: '20', type: 'expense', category: '' },
+    { date: '2026-01-05', description: 'Tea', amount: '20', type: 'expense', category: '', saveAnyway: true },
+  ]
+  assert.deepEqual(allowDuplicateRows(batch), [3])
+  assert.deepEqual(allowDuplicateRows(batch.slice(0, 1)), [])
 })

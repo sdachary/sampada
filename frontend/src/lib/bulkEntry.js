@@ -79,3 +79,7 @@ export const toCsv = (rows) => [FIELDS.join(','), ...rows.map(r => [
 export const makeBatchKey = (sessionKey, batchIndex) => `${sessionKey}-${batchIndex}`
 export const newIdempotencyKey = () =>
   globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`
+
+/** CSV row numbers (header = row 1) for rows explicitly confirmed as duplicates. */
+export const allowDuplicateRows = (batch) =>
+  batch.flatMap((row, i) => (row.saveAnyway ? [i + 2] : []))

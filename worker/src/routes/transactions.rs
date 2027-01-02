@@ -11,7 +11,7 @@ use crate::vectors::{index_transactions, delete_vector, IndexableTxn};
 use serde::{Deserialize, Serialize};
 use sqlx::{query, query_as};
 use chrono::Datelike;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Serialize)]
 pub struct TransactionResponse {
@@ -103,6 +103,7 @@ struct BulkCreateBody {
     transactions_csv: Option<String>,
     csv: Option<String>,
     dry_run: Option<bool>,
+    allow_duplicates: Option<Vec<i64>>,
 }
 
 #[derive(Deserialize, Default)]
@@ -621,7 +622,8 @@ pub async fn transactions_bulk_create(
         );
     }
 
-    let validation = validate_bulk_csv(&csv_text, &cat_map, &existing, dry_run);
+    let allow_duplicates: HashSet<i64> = body.allow_duplicates.unwrap_or_default().into_iter().collect();
+    let validation = validate_bulk_csv(&csv_text, &cat_map, &existing, &allow_duplicates, dry_run);
     if dry_run {
         return Ok(Response::from_json(&BulkCreateResponse {
             dry_run: Some(true),
