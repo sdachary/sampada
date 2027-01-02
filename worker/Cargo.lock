@@ -2911,7 +2911,7 @@ dependencies = [
  "otp-string-rs",
  "p256 0.13.2",
  "rand 0.9.5",
- "rand_core 0.6.4",
+ "rand_core 0.10.1",
  "regex",
  "reqwest",
  "serde",
