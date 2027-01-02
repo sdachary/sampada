@@ -68,7 +68,7 @@ export default function BulkEntry({ onSaved }) {
                           <option value="expense">Expense</option><option value="income">Income</option>
                         </select>
                       ) : (
-                        <input className={`w-full bg-transparent border rounded p-1 ${errors[f] ? 'border-danger' : 'border-border-soft'}`
+                        <input className={`w-full bg-transparent border rounded p-1 ${errors[f] ? 'border-danger' : 'border-border-soft'}`}
                           aria-label={`Row ${i + 1} ${f}`} aria-invalid={!!errors[f]} placeholder={f} value={row[f]} onChange={e => edit(i, f, e.target.value)} />
                       )}
                       {errors[f] && <span className="text-2xs text-danger">{errors[f]}</span>}
@@ -80,7 +80,7 @@ export default function BulkEntry({ onSaved }) {
                   </td>
                 </tr>
               )
-            })
+            })}
           </tbody>
         </table>
       </div>
