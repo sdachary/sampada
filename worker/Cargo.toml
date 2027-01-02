@@ -48,7 +48,7 @@ js-sys = "0.3"
 # Time
 chrono = { version = "0.4", features = ["serde"] }
 # Config
-figment = { version = "0.10", features = ["toml", "env"] }
+figment = { version = "0.11", features = ["toml", "env"] }
 # Utilities
 anyhow = "1.0"
 thiserror = "1.0"
